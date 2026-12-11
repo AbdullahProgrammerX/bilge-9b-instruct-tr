@@ -14,6 +14,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [008](#008--pilot-attempts-on-kaggle-infrastructure-memory-and-throughput) | 2026-12-11 | Training | First pilot attempts on Kaggle: secrets, transformers v5 API, OOM on a 2-GPU machine → DDP and trained-position logits |
 | [009](#009--pilot-run-on-2t4-stable-and-fast-enough-but-generations-degenerate) | 2026-12-11 | Training | Pilot on 2×T4: 380 tok/s, 10 GB, no NaN, eval loss 1.47; generations degenerate and claim to be DeepSeek → diagnosis |
 | [010](#010--diagnosis-fp16-is-fine-deepseek-identity-is-in-the-base-model-repetition-penalty-suspected) | 2026-12-11 | Diagnosis | fp16 = fp32; Bilge-9B-base itself claims to be DeepSeek; repetition_penalty 1.1 suspected |
+| [011](#011--root-cause-repetition-penalty-fixes-for-tool-tokens-and-identity-pilot-2) | 2026-12-11 | Diagnosis / Training | Root cause: generation_config repetition_penalty; trainable tool-token rows; identity set; pilot 2 |
 
 ---
 
@@ -417,3 +418,47 @@ How to read the outcomes:
    - Consequence: an **identity SFT set** (name, developer, "Built with Bilge" / based on Bilge-9B by TÜBİTAK BİLGEM) is required in any case. Our data has only 41 identity-style prompts, so the base prior wins.
    - This is a notable property of the base model to document in the model card and the report.
 6. **Infrastructure: loading through `kernel_sources` is slow.** Loading the 18 GB safetensors from the mounted mirror output took **2,430 s** per process, about 7.5 MB/s. Two processes read concurrently, and safetensors reads through mmap with random access. Downloading from the HF Hub took about 1 minute. Run 2 times a sequential copy to local disk first.
+
+---
+
+## 011 · Root cause: repetition penalty. Fixes for tool tokens and identity; pilot 2
+
+**Diagnosis run 2** (`docs/runs/diag2/`). Same pilot adapter, fp16, 300 greedy tokens, `repetition_penalty` set explicitly. GPU 0 used 1.0, GPU 1 used 1.1 (Bilge's default).
+
+| | penalty 1.1 | penalty 1.0 |
+|---|---|---|
+| adapter: samples that stopped | 0 / 6 | **5 / 6** (104, 53, 81, 15 and 3 tokens) |
+| base: samples that stopped | 0 / 6 | 3 / 6 |
+
+With penalty 1.0 the adapter's answers are correct and well formed:
+- **math:** "32 × 3 = 96, 96 ÷ 8 = 12 … 32 − 12 = 20 erkek öğrenci";
+- **checklist:** a clean 5-item list;
+- **river question:** "Kızılırmak" and stop.
+
+**Conclusion.** The degenerate samples of logs 009 and 010 were caused by Bilge's `generation_config.json`, whose `repetition_penalty: 1.1` `generate()` applies to greedy decoding too. The fine-tuned weights were fine. All our generation code now sets `repetition_penalty=1.0, temperature=None, top_p=None` explicitly. **The model card must tell users to override this default.**
+
+**Remaining problems in the penalty 1.0 samples.**
+1. **Tool call.** The adapter writes the exact JSON `{"name": "kargo_takip", "arguments": {"takip_no": "123456789"}}`, but without `<tool_call>` / `</tool_call>`, and then loops (`.\(^{n}\)`). The two tag rows of embed_tokens and lm_head were mean-initialized but **frozen**. LoRA does not reach them, so their logit is never trained to win.
+2. **Identity.** Both the adapter and the base model give a detailed DeepSeek self-description: "128K bağlam uzunluğu … dosya yükleme (resim, txt, pdf, ppt, word, excel) … Ücretsiz … web arama (manuel olarak etkinleştirilmesi gerekiyor)". This is DeepSeek's product description, so it was memorized during Bilge's pretraining.
+3. **The base model leaks the chat format.** After an answer it continues with `user` / `assistant` turns of its own, or with tags like `</1user>`. This confirms ChatML-like dialogue data in its pretraining (log 010).
+
+**Fixes (code).**
+- **Trainable tool-token rows** (`bilgetr/tool_tokens.py`). Thin wrappers replace the embedding rows and the lm_head logits of ids 6 and 7 with two trainable fp32 parameters of 2 × 4096 each, initialized to the mean row. They cost a few KB.
+  - PEFT's `trainable_token_indices` was rejected: it rebuilds the full 144k × 4096 matrix on every forward, and its dense gradients would add about 4.7 GB on a T4.
+  - The rows are always in the graph, so DDP with `find_unused_parameters=False` keeps working.
+  - They are saved as `tool_tokens.safetensors` with the adapter and in every checkpoint (callback), restored on `--resume`, and merged by row assignment for export.
+  - Tests (`tests/test_tool_tokens.py`, 5 tests): non-tool logits unchanged; tool logits = hidden · row; gradients flow; a tiny model learns to emit `<tool_call>` (p > 0.5); save/load/merge round-trip.
+  - Also tested end to end: 2-process DDP plus checkpoint and resume in WSL.
+- **Identity set** (`bilgetr/identity.py`): 226 conversations written from templates, so there is no licence question and no model-generated text. 194 are Turkish and 32 English, covering 14 intents:
+  - who it is and who developed it; the base model; not DeepSeek/ChatGPT/…;
+  - no internet unless a tool is given; text only; knowledge cutoff; not a person; can make mistakes; languages; tool use.
+  - They say it was fine-tuned by the developer from TÜBİTAK BİLGEM's open Bilge-9B ("Built with Bilge"), and explicitly not made by TÜBİTAK BİLGEM.
+  - Name and developer are parameters (placeholders *Lale* / *Lale Lab* until the final name is chosen).
+  - `build_sft_data.py` includes the set by default (`--no-identity` to drop it), and `train_sft.py --keep-sources identity` keeps it in full when sampling.
+- New pool after the rebuild and decontamination: **112,445 train / 1,135 val** (identity 224 / 2; the same 5 Aya ↔ HellaSwag removals).
+
+**Infrastructure.**
+- A sequential copy of the mounted mirror to local disk takes **131 s**, and the model then loads in **78 s**. Loading through the mount took 2,430 s.
+- `scripts/kaggle_job.py` writes reproducible job notebooks: mirror mount, local copy, `%%bash` steps. It pushes them from the CLI with no secrets and no clicks.
+
+**Pilot 2 (running).** Same budget as pilot 1 (2,000 examples + 224 identity, 120 steps, 2×T4), with the trainable tool rows and penalty 1.0. Afterwards come a general diagnosis (64 val conversations) and a tool diagnosis (40 tool10k val conversations, which measures p(`<tool_call>`) at call starts).
