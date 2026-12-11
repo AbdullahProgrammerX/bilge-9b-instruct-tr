@@ -74,6 +74,8 @@ def find_layers(model):
 @torch.no_grad()
 def evaluate(model, tok, rows, max_len, im_end_id, device) -> dict:
     loss_sum, n_tok, end_lp, end_top1, n_end = 0.0, 0, 0.0, 0, 0
+    tc_id = tok.convert_tokens_to_ids("<tool_call>")
+    tc_lp, tc_top1, n_tc = 0.0, 0, 0
     for r in rows:
         ex = tokenize_conversation(tok, r["messages"], r.get("tools"), max_len=max_len)
         ids = torch.tensor([ex["input_ids"]], device=device)
@@ -92,9 +94,16 @@ def evaluate(model, tok, rows, max_len, im_end_id, device) -> dict:
             end_lp += float(logp[0, at_end, im_end_id].sum())
             end_top1 += int((logits[0, at_end].argmax(-1) == im_end_id).sum())
             n_end += int(at_end.sum())
+        at_tc = tgt[0] == tc_id
+        if at_tc.any():
+            tc_lp += float(logp[0, at_tc, tc_id].sum())
+            tc_top1 += int((logits[0, at_tc].argmax(-1) == tc_id).sum())
+            n_tc += int(at_tc.sum())
     return {"loss": round(loss_sum / max(n_tok, 1), 4), "target_tokens": n_tok,
             "im_end_mean_logprob": round(end_lp / max(n_end, 1), 3),
-            "im_end_top1_rate": round(end_top1 / max(n_end, 1), 3), "im_end_positions": n_end}
+            "im_end_top1_rate": round(end_top1 / max(n_end, 1), 3), "im_end_positions": n_end,
+            "tool_call_mean_logprob": round(tc_lp / max(n_tc, 1), 3),
+            "tool_call_top1_rate": round(tc_top1 / max(n_tc, 1), 3), "tool_call_positions": n_tc}
 
 
 @torch.no_grad()
@@ -123,6 +132,7 @@ def main() -> None:
     ap.add_argument("--adapter", default=None)
     ap.add_argument("--data", default="data/processed/val.jsonl")
     ap.add_argument("--n-eval", type=int, default=64)
+    ap.add_argument("--eval-source", default=None, help="evaluate only rows of this source, e.g. tool10k")
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--max-new", type=int, default=200)
     ap.add_argument("--dtype", choices=list(DTYPES), default="fp16")
@@ -147,9 +157,15 @@ def main() -> None:
     if args.adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, args.adapter)
+        from bilgetr import tool_tokens
+        res_tt = tool_tokens.load_into(model, args.adapter)  # trained <tool_call> rows, if saved
+        print("tool-token rows from adapter:", res_tt, flush=True)
     model.eval()
     probe = ActivationProbe(find_layers(model))
-    rows = load_jsonl(Path(args.data), args.n_eval, seed=0)
+    rows = load_jsonl(Path(args.data), None, seed=0)
+    if args.eval_source:
+        rows = [r for r in rows if r["source"] == args.eval_source]
+    rows = rows[:args.n_eval] if args.eval_source else load_jsonl(Path(args.data), args.n_eval, seed=0)
     res = {"dtype": args.dtype, "repetition_penalty": args.repetition_penalty, "model": args.model, "adapter": args.adapter, "load_sec": round(time.time() - t0),
            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", "variants": {}}
 

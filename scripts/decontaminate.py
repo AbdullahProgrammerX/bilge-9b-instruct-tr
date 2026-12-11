@@ -142,7 +142,7 @@ def main() -> None:
         }
         print(split, len(recs), "->", len(kept), dict(by_bench), dict(by_source))
         if not args.dry_run and removed:
-            path.rename(data / f"{split}.pre_decontam.jsonl")
+            path.replace(data / f"{split}.pre_decontam.jsonl")
             with path.open("w", encoding="utf-8") as f:
                 for rec in kept:
                     f.write(json.dumps(rec, ensure_ascii=False) + "\n")

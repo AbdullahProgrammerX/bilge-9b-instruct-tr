@@ -221,6 +221,9 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data/processed")
     ap.add_argument("--no-marul", action="store_true", help="exclude Marul-SFT-TR (fallback / ablation)")
+    ap.add_argument("--no-identity", action="store_true", help="exclude the template identity set (log 010)")
+    ap.add_argument("--developer", default="Lale Lab",
+                    help="developer named in the identity set (used only with 'tarafından')")
     ap.add_argument("--assistant-name", default="Lale",
                     help="replaces 'Yedikule'; must end in e/i for correct Turkish suffixes")
     ap.add_argument("--org-name", default="Lale Lab",
@@ -248,6 +251,9 @@ def main() -> None:
     records += load_ems(args.ems_min_score)
     records += load_aya(args.aya_min_chars)
     records += load_tool10k(args.t10k_min_score, args.t10k_max_calls)
+    if not args.no_identity:
+        from bilgetr.identity import build_identity
+        records += build_identity(args.assistant_name, args.developer, seed=args.seed)
 
     # validate
     valid = []

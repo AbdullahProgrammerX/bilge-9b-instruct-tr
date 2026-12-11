@@ -31,14 +31,30 @@ from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfi
                           TrainerCallback, TrainingArguments)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bilgetr import tool_tokens  # noqa: E402
 from bilgetr.chat_format import render_text, tokenize_conversation  # noqa: E402
 
 TOOL_TOKEN_IDS = (6, 7)  # <tool_call>, </tool_call>: untrained in the base model (research log 002)
 
 
-def load_jsonl(path: Path, limit: int | None, seed: int, stratify: bool = True) -> list[dict]:
+def load_jsonl(path: Path, limit: int | None, seed: int, stratify: bool = True,
+               keep_sources: tuple[str, ...] = ()) -> list[dict]:
+    """All rows, or a per-source proportional sample of `limit` rows. Rows of `keep_sources` (e.g. the
+    small identity set) are always kept in full and come on top of the sample."""
     rows = [json.loads(line) for line in path.open(encoding="utf-8")]
     if limit is None or limit >= len(rows):
+        return rows
+    kept = [r for r in rows if r["source"] in keep_sources]
+    if kept:
+        rest = load_jsonl_rows([r for r in rows if r["source"] not in keep_sources], limit, seed, stratify)
+        out = kept + rest
+        random.Random(seed).shuffle(out)
+        return out
+    return load_jsonl_rows(rows, limit, seed, stratify)
+
+
+def load_jsonl_rows(rows: list[dict], limit: int, seed: int, stratify: bool) -> list[dict]:
+    if limit >= len(rows):
         return rows
     rng = random.Random(seed)
     if not stratify:
@@ -124,6 +140,17 @@ class SFTTrainer(Trainer):
         return (loss, outputs) if return_outputs else loss
 
 
+class ToolTokenSaveCallback(TrainerCallback):
+    """Trainer checkpoints hold only the LoRA adapter; store the trainable tool-token rows beside it."""
+
+    def __init__(self, model):
+        self.model = model
+
+    def on_save(self, args, state, control, **kw):
+        if state.is_world_process_zero:
+            tool_tokens.save(self.model, Path(args.output_dir) / f"checkpoint-{state.global_step}")
+
+
 class ThroughputCallback(TrainerCallback):
     """Logs real throughput from Trainer's own count of non-padding input tokens (all processes)."""
 
@@ -173,8 +200,9 @@ def generate_samples(model, tok, max_new_tokens=256) -> list[dict]:
 def relaunch_ddp(model_id: str) -> None:
     """Re-run this script under torchrun, one process per visible GPU, and exit with its status.
     The model is downloaded first so the ranks do not race on the Hugging Face cache."""
-    from huggingface_hub import snapshot_download
-    snapshot_download(model_id, allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "*.jinja"])
+    if not Path(model_id).exists():  # a Hub id, not a local copy
+        from huggingface_hub import snapshot_download
+        snapshot_download(model_id, allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "*.jinja"])
     n = torch.cuda.device_count()
     cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={n}",
            str(Path(__file__).resolve()), *sys.argv[1:]]
@@ -189,6 +217,8 @@ def main() -> None:
     ap.add_argument("--out", default="outputs/run")
     ap.add_argument("--max-train", type=int, default=None)
     ap.add_argument("--max-val", type=int, default=200)
+    ap.add_argument("--keep-sources", nargs="*", default=["identity"],
+                    help="sources always used in full, on top of --max-train sampling")
     ap.add_argument("--max-len", type=int, default=2048)
     ap.add_argument("--epochs", type=float, default=1.0)
     ap.add_argument("--max-steps", type=int, default=-1)
@@ -197,7 +227,8 @@ def main() -> None:
     ap.add_argument("--grad-accum", type=int, default=16)
     ap.add_argument("--lora-r", type=int, default=16)
     ap.add_argument("--lora-alpha", type=int, default=32)
-    ap.add_argument("--tool-token-init", choices=["mean", "none"], default="mean")
+    ap.add_argument("--tool-token-init", choices=["mean", "frozen-mean", "none"], default="mean",
+                    help="mean: trainable rows initialized to the mean (default); frozen-mean: pilot behaviour")
     ap.add_argument("--save-steps", type=int, default=100)
     ap.add_argument("--eval-steps", type=int, default=100)
     ap.add_argument("--resume", action="store_true")
@@ -216,7 +247,7 @@ def main() -> None:
 
     tok = AutoTokenizer.from_pretrained(args.model)
     data = Path(args.data)
-    train_rows = load_jsonl(data / "train.jsonl", args.max_train, args.seed)
+    train_rows = load_jsonl(data / "train.jsonl", args.max_train, args.seed, keep_sources=tuple(args.keep_sources))
     val_rows = load_jsonl(data / "val.jsonl", args.max_val, args.seed)
     train_ds, val_ds = SFTDataset(train_rows, tok, args.max_len), SFTDataset(val_rows, tok, args.max_len)
     avg_tokens = sum(len(x["input_ids"]) for x in train_ds.items) / len(train_ds)
@@ -229,7 +260,7 @@ def main() -> None:
                                                bnb_4bit_use_double_quant=True,
                                                bnb_4bit_compute_dtype=torch.float16),
         dtype=torch.float16, device_map={"": local_rank}, attn_implementation="sdpa")
-    if args.tool_token_init == "mean":
+    if args.tool_token_init == "frozen-mean":  # pilot behaviour (log 009): rows never learn
         mean_init_tool_tokens(model)
     model.config.use_cache = False
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
@@ -237,6 +268,8 @@ def main() -> None:
     model = get_peft_model(model, LoraConfig(
         r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+    if args.tool_token_init == "mean":  # trainable <tool_call> rows (log 011)
+        tool_tokens.attach(model, init="mean", trainable=True)
     for p in model.parameters():  # LoRA weights in fp32 for stable fp16 mixed precision
         if p.requires_grad:
             p.data = p.data.float()
@@ -255,10 +288,19 @@ def main() -> None:
         include_num_input_tokens_seen="non_padding", ddp_find_unused_parameters=False)
     trainer = SFTTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=val_ds,
                          data_collator=collate(tok.pad_token_id), callbacks=[ThroughputCallback()])
+    if args.tool_token_init == "mean":
+        trainer.add_callback(ToolTokenSaveCallback(model))
+    if args.resume and args.tool_token_init == "mean":
+        from transformers.trainer_utils import get_last_checkpoint
+        last = get_last_checkpoint(args.out)
+        if last and tool_tokens.load_into(model, last, trainable=True) and is_main:
+            print("tool-token rows restored from", last)
     t0 = time.time()
     trainer.train(resume_from_checkpoint=args.resume or None)
     train_time = time.time() - t0
     trainer.save_model(f"{args.out}/adapter")
+    if args.tool_token_init == "mean" and is_main:
+        tool_tokens.save(model, f"{args.out}/adapter")
     metrics = trainer.evaluate()
     mem = torch.tensor([torch.cuda.max_memory_allocated() / 1e9], device=f"cuda:{local_rank}")
     if world > 1:
