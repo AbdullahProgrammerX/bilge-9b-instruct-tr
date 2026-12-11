@@ -161,7 +161,9 @@ def generate_samples(model, tok, max_new_tokens=256) -> list[dict]:
         prompt = render_text(msgs, tools, add_generation_prompt=True)
         enc = tok(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
         with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+            # override Bilge's generation_config defaults (repetition_penalty=1.1, sampling): log 010
             gen = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
+                                 repetition_penalty=1.0, temperature=None, top_p=None,
                                  eos_token_id=tok.convert_tokens_to_ids("<|im_end|>"), pad_token_id=tok.pad_token_id)
         out.append({"prompt": msgs[-1]["content"], "tools": bool(tools),
                     "output": tok.decode(gen[0, enc["input_ids"].shape[1]:], skip_special_tokens=False)})

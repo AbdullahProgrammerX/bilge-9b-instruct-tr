@@ -98,13 +98,16 @@ def evaluate(model, tok, rows, max_len, im_end_id, device) -> dict:
 
 
 @torch.no_grad()
-def generate(model, tok, max_new, im_end_id, device) -> list[dict]:
+def generate(model, tok, max_new, im_end_id, device, repetition_penalty=1.0) -> list[dict]:
     out = []
     for msgs, tools in SAMPLE_PROMPTS + EXTRA_PROMPTS:
         prompt = render_text(msgs, tools, add_generation_prompt=True)
         enc = tok(prompt, return_tensors="pt", add_special_tokens=False).to(device)
         t0 = time.time()
+        # Bilge's generation_config.json sets repetition_penalty=1.1 (plus sampling defaults), which
+        # generate() applies even to greedy decoding unless it is overridden here (research log 010).
         gen = model.generate(**enc, max_new_tokens=max_new, do_sample=False, use_cache=True,
+                             repetition_penalty=repetition_penalty, temperature=None, top_p=None,
                              eos_token_id=im_end_id, pad_token_id=tok.pad_token_id)
         new = gen[0, enc["input_ids"].shape[1]:]
         out.append({"prompt": msgs[-1]["content"], "tools": bool(tools),
@@ -125,6 +128,8 @@ def main() -> None:
     ap.add_argument("--dtype", choices=list(DTYPES), default="fp16")
     ap.add_argument("--no-quant", action="store_true", help="plain weights (CPU smoke tests)")
     ap.add_argument("--skip-base", action="store_true")
+    ap.add_argument("--skip-eval", action="store_true")
+    ap.add_argument("--repetition-penalty", type=float, default=1.0)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
@@ -145,7 +150,7 @@ def main() -> None:
     model.eval()
     probe = ActivationProbe(find_layers(model))
     rows = load_jsonl(Path(args.data), args.n_eval, seed=0)
-    res = {"dtype": args.dtype, "model": args.model, "adapter": args.adapter, "load_sec": round(time.time() - t0),
+    res = {"dtype": args.dtype, "repetition_penalty": args.repetition_penalty, "model": args.model, "adapter": args.adapter, "load_sec": round(time.time() - t0),
            "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "cpu", "variants": {}}
 
     variants = [("adapter", True)] if args.adapter else []
@@ -156,10 +161,10 @@ def main() -> None:
         dis = model.disable_adapter() if (args.adapter and not use_adapter) else torch.no_grad()
         with dis, ctx:
             probe.reset()
-            ev = evaluate(model, tok, rows, args.max_len, im_end_id, device)
+            ev = {} if args.skip_eval else evaluate(model, tok, rows, args.max_len, im_end_id, device)
             act = probe.report()
             probe.reset()
-            gens = generate(model, tok, args.max_new, im_end_id, device)
+            gens = generate(model, tok, args.max_new, im_end_id, device, args.repetition_penalty)
             gen_act = probe.report()
         res["variants"][name] = {"eval": ev, "activations_eval": act, "activations_generate": gen_act,
                                  "samples": gens}
