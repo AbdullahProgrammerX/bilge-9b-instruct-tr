@@ -13,6 +13,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [007](#007--decontamination-and-pilot-setup) | 2026-12-11 | Data / Training | Decontamination against the official BILGEM eval sets; pilot training setup |
 | [008](#008--pilot-attempts-on-kaggle-infrastructure-memory-and-throughput) | 2026-12-11 | Training | First pilot attempts on Kaggle: secrets, transformers v5 API, OOM on a 2-GPU machine → DDP and trained-position logits |
 | [009](#009--pilot-run-on-2t4-stable-and-fast-enough-but-generations-degenerate) | 2026-12-11 | Training | Pilot on 2×T4: 380 tok/s, 10 GB, no NaN, eval loss 1.47; generations degenerate and claim to be DeepSeek → diagnosis |
+| [010](#010--diagnosis-fp16-is-fine-deepseek-identity-is-in-the-base-model-repetition-penalty-suspected) | 2026-12-11 | Diagnosis | fp16 = fp32; Bilge-9B-base itself claims to be DeepSeek; repetition_penalty 1.1 suspected |
 
 ---
 
@@ -387,3 +388,32 @@ How to read the outcomes:
 - The base model already says "DeepSeek" → the identity comes from pretraining, and an identity SFT set is needed either way.
 
 **Infrastructure.** Only the model is gated; every training and eval dataset is public. A one-time notebook `bilge-9b-mirror` copies Bilge-9B-base into its own Kaggle output with the HF token. Later notebooks mount that output with `kernel_sources`. They need no secrets, so they can be pushed from the CLI.
+
+---
+
+## 010 · Diagnosis: fp16 is fine, the DeepSeek identity is in the base model, repetition penalty suspected
+
+**Run 1.** `notebooks/kaggle_diag` ran `scripts/diagnose_precision.py` on the pilot adapter: 64 val conversations, 6 prompts, 200 greedy tokens each. The raw results are in `docs/runs/diag1/{fp16,fp32,bf16}.json`.
+
+| precision | variant | eval loss | p(`<|im_end|>`) at answer end, mean log-prob / top-1 | peak activation (layer) | inf/nan | samples that stopped |
+|---|---|---|---|---|---|---|
+| fp16 | adapter | 1.3234 | −0.389 / 94.4 % | 32,416 (35) | 0 | 0 / 6 |
+| fp32 | adapter | 1.3232 | −0.389 / 93.3 % | 32,401 (35) | 0 | 0 / 6 |
+| bf16 (emulated, 32 conv.) | adapter | 1.4598* | −0.404 / 96.5 % | 32,512 (35) | 0 | 0 / 6 |
+| fp16 | base | 1.5298 | −2.777 / 45.5 % | 32,512 (35) | 0 | 0 / 6 |
+| fp32 | base | 1.5291 | −2.777 / 44.9 % | 32,480 (35) | 0 | 0 / 6 |
+
+\*bf16 ran on a different 32-conversation subset, so its loss is not comparable.
+
+**Findings.**
+1. **fp16 is not the problem.** fp16 and fp32 agree to the 4th decimal on loss and give the same greedy text. The largest activation (≈ 32.4k, at the last layer) is half of the fp16 maximum (65,504). This margin is enough, but it should be watched after longer training. T4 fp16 training is therefore valid.
+2. **The SFT works under teacher forcing.** The adapter lowers loss from 1.53 to 1.32 on the same tokens. The probability of `<|im_end|>` at the true end of an answer rises from 6 % (log-prob −2.78) to 68 % (−0.39), and its top-1 rate from 45 % to 94 %.
+3. **Yet no greedy sample stopped, in any setting.** Teacher forcing says the model wants to end, while free generation never does. That points to the generation setup rather than the weights. Bilge's `generation_config.json` sets `repetition_penalty: 1.1` (with `do_sample: true, temperature: 0.6, top_p: 0.9`), and `generate()` applies the penalty even when `do_sample=False`.
+   - `<|im_end|>` already occurs in every prompt, after the user turn, so its logit is penalized.
+   - Every token the answer has used becomes less likely. This pushes greedy decoding towards rare tokens, which fits the stray `\(^{1}\)` and LaTeX junk.
+   - Run 2 tests this directly: penalty 1.0 against 1.1.
+4. **The DeepSeek identity comes from Bilge-9B-base itself.** Without the adapter, the base model answers "Ben DeepSeek, … **深度求索** (Deep Seek) tarafından geliştirildim … **2024年7月27日** itibarıyla güncel bilgilere sahibim … dosya yükleme özelliği". This is DeepSeek's own self-description, partly in Chinese.
+5. **The base model emits reasoning traces in ChatML.** Given a ChatML prompt, the base model often starts with a third-person plan: "Kullanıcı … istiyor. … Cevap verirken … dikkat etmeliyim". This is the style of DeepSeek-R1 traces without `<think>` tags. Together with finding 4, this indicates that **Bilge-9B-base's pretraining or mid-training data contains DeepSeek-generated chat and reasoning transcripts in ChatML**. It also explains why the base model already gives `<|im_end|>` top-1 45 % at answer ends.
+   - Consequence: an **identity SFT set** (name, developer, "Built with Bilge" / based on Bilge-9B by TÜBİTAK BİLGEM) is required in any case. Our data has only 41 identity-style prompts, so the base prior wins.
+   - This is a notable property of the base model to document in the model card and the report.
+6. **Infrastructure: loading through `kernel_sources` is slow.** Loading the 18 GB safetensors from the mounted mirror output took **2,430 s** per process, about 7.5 MB/s. Two processes read concurrently, and safetensors reads through mmap with random access. Downloading from the HF Hub took about 1 minute. Run 2 times a sequential copy to local disk first.
