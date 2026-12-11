@@ -33,8 +33,12 @@ data/      data-building scripts (raw data is NOT committed; see data/README.md)
 train/     training code (QLoRA / SFT)
 eval/      evaluation harness & result tables
 scripts/   utilities (tokenizer checks, conversion, GGUF export)
-docs/      model card draft, data license audit
+docs/      research log, chat template, model card draft, data license audit
 ```
+
+## Research log
+
+Every stage, finding and decision is recorded in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
 
 ## Results
 
