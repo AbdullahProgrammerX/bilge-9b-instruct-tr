@@ -1,0 +1,13 @@
+{
+  "id": "doganabdullah/bilge-9b-mirror",
+  "title": "bilge-9b-mirror",
+  "code_file": "mirror.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}

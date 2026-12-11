@@ -12,6 +12,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [006](#006--data-pipeline-v01-and-token-budget) | 2026-12-11 | Data | Data pipeline v0.1: 117k clean conversations, 74.7M tokens |
 | [007](#007--decontamination-and-pilot-setup) | 2026-12-11 | Data / Training | Decontamination against the official BILGEM eval sets; pilot training setup |
 | [008](#008--pilot-attempts-on-kaggle-infrastructure-memory-and-throughput) | 2026-12-11 | Training | First pilot attempts on Kaggle: secrets, transformers v5 API, OOM on a 2-GPU machine → DDP and trained-position logits |
+| [009](#009--pilot-run-on-2t4-stable-and-fast-enough-but-generations-degenerate) | 2026-12-11 | Training | Pilot on 2×T4: 380 tok/s, 10 GB, no NaN, eval loss 1.47; generations degenerate and claim to be DeepSeek → diagnosis |
 
 ---
 
@@ -340,3 +341,49 @@ A chronological record of every stage, finding and decision in this project. Eac
 - A 2-process DDP run (torchrun, gloo, in WSL Ubuntu) gives **the same loss curve** as one process with 2 examples per micro-batch. Gradient normalization across processes and accumulation steps is therefore correct.
 
 **Next.** Re-run the pilot on 2×T4 and measure tokens/s, peak memory per GPU, fp16 stability over 120 steps, eval loss and sample generations.
+
+---
+
+## 009 · Pilot run on 2×T4: stable and fast enough, but generations degenerate
+
+**Run.** Kaggle "T4 x2", code `eb2650a`, DDP with 2 processes. 2,000 examples, 120 optimizer steps of 32 examples (≈ 1.9 epochs of the subset), LoRA r=16, lr 2e-4, cosine schedule. The full summary is in `docs/runs/pilot_summary.json`.
+
+**Systems result: success.**
+| | |
+|---|---|
+| Throughput | **380 tokens/s** (2.50M non-padding tokens in 1.83 h) → **7.3 h per 10M tokens** |
+| Peak GPU memory | **9.96 GB** per GPU (OOM-free; ~5 GB headroom) |
+| fp16 stability | no NaN/inf in 120 steps; grad norm 0.12–0.32 |
+| Train loss (assistant tokens) | 1.66 (step 5) → ~1.40 (step 115–120) |
+| Eval loss (200 val conversations) | 1.478 (step 60) → **1.465** (step 120), ppl ≈ 4.3 |
+
+Throughput is 1.5× the single-T4 run of log 008 rather than 2×. The two processes wait for each other at every step, and group-by-length leaves the two ranks with batches of different lengths.
+
+At 380 tokens/s:
+- the full 72M-token pool needs ≈ 53 h per epoch, about 1.8 weeks of Kaggle quota;
+- a 20M-token v0.1 subset needs ≈ 15 h, i.e. two 12 h sessions with resume.
+
+**Quality result: not usable yet.** The four greedy samples (`docs/runs/pilot_summary.json → samples`) show three problems.
+1. **The model does not stop.** None of the samples ended with `<|im_end|>`. Each one ran for all 256 new tokens and drifted into emoji, unbalanced quotes and markup.
+2. **Coherence breaks down quickly.** The math answer misreads 3/8 as 2/5 and turns into LaTeX garbage. The tool prompt produces a mangled, escaped JSON (`kargo_taktik`, `takimo/no`) with no `<tool_call>` token.
+3. **Wrong identity.** The model answers "Ben DeepSeek, … 2024 Temmuz itibarıyla güncel bilgilere sahibim … dosya yükleme özelliğim var … Ücretsizim". This is DeepSeek-V3's own self-description.
+   - The string "DeepSeek" does **not** occur anywhere in the training pool (0 hits). Only 41 of 112k first user turns ask who the model is.
+   - So the identity does not come from our SFT data. It comes either from Bilge-9B-base's pretraining data or from the DeepSeek-generated style of Marul (log 004) evoking DeepSeek's persona. The base-model generations in the diagnosis below will separate the two.
+
+**Why the loss and the samples disagree.** An eval loss of 1.47 on assistant tokens should give at least locally fluent greedy text. Possible causes:
+- **(a) fp16 numerics.** Bilge was trained in bf16, and residual-stream activations above 65,504 overflow in fp16. Training under autocast may survive this while generation degrades.
+- **(b) Under-training.** Only 2.5M tokens were seen. End-of-turn and tool-call tokens are rare, and the `<tool_call>` rows in lm_head are frozen at the mean embedding.
+- **(c) A train/inference mismatch** in generation.
+
+**Diagnosis set up** (`scripts/diagnose_precision.py`, notebook `notebooks/kaggle_diag`). The pilot adapter and the base model are run on the same 64 val conversations and the same 6 prompts, under fp16 (GPU 0) and fp32 (GPU 1) in parallel, then under bf16 (emulated on the T4). Recorded for each run:
+- eval loss;
+- mean log-probability and top-1 rate of `<|im_end|>` at the true end of the answer;
+- the largest activation and the inf/nan count per decoder layer;
+- greedy samples, with whether each one stopped.
+
+How to read the outcomes:
+- fp32 coherent but fp16 not → precision is the cause. Fixes: fp32 in the critical modules, or a bf16-capable GPU.
+- Both degenerate → under-training or a format problem.
+- The base model already says "DeepSeek" → the identity comes from pretraining, and an identity SFT set is needed either way.
+
+**Infrastructure.** Only the model is gated; every training and eval dataset is public. A one-time notebook `bilge-9b-mirror` copies Bilge-9B-base into its own Kaggle output with the HF token. Later notebooks mount that output with `kernel_sources`. They need no secrets, so they can be pushed from the CLI.

@@ -16,7 +16,7 @@ secrets/
 *.ckpt
 checkpoints/
 outputs/
-runs/
+/runs/
 wandb/
 lora_adapters/
 merged/
