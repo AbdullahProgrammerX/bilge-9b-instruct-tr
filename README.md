@@ -17,7 +17,7 @@ TÜBİTAK BİLGEM released **Bilge-9B-base** as a base (pre-trained) model. It c
 
 ## Roadmap
 
-- [ ] Inspect the tokenizer and define the chat template ([scripts/check_tokenizer.py](scripts/check_tokenizer.py))
+- [x] Inspect the tokenizer and define the chat template ([docs/CHAT_TEMPLATE.md](docs/CHAT_TEMPLATE.md))
 - [ ] Build the dataset (instruction and chat data plus tool-calling data), with a license audit for every source ([docs/DATA_LICENSES.md](docs/DATA_LICENSES.md))
 - [ ] Run a QLoRA SFT pilot on a small subset
 - [ ] Run full SFT (10–20k examples)

@@ -43,7 +43,7 @@ A Turkish instruction-following and tool-calling model, fine-tuned from [BILGEM-
 | This model | | | | | |
 
 ## Chat template
-_TBD (ChatML-style, if the tokenizer supports it)._
+ChatML (`<|im_start|>` / `<|im_end|>`). See CHAT_TEMPLATE.md for details.
 
 ## License
 Bilge Community License 1.0: https://bilge.gov.tr/license
