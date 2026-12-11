@@ -183,8 +183,8 @@ def main() -> None:
         output_dir=args.out, num_train_epochs=args.epochs, max_steps=args.max_steps,
         per_device_train_batch_size=args.batch, per_device_eval_batch_size=1,
         gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
-        lr_scheduler_type="cosine", warmup_ratio=0.03, weight_decay=0.0, max_grad_norm=1.0,
-        fp16=True, optim="paged_adamw_8bit", group_by_length=True,
+        lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, max_grad_norm=1.0,
+        fp16=True, optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
         logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
         save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
         report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False)
