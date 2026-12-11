@@ -9,6 +9,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [003](#003--dataset-and-license-audit) | 2026-12-11 | Data | Audit of 389 HF datasets → provenance rule, v0.1 data mix |
 | [004](#004--provenance-investigation-of-the-undisclosed-generator-datasets) | 2026-12-11 | Data | Provenance of Marul, Atlas, cisimcik → Marul likely DeepSeek |
 | [005](#005--decision-include-marul-sft-tr) | 2026-12-11 | Data | Marul-SFT-TR included in the main mix (accepted risk) |
+| [006](#006--data-pipeline-v01-and-token-budget) | 2026-12-11 | Data | Data pipeline v0.1: 117k clean conversations, 74.7M tokens |
 
 ---
 
@@ -192,3 +193,68 @@ A chronological record of every stage, finding and decision in this project. Eac
 - The model card states that Marul's generator is undisclosed and names the indirect evidence.
 - Preprocessing: rename "Yedikule" and "Marul AI" in system prompts, drop the identity rows, and credit "Marul-SFT-TR by Ahmet Karakuş (Marul AI)".
 - A with/without ablation is still run, so Marul's contribution is measured, and a Marul-free fallback model exists.
+
+---
+
+## 006 · Data pipeline v0.1 and token budget
+**Date:** 2026-12-11 · **Stage:** Data
+
+**Question.** How do the four sources look in detail? How should they be converted to one training format, and how much data fits in a T4 budget?
+
+**Method.**
+- `scripts/download_raw.py` fetches the raw files (~870 MB).
+- `scripts/build_sft_data.py` converts, cleans, validates, deduplicates and counts tokens with the Bilge tokenizer. Every drop reason is counted in `docs/data_stats_v0.1.json`.
+- The ChatML rendering and the assistant-only label mask live in `bilgetr/chat_format.py`, which the training code also imports. `tests/test_chat_format.py` checks the mask, the tool-call rendering, and that `<|im_start|>` is not doubled. It also checks that tokenizing segment by segment gives the same ids as tokenizing the whole text. All tests pass.
+
+**Findings about the sources.**
+- **Marul-SFT-TR:**
+  - Every one of the 291k assistant turns carries a `reasoning_content` field (a short Turkish planning trace).
+  - 16.7k rows define tools; 12.8k actually call them. The other ~3.9k teach *not* calling a tool, which is useful.
+  - Tool calls have no ids, and the tool results are realistic JSON.
+- **Identity in Marul:**
+  - System prompts name the persona in 13.5k distinct phrasings ("Sen Yedikule'sin, Marul AI'ın ...").
+  - 8.9k user turns address the assistant as "Yedikule".
+  - 2.3k rows contain assistant identity claims with facts that are false for our model (202M parameters, trained from scratch, 2048 context), plus fake image URLs on `gorsel.marul.ai`.
+- **Ambiguous words:**
+  - "marul" is also the vegetable: 373 assistant turns use it in recipes.
+  - "Yedikule" is also a fortress and district in Istanbul.
+  - A naive regex would have corrupted both. The final rules only match the org forms (`Marul AI`, `marulai`, `marul.ai`), and they skip "Yedikule" when it is followed by hisar/zindan/kale/semt/....
+- **Turkish morphology constraint:** the replacement persona name must end in a front vowel (e/i). Otherwise the suffixes written after the apostrophe (`'sin`, `'ye`, `'nin`) become wrong. The script enforces this. The placeholders are "Lale" and "Lale Lab"; the final name will be chosen before release.
+- **EuroMultiSynth:** all rows are single-turn. 227,907 of 236,352 have judge score 10. Domains are broad (QA, brainstorming, coding, writing, translation, math, ...).
+- **turkish-tool-calling-10k:**
+  - Each row is a single user turn plus the calls, with no tool result or final answer. The training target is therefore the call itself.
+  - 3.5k rows were rejected or scored low by the dataset's own judge.
+  - 320 rows have malformed argument JSON, for example an extra `}`.
+  - Some accepted rows invent argument values. The first row uses the date "2023-10-04" although the user gave no date. This is a known weakness of the source; tool-calling evaluation must measure argument hallucination.
+- **Aya:** 4,046 Turkish rows. Some answers are very short (98 rows under 20 characters).
+
+**Decisions.**
+- `reasoning_content` is dropped for v0.1, which will be a non-thinking model. It stays in the raw data for a possible "thinking" variant.
+- Marul: drop rows with assistant identity mentions (2,332) and rows whose tool results come from fake Marul services (6). Rename the persona in system and user turns.
+- EuroMultiSynth: judge score = 10 only, then a random cap.
+- tool10k: judge `accept` with score ≥ 0.9, at most 6 calls, and schema validation (known tool name, argument object, required keys present).
+- Validation for all sources: role order, no empty turns, and every tool result must follow a call.
+- Exact deduplication on the normalized first user turn, across sources, removed 485 rows.
+
+**Results (`docs/data_stats_v0.1.json`).**
+
+| Source | Raw | Kept | Total tokens | Trained (assistant) tokens | p50 / p95 / max tokens |
+|---|---|---|---|---|---|
+| Marul-SFT-TR | 99,847 | 97,249 | 64.8M | 35.6M | 622 / 1239 / 1897 |
+| EuroMultiSynth (cap 12k) | 236,352 | 12,000 | 6.3M | 4.7M | 509 / 831 / 1146 |
+| Aya (tr) | 4,046 | 3,724 | 0.30M | 0.21M | 67 / 199 / 550 |
+| tool-calling-10k (cap 4k) | 10,875 | 4,000 | 3.2M | 0.38M | 813 / 1339 / 2355 |
+| **Total** | | **116,973** | **74.7M** | **40.9M** | |
+
+- Only one training example is longer than 2048 tokens, so `max_seq_length = 2048` loses almost nothing and saves T4 memory.
+- Tool rows are mostly prompt: the system prompt with schemas makes up 88% of the tokens of a tool10k row.
+
+**Token budget (estimate, to be measured in the pilot).**
+- QLoRA on a 9B model on one T4 is roughly 400–600 tokens/s, which is about 1.5–2M tokens per hour.
+- The full pool (74.7M tokens) would take about 40–50 GPU hours per epoch, more than the weekly Kaggle quota (30 h).
+- The v0.1 training mix will therefore subsample Marul, prioritizing its multi-turn and tool rows. Target: about 20–25M tokens (~12–15 h), split over two Kaggle sessions with checkpoint resume. The exact size will be set after the pilot measures real throughput.
+
+**Open questions.**
+- Real T4 throughput (pilot).
+- Marul subsampling strategy: uniform, or upweight tool and multi-turn rows.
+- Decontamination against the evaluation sets (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) before training. **This must be done.**

@@ -1,0 +1,86 @@
+{
+  "args": {
+    "out": "data/processed",
+    "no_marul": false,
+    "assistant_name": "Lale",
+    "org_name": "Lale Lab",
+    "ems_min_score": 10,
+    "aya_min_chars": 20,
+    "t10k_min_score": 0.9,
+    "t10k_max_calls": 6,
+    "cap": [
+      "euromultisynth=12000",
+      "tool10k=4000"
+    ],
+    "val_frac": 0.01,
+    "tokenizer": "BILGEM-AI/Bilge-9B-base",
+    "max_tokens": 4096,
+    "seed": 42
+  },
+  "sources": {
+    "aya": {
+      "raw": 4046,
+      "drop:answer<20chars": 98,
+      "drop:duplicate_first_user": 224,
+      "final": 3724,
+      "multi_turn": 0,
+      "with_tools": 0,
+      "with_tool_call": 0,
+      "tokens_total": 303441,
+      "train_tokens_total": 205118,
+      "tokens_p50": 67,
+      "tokens_p95": 199,
+      "tokens_max": 550
+    },
+    "euromultisynth": {
+      "raw": 236352,
+      "drop:judge_score<10": 8445,
+      "drop:cap": 215907,
+      "final": 12000,
+      "multi_turn": 0,
+      "with_tools": 0,
+      "with_tool_call": 0,
+      "tokens_total": 6338010,
+      "train_tokens_total": 4729088,
+      "tokens_p50": 509,
+      "tokens_p95": 831,
+      "tokens_max": 1146
+    },
+    "marul": {
+      "raw": 99847,
+      "drop:assistant_identity": 2332,
+      "drop:tool_result_marul_service": 6,
+      "drop:duplicate_first_user": 260,
+      "final": 97249,
+      "multi_turn": 83095,
+      "with_tools": 16625,
+      "with_tool_call": 12713,
+      "tokens_total": 64793924,
+      "train_tokens_total": 35628801,
+      "tokens_p50": 622,
+      "tokens_p95": 1239,
+      "tokens_max": 1897
+    },
+    "tool10k": {
+      "raw": 10875,
+      "drop:judge_reject_or_low": 3469,
+      "drop:calls_0_or_>6": 131,
+      "drop:invalid:call_args_not_object": 320,
+      "drop:invalid:call_missing_required": 21,
+      "drop:invalid:call_unknown_tool": 2,
+      "drop:duplicate_first_user": 1,
+      "drop:cap": 2931,
+      "final": 4000,
+      "multi_turn": 0,
+      "with_tools": 4000,
+      "with_tool_call": 4000,
+      "tokens_total": 3233708,
+      "train_tokens_total": 379281,
+      "tokens_p50": 813,
+      "tokens_p95": 1339,
+      "tokens_max": 2355
+    }
+  },
+  "train": 115804,
+  "val": 1169
+}
