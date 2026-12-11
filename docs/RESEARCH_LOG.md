@@ -18,6 +18,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [012](#012--bilingual-documentation-system-and-model-name-sezgi) | 2026-12-11 | Documentation / Naming | Bilingual (EN/TR) documentation system, experiment registry, report outline; model name *Sezgi* |
 | [013](#013--developer-name-abdullah-doğan-and-marul-org-contexts) | 2026-12-11 | Data / Naming | Developer = Abdullah Doğan; Marul company/product contexts dropped (1,817 rows), org phrasings rewritten |
 | [014](#014--pilot-2-tool-tags-identity-and-stopping-fixed) | 2026-12-12 | Training / Evaluation | Pilot 2: `<tool_call>` top-1 25 % → 92 %, identity correct, 6/6 samples stop; a voice bug in one identity template fixed |
+| [015](#015--pool-rebuilt-for-sezgi-d04-v01-planned-as-one-time-budgeted-session) | 2026-12-12 | Data / Training | Pool rebuilt for Sezgi (110,650 train); v0.1 = one 640-step session (≈12M tokens) with a 10.25 h time budget |
 
 ---
 
@@ -552,3 +553,36 @@ With penalty 1.0 the adapter's answers are correct and well formed:
 - Rebuild the pool with the name *Sezgi*, developer *Abdullah Doğan* (logs 012–013) and the fixed template.
 - v0.1: about 20M tokens (≈ 17 h at 330 tok/s) in two Kaggle sessions. The checkpoint of session 1 has to reach session 2: session 2 will mount the output of session 1 as a kernel source and resume.
 - Before release: benchmark evaluation (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) and a tool-calling evaluation that also counts hallucinated arguments.
+
+## 015 · Pool rebuilt for Sezgi (D04); v0.1 planned as one time-budgeted session
+**Date:** 2026-12-12 · **Stage:** Data / Training
+
+**Question.** Is the pool ready for the release name and developer, and how do we fit v0.1 into the Kaggle quota while nobody is at the computer?
+
+**Data (D04).** `build_sft_data.py` with the new defaults (assistant *Sezgi*, developer and org *Abdullah Doğan*, Marul org rules of log 013, fixed identity template of log 014).
+| | D03 (pilot 2) | **D04** |
+|---|---|---|
+| Marul kept | 93,635 | **91,822** (−1,817 company/product contexts) |
+| Marul multi-turn / with tools / with a tool call | 80,086 / 16,317 / 12,495 | 78,526 / 16,068 / 12,317 |
+| Identity conversations | 226 | 226 (fixed developer answer) |
+| Train / val | 112,450 / 1,135 | **110,655 / 1,117** |
+| After decontamination | 112,445 | **110,650** (5 Aya rows overlap HellaSwag-TR, as before) |
+
+A name-leak check over `train.jsonl`: *Sezgi* appears in 49,845 rows and *Abdullah Doğan* in 44,169 (mostly rewritten Marul system prompts). The remaining *Marul* hits (177 rows) are the vegetable or fictional businesses such as "Marul Fuar Merkezi"; *DeepSeek* (35 rows) appears only in identity answers that deny any link to DeepSeek; *Lale* is the flower or fictional characters. The two new developer answers are present.
+
+**Error recorded.** The first local decontamination run stopped with `PermissionError [WinError 32]`: on Windows, `train.jsonl` cannot be renamed while another process reads it, and our own leak scan was reading it at the same time. The chain used `;`, so the shell still reported exit 0. A rerun with nothing else reading the file gave the result above. Kaggle (Linux) builds its own copy and is not affected. Lesson: check the decontamination log, not only the exit code.
+
+**Plan change: one session instead of two.** Log 014 planned ≈20M tokens in two sessions (≈17 h), with session 2 mounting session 1's checkpoint. Three facts changed the plan:
+- the weekly GPU quota left is 23 h, and the evaluation still needs GPU time;
+- nobody will be at the computer to start session 2 when session 1 ends;
+- the resume path across sessions is untested, and a failure would waste a full session.
+
+v0.1 is therefore one session: 20,480 sampled examples plus all 226 identity conversations, **640 optimizer steps** (32 sequences per step). At the pilot 2 rate (≈18.8k tokens per step, 53.9 s per step), this is **≈12M tokens in ≈9.6 h** plus about 16 min of evaluation every 80 steps. It is 5.3× the data of pilot 2 and ≈18 % of the pool.
+
+**Safety: a time budget.** Kaggle kills a session at 12 h, and a killed job may lose its adapter. `train_sft.py` gained `--time-budget-hours` (`TimeBudgetCallback`): after the budget, training stops and saves. The stop decision is all-reduced across DDP ranks, because a rank that stops alone would hang the other. v0.1 uses 10.25 h. If throughput is lower than measured, training ends early with a saved adapter and a learning rate that has not fully decayed, and `summary.json` records the step (`stopped_by_time_budget_at_step`). A unit check passed (no stop inside the budget; stop and save after it). The last checkpoint, with optimizer state, is kept so a later run can continue.
+
+**Decision.** Launch V01 as the `sezgi-v01` Kaggle job (`python scripts/kaggle_job.py v01 --push`), followed by the pilot 2 diagnosis on general and tool-call val data.
+
+**Open questions.**
+- Is ≈12M tokens enough for v0.1 quality, or does v0.2 continue from the checkpoint?
+- Does the 330 tok/s rate hold on a 10× longer run?

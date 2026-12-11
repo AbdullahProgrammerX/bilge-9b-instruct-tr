@@ -170,6 +170,27 @@ class ThroughputCallback(TrainerCallback):
             logs["gpu_mem_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 2)
 
 
+class TimeBudgetCallback(TrainerCallback):
+    """Stops training cleanly (and saves) once a wall-clock budget is spent, so a Kaggle session
+    (12 h hard limit) never kills the job before the adapter is written. The decision is
+    all-reduced so every DDP rank stops on the same step (one rank stopping alone would hang)."""
+
+    def __init__(self, hours: float):
+        self.budget = hours * 3600
+        self.t0 = time.time()
+        self.triggered_at_step = None
+
+    def on_step_end(self, args, state, control, **kw):
+        flag = torch.tensor([float(time.time() - self.t0 > self.budget)],
+                            device="cuda" if torch.cuda.is_available() else "cpu")
+        if torch.distributed.is_available() and torch.distributed.is_initialized():
+            torch.distributed.all_reduce(flag, op=torch.distributed.ReduceOp.MAX)
+        if flag.item() > 0:
+            self.triggered_at_step = state.global_step
+            control.should_training_stop = True
+            control.should_save = True
+
+
 SAMPLE_PROMPTS = [
     ([{"role": "user", "content": "Merhaba! Kendini kısaca tanıtır mısın?"}], None),
     ([{"role": "user", "content": "Ankara'dan İzmir'e arabayla gideceğim, yol için 5 maddelik bir kontrol listesi hazırla."}], None),
@@ -232,6 +253,8 @@ def main() -> None:
     ap.add_argument("--save-steps", type=int, default=100)
     ap.add_argument("--eval-steps", type=int, default=100)
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument("--time-budget-hours", type=float, default=None,
+                    help="stop training (and save) after this many hours of training wall time")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
     if "LOCAL_RANK" not in os.environ and torch.cuda.device_count() > 1:
@@ -290,12 +313,17 @@ def main() -> None:
                          data_collator=collate(tok.pad_token_id), callbacks=[ThroughputCallback()])
     if args.tool_token_init == "mean":
         trainer.add_callback(ToolTokenSaveCallback(model))
+    budget = TimeBudgetCallback(args.time_budget_hours) if args.time_budget_hours else None
+    if budget:
+        trainer.add_callback(budget)
     if args.resume and args.tool_token_init == "mean":
         from transformers.trainer_utils import get_last_checkpoint
         last = get_last_checkpoint(args.out)
         if last and tool_tokens.load_into(model, last, trainable=True) and is_main:
             print("tool-token rows restored from", last)
     t0 = time.time()
+    if budget:
+        budget.t0 = t0
     trainer.train(resume_from_checkpoint=args.resume or None)
     train_time = time.time() - t0
     trainer.save_model(f"{args.out}/adapter")
@@ -312,7 +340,9 @@ def main() -> None:
     tokens_seen = int(trainer.state.num_input_tokens_seen)
     summary = {"args": vars(args), "world_size": world, "train_examples": len(train_ds), "avg_tokens": avg_tokens,
                "train_hours": round(train_time / 3600, 3), "steps": trainer.state.global_step,
-               "tokens_seen": tokens_seen, "max_gpu_mem_gb": round(mem.item(), 2),
+               "tokens_seen": tokens_seen,
+               "stopped_by_time_budget_at_step": budget.triggered_at_step if budget else None,
+               "max_gpu_mem_gb": round(mem.item(), 2),
                "eval": metrics, "log_history": trainer.state.log_history, "samples": samples}
     summary["tokens_per_sec"] = round(tokens_seen / train_time, 1)
     summary["hours_per_10M_tokens"] = round(1e7 / summary["tokens_per_sec"] / 3600, 2)

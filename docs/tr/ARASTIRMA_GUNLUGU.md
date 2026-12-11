@@ -18,6 +18,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [012](#012--iki-dilli-dokümantasyon-sistemi-ve-model-adı-sezgi) | 2026-12-11 | Dokümantasyon / Adlandırma | İki dilli (EN/TR) dokümantasyon sistemi, deney kaydı, rapor taslağı; model adı *Sezgi* |
 | [013](#013--geliştirici-adı-abdullah-doğan-ve-marul-kurum-bağlamları) | 2026-12-11 | Veri / Adlandırma | Geliştirici = Abdullah Doğan; Marul şirket/ürün bağlamları atıldı (1.817 satır), kurum ifadeleri yeniden yazıldı |
 | [014](#014--pilot-2-araç-etiketleri-kimlik-ve-durma-düzeldi) | 2026-12-12 | Eğitim / Değerlendirme | Pilot 2: `<tool_call>` top-1 %25 → %92, kimlik doğru, 6/6 örnek duruyor; bir kimlik şablonundaki anlatıcı hatası düzeltildi |
+| [015](#015--havuz-sezgi-için-yeniden-derlendi-d04-v01-tek-ve-zaman-bütçeli-oturum-olarak-planlandı) | 2026-12-12 | Veri / Eğitim | Havuz Sezgi için yeniden derlendi (110.650 eğitim); v0.1 = 10,25 sa zaman bütçeli, 640 adımlık tek oturum (≈12M token) |
 
 ---
 
@@ -552,3 +553,36 @@ Ceza 1,0 ile adaptörün cevapları doğru ve düzgün:
 - Havuzu *Sezgi* adı, *Abdullah Doğan* geliştirici adı (012–013) ve düzeltilmiş şablonla yeniden oluşturmak.
 - v0.1: yaklaşık 20M token (330 token/s ile ≈ 17 saat), iki Kaggle oturumunda. Oturum 1'in kontrol noktası oturum 2'ye ulaşmalı: oturum 2, oturum 1'in çıktısını kernel kaynağı olarak bağlayıp kaldığı yerden devam edecek.
 - Yayından önce: kıyaslama testleri (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) ve uydurulmuş argümanları da sayan bir araç çağırma değerlendirmesi.
+
+## 015 · Havuz Sezgi için yeniden derlendi (D04); v0.1 tek ve zaman bütçeli oturum olarak planlandı
+**Tarih:** 2026-12-12 · **Aşama:** Veri / Eğitim
+
+**Soru.** Havuz yayın adı ve geliştirici için hazır mı, ve bilgisayar başında kimse yokken v0.1'i Kaggle kotasına nasıl sığdırırız?
+
+**Veri (D04).** `build_sft_data.py` yeni varsayılanlarla çalıştırıldı: asistan *Sezgi*, geliştirici ve kurum *Abdullah Doğan*, 013 numaralı kayıttaki Marul kurum kuralları ve 014 numaralı kayıtta düzeltilen kimlik şablonu.
+| | D03 (pilot 2) | **D04** |
+|---|---|---|
+| Tutulan Marul | 93.635 | **91.822** (−1.817 şirket/ürün bağlamı) |
+| Marul çok turlu / araçlı / araç çağrılı | 80.086 / 16.317 / 12.495 | 78.526 / 16.068 / 12.317 |
+| Kimlik sohbeti | 226 | 226 (geliştirici cevabı düzeltildi) |
+| Eğitim / doğrulama | 112.450 / 1.135 | **110.655 / 1.117** |
+| Kontaminasyon temizliği sonrası | 112.445 | **110.650** (önceki gibi 5 Aya satırı HellaSwag-TR ile örtüşüyor) |
+
+`train.jsonl` üzerinde ad sızıntısı denetimi yapıldı. *Sezgi* 49.845 satırda, *Abdullah Doğan* 44.169 satırda geçiyor; bunların çoğu yeniden yazılmış Marul sistem istemleri. Kalan *Marul* eşleşmeleri (177 satır) sebze adı ya da "Marul Fuar Merkezi" gibi kurgusal işletmeler. *DeepSeek* (35 satır) yalnızca DeepSeek ile bağı reddeden kimlik cevaplarında geçiyor. *Lale* ise çiçek ya da kurgusal karakter. İki yeni geliştirici cevabı da veride mevcut.
+
+**Kaydedilen hata.** İlk yerel kontaminasyon temizliği `PermissionError [WinError 32]` ile durdu. Windows'ta başka bir işlem `train.jsonl`'i okurken dosya yeniden adlandırılamaz; aynı anda kendi sızıntı taramamız da dosyayı okuyordu. Komut zinciri `;` ile kurulduğu için kabuk yine de 0 çıkış kodu bildirdi. Dosyayı başka hiçbir işlem okumazken yapılan yeniden çalıştırma yukarıdaki sonucu verdi. Kaggle (Linux) kendi kopyasını derlediği için bu hatadan etkilenmiyor. Ders: yalnızca çıkış koduna değil, kontaminasyon temizliği günlüğüne de bakılmalı.
+
+**Plan değişikliği: iki yerine tek oturum.** 014 numaralı kayıt iki oturumda yaklaşık 20M token (≈17 sa) planlamıştı; 2. oturum, 1. oturumun kayıt noktasını bağlayacaktı. Üç olgu planı değiştirdi:
+- haftalık GPU kotasından 23 sa kaldı ve değerlendirme için de GPU süresi gerekiyor;
+- 1. oturum bittiğinde 2. oturumu başlatacak kimse bilgisayar başında olmayacak;
+- oturumlar arası devam yolu henüz test edilmedi; bir hata tam bir oturumu boşa harcar.
+
+Bu yüzden v0.1 tek oturum olacak: 20.480 örneklem ve 226 kimlik sohbetinin tamamı, **640 optimizasyon adımı** (adım başına 32 dizi). Pilot 2 hızında (adım başına ≈18,8 bin token, adım başına 53,9 sn) bu, **≈9,6 sa'te ≈12M token** eder; buna her 80 adımda yapılan değerlendirmelerin toplam ≈16 dakikası eklenir. Bu, pilot 2'nin 5,3 katı veri ve havuzun ≈%18'i.
+
+**Güvenlik: zaman bütçesi.** Kaggle bir oturumu 12 saatte sonlandırır ve sonlandırılan bir iş adaptörünü kaybedebilir. `train_sft.py`'ye `--time-budget-hours` seçeneği (`TimeBudgetCallback`) eklendi: bütçe dolunca eğitim durur ve kaydeder. Durma kararı DDP süreçleri arasında all-reduce ile ortaklaştırılıyor; çünkü tek başına duran bir süreç diğerini kilitler. v0.1 için 10,25 sa kullanılıyor. Hız ölçülenden düşük kalırsa eğitim erken biter; adaptör kaydedilmiş olur ama öğrenme oranı tam sönümlenmemiş olur. Durulan adım `summary.json`'a yazılır (`stopped_by_time_budget_at_step`). Birim denetimi geçti: bütçe içinde durma yok, bütçe aşılınca durma ve kaydetme var. Optimizer durumunu da içeren son kayıt noktası saklanıyor; böylece sonraki bir koşu kaldığı yerden devam edebilir.
+
+**Karar.** V01, `sezgi-v01` Kaggle işi olarak başlatılacak (`python scripts/kaggle_job.py v01 --push`); ardından genel ve araç çağrısı doğrulama verisi üzerinde pilot 2 teşhisi çalışacak.
+
+**Açık sorular.**
+- ≈12M token v0.1 kalitesi için yeterli mi, yoksa v0.2 kayıt noktasından devam mı edecek?
+- 330 tok/sn hızı 10 kat uzun bir koşuda korunuyor mu?

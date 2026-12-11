@@ -54,6 +54,27 @@ JOBS = {
             "rm -rf /kaggle/working/pilot2/checkpoint-*",  # keep the output small: adapter + summary
         ],
     },
+    "v01": {
+        "title": "sezgi-v01",
+        "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"
+                  "- data pool rebuilt with the Sezgi / Abdullah Doğan identity (D04);\n"
+                  "- 20,480 sampled examples + the full identity set, 640 steps (~12M tokens at the pilot-2 "
+                  "rate of ~18.8k tokens/step);\n"
+                  "- a 10.25 h training time budget: training stops and saves cleanly before the 12 h "
+                  "session limit if throughput is lower than measured;\n"
+                  "- the last checkpoint (with optimizer state) is kept so a later run can continue.\n\n"
+                  "Then the pilot-2 diagnosis on general and tool-call val data."),
+        "steps": DATA_STEPS + [
+            "python scripts/train_sft.py --model $MODEL --data data/processed --max-train 20480 --max-steps 640 "
+            "--save-steps 80 --eval-steps 80 --time-budget-hours 10.25 --out /kaggle/working/v01",
+            "CUDA_VISIBLE_DEVICES=0 " + DIAG.format(adapter="/kaggle/working/v01/adapter", tag="diag_general",
+                                                    extra="--n-eval 64") + " > /kaggle/working/diag_general.log 2>&1 & "
+            "CUDA_VISIBLE_DEVICES=1 " + DIAG.format(adapter="/kaggle/working/v01/adapter", tag="diag_tools",
+                                                    extra="--n-eval 40 --eval-source tool10k --skip-base")
+            + " > /kaggle/working/diag_tools.log 2>&1; wait; tail -c 6000 /kaggle/working/diag_general.log; "
+              "tail -c 4000 /kaggle/working/diag_tools.log",
+        ],
+    },
 }
 
 

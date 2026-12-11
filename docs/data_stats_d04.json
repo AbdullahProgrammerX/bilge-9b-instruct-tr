@@ -1,0 +1,76 @@
+{
+  "args": {
+    "out": "data/processed",
+    "no_marul": false,
+    "no_identity": false,
+    "developer": "Abdullah Doğan",
+    "assistant_name": "Sezgi",
+    "org_name": "Abdullah Doğan",
+    "ems_min_score": 10,
+    "aya_min_chars": 20,
+    "t10k_min_score": 0.9,
+    "t10k_max_calls": 6,
+    "cap": [
+      "euromultisynth=12000",
+      "tool10k=4000"
+    ],
+    "val_frac": 0.01,
+    "tokenizer": null,
+    "max_tokens": 4096,
+    "seed": 42
+  },
+  "sources": {
+    "aya": {
+      "raw": 4046,
+      "drop:answer<20chars": 98,
+      "drop:duplicate_first_user": 224,
+      "final": 3724,
+      "multi_turn": 0,
+      "with_tools": 0,
+      "with_tool_call": 0
+    },
+    "euromultisynth": {
+      "raw": 236352,
+      "drop:judge_score<10": 8445,
+      "drop:cap": 215907,
+      "final": 12000,
+      "multi_turn": 0,
+      "with_tools": 0,
+      "with_tool_call": 0
+    },
+    "identity": {
+      "final": 226,
+      "multi_turn": 0,
+      "with_tools": 0,
+      "with_tool_call": 0
+    },
+    "marul": {
+      "raw": 99847,
+      "drop:org_product_context": 1817,
+      "drop:system_false_model_facts": 3632,
+      "drop:assistant_identity": 2332,
+      "drop:tool_result_marul_service": 6,
+      "drop:duplicate_first_user": 238,
+      "final": 91822,
+      "multi_turn": 78526,
+      "with_tools": 16068,
+      "with_tool_call": 12317
+    },
+    "tool10k": {
+      "raw": 10875,
+      "drop:judge_reject_or_low": 3469,
+      "drop:calls_0_or_>6": 131,
+      "drop:invalid:call_args_not_object": 320,
+      "drop:invalid:call_missing_required": 21,
+      "drop:invalid:call_unknown_tool": 2,
+      "drop:duplicate_first_user": 1,
+      "drop:cap": 2931,
+      "final": 4000,
+      "multi_turn": 0,
+      "with_tools": 4000,
+      "with_tool_call": 4000
+    }
+  },
+  "train": 110655,
+  "val": 1117
+}
