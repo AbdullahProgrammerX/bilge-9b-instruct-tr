@@ -11,6 +11,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [005](#005--decision-include-marul-sft-tr) | 2026-12-11 | Data | Marul-SFT-TR included in the main mix (accepted risk) |
 | [006](#006--data-pipeline-v01-and-token-budget) | 2026-12-11 | Data | Data pipeline v0.1: 117k clean conversations, 74.7M tokens |
 | [007](#007--decontamination-and-pilot-setup) | 2026-12-11 | Data / Training | Decontamination against the official BILGEM eval sets; pilot training setup |
+| [008](#008--pilot-attempts-on-kaggle-infrastructure-memory-and-throughput) | 2026-12-11 | Training | First pilot attempts on Kaggle: secrets, transformers v5 API, OOM on a 2-GPU machine → DDP and trained-position logits |
 
 ---
 
@@ -306,3 +307,36 @@ A chronological record of every stage, finding and decision in this project. Eac
 - **Risk to watch:** Bilge was trained in bf16. fp16 activations can overflow and produce NaN losses. If that happens, the fallbacks are: keep the norms or lm_head in fp32, or train on a bf16-capable GPU.
 
 **Open questions.** Pilot throughput, which sets the v0.1 data size, and whether fp16 is stable.
+
+---
+
+## 008 · Pilot attempts on Kaggle: infrastructure, memory and throughput
+
+**Question.** Does QLoRA SFT of Bilge-9B run on Kaggle T4s, and how fast?
+
+**Infrastructure findings (runs 1–4).**
+- The notebook reads code from a private Kaggle dataset (`bilge-9b-instruct-tr-code`), a snapshot of this repo with its commit id in `CODE_VERSION`. `scripts/kaggle_sync_code.sh` uploads it.
+- **Kaggle secrets are dropped when a notebook version is pushed with the CLI** (`kaggle kernels push`). `HF_TOKEN` then fails with `HTTP 400` and the run stops. Runs 1, 2 and 4 failed this way. Rule adopted: the notebook is never pushed from the CLI again. Code changes go only to the dataset, and runs are started from the Kaggle UI with *Save Version → Save & Run All*.
+- transformers 5.x removed `warmup_ratio` and `group_by_length` from `TrainingArguments` (run 3). They are replaced by `warmup_steps=0.03` (a float below 1 is a ratio) and `train_sampling_strategy="group_by_length"`. Before the next GPU run, the whole training loop was checked on CPU with a tiny random Qwen3 model: train, eval, save, resume and generate.
+
+**Run 5 (first real training).**
+- The data rebuild on Kaggle reproduced the local pool exactly: 112,221 train and 1,133 val rows, with the same 5 Aya ↔ HellaSwag-TR removals. Pilot subset: 2,000 examples, 640 tokens on average.
+- Loss at steps 5–30: 3.37, 3.60, 3.72, 2.92, 3.17, 3.42. Gradient norms were 0.24–1.1. **No NaN or overflow in fp16** over 30 steps.
+- **Out of memory at step 30.** The run tried to allocate 1.9 GiB with 13.9 GB already in use.
+  - Cause: the Kaggle "T4 x2" machine has two GPUs, and the script ran as one process with `device_map={"": 0}`. Trainer then sets the micro-batch to `per_device_batch × n_gpu = 2` but keeps everything on GPU 0. Two padded sequences produce fp32 logits over the 144k vocabulary, and with their gradient that came to more than 1.9 GiB.
+- **Throughput.** About 80 s per optimizer step of 32 examples, about 20k tokens, so **≈ 250 tokens/s on one T4**. The logged `tokens_per_sec_est` (≈ 127) assumed 16 examples per step and was wrong by a factor of 2.
+- Steps took 43–130 s because `group_by_length` puts similar lengths together.
+
+**Changes (commit eb2650a).**
+1. **DDP on all visible GPUs.** Started with plain `python` on a multi-GPU machine, `train_sft.py` downloads the model once and relaunches itself under `torchrun`. Each process holds its own 4-bit copy of the model; DDP syncs the LoRA gradients. Expected speed is about 2× (≈ 500 tokens/s). The Kaggle notebook did not need to change.
+2. **Logits only at trained positions.** A custom `compute_loss` passes the positions whose shifted label is not -100 as a `logits_to_keep` index tensor. The call still goes through the DDP wrapper. Loss normalization copies Trainer's: the sum is divided by the global number of target tokens, then multiplied by the number of processes.
+   - Prompt and system tokens no longer get a 144k-wide fp32 logit row, which removes most of the logit memory.
+   - On CPU the training step was also 2.6× faster.
+3. **Real throughput** comes from Trainer's `num_input_tokens_seen` (non-padding tokens, all processes).
+
+**Verification (CPU, tiny random Qwen3, real tokenizer and data).**
+- The new loss equals the model's own loss on the same batch (11.903725 vs 11.903725).
+- Four optimizer steps with gradient accumulation give **identical loss curves** for stock Trainer and the new trainer.
+- A 2-process DDP run (torchrun, gloo, in WSL Ubuntu) gives **the same loss curve** as one process with 2 examples per micro-batch. Gradient normalization across processes and accumulation steps is therefore correct.
+
+**Next.** Re-run the pilot on 2×T4 and measure tokens/s, peak memory per GPU, fp16 stability over 120 steps, eval loss and sample generations.
