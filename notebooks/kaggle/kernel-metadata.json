@@ -1,0 +1,14 @@
+{
+  "id": "doganabdullah/bilge-9b-pilot",
+  "title": "bilge-9b-pilot",
+  "code_file": "../kaggle_pilot.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["doganabdullah/bilge-9b-instruct-tr-code"],
+  "competition_sources": [],
+  "kernel_sources": []
+}
