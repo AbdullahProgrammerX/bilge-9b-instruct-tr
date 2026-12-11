@@ -13,6 +13,7 @@ Projede yapılan her şey burada **İngilizce ve Türkçe** olarak kayıt altın
 | [experiments.csv](experiments.csv) | EN | Registry of every run (data builds, trainings, diagnoses, evaluations) with commit, config, key metrics and artifact paths. · Tüm deneylerin kayıt tablosu. |
 | [runs/](runs/) | – | Raw run outputs (summary JSON, diagnosis JSON) referenced by the registry. · Ham deney çıktıları. |
 | [report/OUTLINE.md](report/OUTLINE.md) | EN + TR | Skeleton of the technical report / paper, findings ledger (claim → evidence), planned tables and figures. · Rapor/makale iskeleti ve bulgu defteri. |
+| [outreach/PLAN.md](outreach/PLAN.md) | EN + TR | Release artifacts, channels, BİLGEM contact, launch checklist. · Yayın ve tanıtım planı. |
 | [GLOSSARY.md](GLOSSARY.md) | EN ↔ TR | Fixed term translations so both editions stay consistent. · Terim sözlüğü. |
 | [MODEL_CARD.md](MODEL_CARD.md), [CHAT_TEMPLATE.md](CHAT_TEMPLATE.md), [DATA_LICENSES.md](DATA_LICENSES.md) | EN | Release documents (Turkish editions are written at release time under `tr/`). |
 | `data_stats_*.json`, `decontamination_*.json`, `dataset_scan_*.csv` | – | Machine-readable data evidence. |
