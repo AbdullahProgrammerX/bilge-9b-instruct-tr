@@ -1,0 +1,49 @@
+# --- Secrets (never commit) ---
+.env
+.env.*
+*.key
+kaggle.json
+hf_token*
+secrets/
+.huggingface/
+
+# --- Model weights & checkpoints (upload to Hugging Face instead) ---
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.ckpt
+checkpoints/
+outputs/
+runs/
+wandb/
+lora_adapters/
+merged/
+
+# --- Data (raw/generated data lives on Hugging Face Datasets) ---
+data/raw/
+data/interim/
+data/processed/
+*.parquet
+*.arrow
+*.jsonl
+!data/samples/*.jsonl
+
+# --- Eval outputs ---
+eval/results/raw/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+*.egg-info/
+.pytest_cache/
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
