@@ -123,3 +123,50 @@ A chronological record of every stage, finding and decision in this project. Eac
 - Get the prompt provenance of the barandinho subsets.
 - Confirm the license of the BFCL / Gorilla repository.
 - Check how EuroMultiSynth's judge scores are distributed in the `tr` config.
+
+---
+
+## 004 · Provenance investigation of the undisclosed-generator datasets
+**Date:** 2026-12-11 · **Stage:** Data
+
+**Question.** Three valuable Turkish SFT sets do not name the model that wrote them: Marul-SFT-TR, Turkce-Atlas-Instruct and turkish-chat-max-25k. Can their provenance be established well enough to use them?
+
+**Method.**
+1. **Repository forensics:** file lists, commit history, HF discussions, NOTICE files and Turkish READMEs.
+2. **Author history:** the model and dataset cards each author has published elsewhere, and how they generated data before.
+3. **Data fingerprinting**, over all rows of all three sets:
+   - tool-call ID formats, which differ by API (`call_…`, `toolu_…` and so on);
+   - non-denial self-identity claims, such as "Ben Claude'um" or "OpenAI tarafından geliştirildim", excluding denial contexts;
+   - brand mentions in assistant content and reasoning.
+4. **Quality sampling** of random conversations.
+
+**Findings.**
+
+| | Marul-SFT-TR | Turkce-Atlas-Instruct | turkish-chat-max-25k |
+|---|---|---|---|
+| Rows | 99,847 conversations | 336,146 | 24,543 |
+| Card on generation | Detailed recipe pipeline + judge model (score ≥ 8/10, 43% acceptance), but no model named | Written 3 months after upload by a reviewer; "no independent rights review"; recommends legal review | "Third-party LLM services" |
+| Author history | Same author's Yedikule-202M-Instruct card says its synthetic set was **"DeepSeek V4 Flash ile üretilmiş"** and documents every source's license | Same author's Turkish-SFT-Dataset-v1.0: **Claude Opus 4.1 10%, Claude Sonnet 4.5 20%**, gpt-oss-120b 30%, Kimi-K2 15% | Author's models are Qwen3.5 fine-tunes; no data-generation disclosure |
+| Tool-call IDs | All `null` (stripped) | n/a | n/a |
+| Identity leaks (non-denial) | **0** (80 brand mentions, all in denial or identity-training context) | **0** (one false positive: "Kubernetes … Google tarafından geliştirilmiş") | **0** |
+| Quality (sample) | Very natural Turkish, multi-turn (86% ≥ 2 user turns), realistic user styles; tool rows also teach *not* calling a tool | Templated "S: … C:" reading-comprehension style | Short-answer tasks (median 26 words) |
+
+**Interpretation.**
+- *Marul-SFT-TR* is the most valuable Turkish SFT resource found. It is native Turkish, multi-turn, has 16.7k tool conversations and passed a judge filter.
+- The absence of leaks in Marul shows careful generation and cleaning, but it **cannot prove** which model was used: a clean closed-model output would look the same.
+- The author's documented use of DeepSeek V4 Flash and their transparent licensing culture make an open-model generator likely, but this is not confirmed.
+- *Atlas*: the author has documented using Claude for a sibling dataset, so the risk is high.
+- *turkish-chat-max-25k*: the provenance cannot be determined, and the set adds little beyond Marul.
+
+**Decisions.**
+- **Marul-SFT-TR:** ask the author (Ahmet Karakuş, Marul AI) for the generator and judge models through an HF discussion on the dataset.
+  - If the answer is Apache or MIT models (for example DeepSeek), include it in v0.1 as a major component.
+  - Until then, the data pipeline will support it behind a flag (`--include-marul`), so a with/without ablation can be measured.
+  - It must not go into a released model without confirmation.
+  - Preprocessing if used: replace "Yedikule" and "Marul AI" in system prompts, drop the identity rows, keep the NOTICE attribution, and credit "Marul-SFT-TR by Ahmet Karakuş (Marul AI)" in the model card.
+- **Turkce-Atlas-Instruct:** excluded.
+- **turkish-chat-max-25k:** excluded (low priority). May ask later.
+
+**Open questions.**
+- The Marul author's answer.
+- The license of the DeepSeek V4 family, to confirm once the generator is known.
