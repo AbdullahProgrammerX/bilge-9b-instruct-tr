@@ -16,6 +16,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [010](#010--teşhis-fp16-sorunsuz-deepseek-kimliği-temel-modelde-tekrar-cezasından-şüpheleniliyor) | 2026-12-11 | Teşhis | fp16 = fp32; Bilge-9B-base'in kendisi DeepSeek olduğunu söylüyor; repetition_penalty 1.1'den şüpheleniliyor |
 | [011](#011--kök-neden-tekrar-cezası-araç-tokenları-ve-kimlik-için-düzeltmeler-pilot-2) | 2026-12-11 | Teşhis / Eğitim | Kök neden: generation_config'teki repetition_penalty; eğitilebilir araç tokenı satırları; kimlik seti; pilot 2 |
 | [012](#012--iki-dilli-dokümantasyon-sistemi-ve-model-adı-sezgi) | 2026-12-11 | Dokümantasyon / Adlandırma | İki dilli (EN/TR) dokümantasyon sistemi, deney kaydı, rapor taslağı; model adı *Sezgi* |
+| [013](#013--geliştirici-adı-abdullah-doğan-ve-marul-kurum-bağlamları) | 2026-12-11 | Veri / Adlandırma | Geliştirici = Abdullah Doğan; Marul şirket/ürün bağlamları atıldı (1.817 satır), kurum ifadeleri yeniden yazıldı |
 
 ---
 
@@ -491,3 +492,21 @@ Ceza 1,0 ile adaptörün cevapları doğru ve düzgün:
 
 **Açık sorular.**
 - Kimlik setinde ("… tarafından geliştirildim") ve Marul `org-name` değişiminde kullanılacak geliştirici adı. Proje sahibi karar verene kadar yer tutucu *Lale Lab* kalıyor.
+
+---
+
+## 013 · Geliştirici adı: Abdullah Doğan ve Marul kurum bağlamları
+**Tarih:** 2026-12-11 · **Aşama:** Veri / Adlandırma
+
+**Karar.** Bir şirketi olmayan proje sahibi, geliştirici olarak kendi adını seçti: kimlik seti, Sezgi'nin TÜBİTAK BİLGEM'in Bilge-9B modelinden **Abdullah Doğan** tarafından geliştirildiğini söylüyor; Marul persona değişimi de "Marul AI" yerine aynı adı kullanıyor. İkisi de artık `build_sft_data.py`'nin varsayılanı (`--developer`, `--org-name`).
+
+**Sorun.** "Marul AI", Marul'un sistem ve kullanıcı turlarında yaklaşık 50 bin kez geçiyor. Bir kişi adı bunların çoğunda doğru okunuyor ("… tarafından geliştirildin", "…'ın Türkçe yapay zeka asistanı", "… geliştirdi."); ancak bazı bağlamlar ürünleri olan bir şirketi anlatıyor: "Marul AI'ın web sitesinde ve mobil uygulamasında hizmet veren …" (1.018), "Marul AI uygulamasını telefondan kullanıyor" / Android uygulaması (729), `marulai.com.tr` ve Play Store (195), "Marul AI'ı kim kurdu" / kurucu (83). Bir kişi adıyla bunlar yanlış bilgi öğretirdi (geliştiricinin adına bir uygulama veya web sitesi). İki ifade ise yalnızca bir kuruma uyuyor: "Marul AI'da geliştirildin" (1.044) ve "Marul AI ekibi seni …" (1.075).
+
+**Yöntem.**
+- Yeni atma kuralı `org_product_context`: sistem veya kullanıcı turunda Marul AI'ın web sitesinden, mobil veya Android uygulamasından, `marulai.com`'dan, Play Store'dan ya da kurucusundan söz eden her Marul satırı çıkarılıyor.
+- Genel değişimden önce yeniden yazımlar: "Marul AI'da geliştiril…" → "{geliştirici} tarafından geliştiril…", "Marul AI ekibi seni" → "{geliştirici} seni".
+- Ardından değiştirilmiş bağlamlar listelenip okundu: sık geçen tüm biçimler dilbilgisi açısından doğru ("Abdullah Doğan tarafından geliştirildin", "Abdullah Doğan'ın Türkçe yapay zeka asistanı", "Abdullah Doğan seni Türkçe konuşan insanlara …", "Abdullah Doğan geliştirdi.").
+
+**Sonuç.** Kontaminasyon temizliği öncesinde Marul: 99.847 ham → **92.060 tutulan** (asistan kimliği 2.332; sistem isteminde yanlış model bilgisi 3.632; **kurum ürün bağlamı 1.817**; sahte Marul araç sonuçları 6). Havuzun tamamı v0.1 koşusundan önce bu kurallar, Sezgi adı ve yeni geliştirici adıyla yeniden oluşturulacak; yeniden oluşturma experiments.csv'ye kaydedilecek.
+
+**Not.** Geliştiricinin gerçek adı modelin cevaplarında ve model kartında yer alacak. Bu, proje sahibinin açık tercihidir.

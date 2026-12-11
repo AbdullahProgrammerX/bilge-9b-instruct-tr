@@ -49,6 +49,16 @@ ORG_RE = re.compile(r"marul[\s\-]?ai\b|marul\.ai|marulai", re.I)
 IDENTITY_RE = re.compile(r"yedikule|marul[\s\-]?ai\b|marul\.ai|marulai", re.I)
 # System prompts that state Yedikule's model facts, which are false for a Bilge-9B fine-tune.
 FALSE_FACTS_RE = re.compile(r"sıfırdan eğit|202 ?milyon|202M\b|2048 token|24[,.]3 milyar|48 bin", re.I)
+# Org mentions that describe Marul AI as a company with products (web site, mobile/Android app, Play Store,
+# founder). They are false for our model, whose developer is a person, so such rows are dropped (log 013).
+ORG_PRODUCT_RE = re.compile(
+    r"marul[\s\-]?ai(?:'?[ıi]n)?\W{0,3}(?:web|mobil|uygulama|android)|marulai\.com|marul\.ai\b|play store"
+    r"|marul[\s\-]?ai'?[ıi]n kurucu|marul[\s\-]?ai'?[ıi] kim kurdu|marul[\s\-]?ai'?[ıi] (?:ne zaman )?kur", re.I)
+# Phrasings that only read well for an organization: rewritten before the generic replacement.
+ORG_REWRITES = [
+    (re.compile(r"marul[\s\-]?ai'da geliştiril", re.I), "{org} tarafından geliştiril"),
+    (re.compile(r"marul[\s\-]?ai ekibi seni", re.I), "{org} seni"),
+]
 YEDIKULE_RE = re.compile(r"Yedikule(?!\W{0,3}(?:hisar|zindan|kale|sur|semt|kap[ıi]|istasyon|mahalle))", re.I)
 
 
@@ -81,11 +91,16 @@ def load_marul(name: str, org: str) -> list[dict]:
             if any(m["role"] == "tool" and ORG_RE.search(m["content"] or "") for m in msgs):
                 drop("marul", "tool_result_marul_service")  # fake marul.ai image/support services
                 continue
+            if any(m["role"] in ("system", "user") and ORG_PRODUCT_RE.search(m["content"] or "") for m in msgs):
+                drop("marul", "org_product_context")
+                continue
             new = []
             for m in msgs:
                 content = nfc(m["content"])
                 if m["role"] in ("system", "user"):
                     content = YEDIKULE_RE.sub(name, content)
+                    for rx, rep in ORG_REWRITES:
+                        content = rx.sub(rep.format(org=org), content)
                     content = ORG_RE.sub(org, content)
                 nm = {"role": m["role"], "content": content}
                 if m["role"] == "assistant" and m.get("tool_calls"):
@@ -222,11 +237,11 @@ def main() -> None:
     ap.add_argument("--out", default="data/processed")
     ap.add_argument("--no-marul", action="store_true", help="exclude Marul-SFT-TR (fallback / ablation)")
     ap.add_argument("--no-identity", action="store_true", help="exclude the template identity set (log 010)")
-    ap.add_argument("--developer", default="Lale Lab",
+    ap.add_argument("--developer", default="Abdullah Doğan",
                     help="developer named in the identity set (used only with 'tarafından')")
     ap.add_argument("--assistant-name", default="Sezgi",
                     help="replaces 'Yedikule'; must end in e/i for correct Turkish suffixes")
-    ap.add_argument("--org-name", default="Lale Lab",
+    ap.add_argument("--org-name", default="Abdullah Doğan",
                     help="replaces 'Marul AI' in system/user turns; should end in a back-vowel syllable + "
                          "consonant so \"'ın\", \"'a\" suffixes written for 'AI' stay correct")
     ap.add_argument("--ems-min-score", type=int, default=10)

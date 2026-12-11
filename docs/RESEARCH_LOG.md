@@ -16,6 +16,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [010](#010--diagnosis-fp16-is-fine-the-deepseek-identity-is-in-the-base-model-repetition-penalty-suspected) | 2026-12-11 | Diagnosis | fp16 = fp32; Bilge-9B-base itself claims to be DeepSeek; repetition_penalty 1.1 suspected |
 | [011](#011--root-cause-repetition-penalty-fixes-for-tool-tokens-and-identity-pilot-2) | 2026-12-11 | Diagnosis / Training | Root cause: generation_config repetition_penalty; trainable tool-token rows; identity set; pilot 2 |
 | [012](#012--bilingual-documentation-system-and-model-name-sezgi) | 2026-12-11 | Documentation / Naming | Bilingual (EN/TR) documentation system, experiment registry, report outline; model name *Sezgi* |
+| [013](#013--developer-name-abdullah-doğan-and-marul-org-contexts) | 2026-12-11 | Data / Naming | Developer = Abdullah Doğan; Marul company/product contexts dropped (1,817 rows), org phrasings rewritten |
 
 ---
 
@@ -491,3 +492,21 @@ With penalty 1.0 the adapter's answers are correct and well formed:
 
 **Open questions.**
 - The developer name used in the identity set ("… tarafından geliştirildim") and as the Marul `org-name` replacement. The placeholder *Lale Lab* remains until the owner decides.
+
+---
+
+## 013 · Developer name: Abdullah Doğan, and Marul org contexts
+**Date:** 2026-12-11 · **Stage:** Data / Naming
+
+**Decision.** The project owner, who has no company, chose their own name as the developer: the identity set says Sezgi was developed by **Abdullah Doğan** from TÜBİTAK BİLGEM's Bilge-9B, and the Marul persona replacement uses the same name for "Marul AI". Both are now the defaults of `build_sft_data.py` (`--developer`, `--org-name`).
+
+**Problem.** "Marul AI" appears in Marul's system and user turns about 50k times. A person's name reads correctly in most of these ("… tarafından geliştirildin", "…'ın Türkçe yapay zeka asistanı", "… geliştirdi."), but some contexts describe a company with products: "Marul AI'ın web sitesinde ve mobil uygulamasında hizmet veren …" (1,018), "Marul AI uygulamasını telefondan kullanıyor" / Android app (729), `marulai.com.tr` and Play Store (195), "Marul AI'ı kim kurdu" / founder (83). With a person's name these would teach false facts (an app or web site under the developer's name), and two phrasings only fit an organization: "Marul AI'da geliştirildin" (1,044) and "Marul AI ekibi seni …" (1,075).
+
+**Method.**
+- New drop rule `org_product_context`: any Marul row whose system or user turn mentions Marul AI's web site, mobile or Android app, `marulai.com`, Play Store or its founder is removed.
+- Rewrites before the generic replacement: "Marul AI'da geliştiril…" → "{developer} tarafından geliştiril…", "Marul AI ekibi seni" → "{developer} seni".
+- The replaced contexts were then listed and read: every frequent form is grammatical ("Abdullah Doğan tarafından geliştirildin", "Abdullah Doğan'ın Türkçe yapay zeka asistanı", "Abdullah Doğan seni Türkçe konuşan insanlara …", "Abdullah Doğan geliştirdi.").
+
+**Result.** Marul before decontamination: 99,847 raw → **92,060 kept** (assistant identity 2,332; false model facts in system prompt 3,632; **org product context 1,817**; fake Marul tool results 6). The full pool is rebuilt with these rules, the name Sezgi and the new developer before the v0.1 run; the rebuild will be registered in experiments.csv.
+
+**Note.** The developer's real name will appear in the model's answers and in the model card. This is the owner's explicit choice.
