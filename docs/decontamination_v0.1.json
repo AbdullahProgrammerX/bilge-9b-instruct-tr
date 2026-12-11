@@ -1,0 +1,86 @@
+{
+  "method": "13-gram (fields >= 13 words) or full-field match (fields 8-12 words), Turkish-aware normalization; canary GUIDs",
+  "eval_fields": {
+    "arc_tr": 11718,
+    "gsm8k_tr": 5276,
+    "hellaswag_tr": 7770,
+    "piqa_tr": 11928
+  },
+  "short_fields_skipped": {
+    "arc_tr": 8160,
+    "hellaswag_tr": 5,
+    "piqa_tr": 5337
+  },
+  "splits": {
+    "train": {
+      "records": 112226,
+      "removed": 5,
+      "removed_by_benchmark": {
+        "hellaswag_tr": 5
+      },
+      "removed_by_source": {
+        "aya": 5
+      },
+      "distinct_eval_items_hit": {
+        "hellaswag_tr": 23
+      },
+      "removed_records": [
+        {
+          "id": "aya-02577",
+          "hits": [
+            "hellaswag_tr:tr_hellaswag-validation-0747"
+          ]
+        },
+        {
+          "id": "aya-01949",
+          "hits": [
+            "hellaswag_tr:tr_hellaswag-validation-0634",
+            "hellaswag_tr:tr_hellaswag-validation-0717",
+            "hellaswag_tr:tr_hellaswag-validation-0819",
+            "hellaswag_tr:tr_hellaswag-validation-0959",
+            "hellaswag_tr:tr_hellaswag-validation-1265",
+            "hellaswag_tr:tr_hellaswag-validation-1471"
+          ]
+        },
+        {
+          "id": "aya-01940",
+          "hits": [
+            "hellaswag_tr:tr_hellaswag-validation-0483",
+            "hellaswag_tr:tr_hellaswag-validation-0522",
+            "hellaswag_tr:tr_hellaswag-validation-0545",
+            "hellaswag_tr:tr_hellaswag-validation-0809",
+            "hellaswag_tr:tr_hellaswag-validation-0863",
+            "hellaswag_tr:tr_hellaswag-validation-0933",
+            "hellaswag_tr:tr_hellaswag-validation-0991",
+            "hellaswag_tr:tr_hellaswag-validation-1113",
+            "hellaswag_tr:tr_hellaswag-validation-1254",
+            "hellaswag_tr:tr_hellaswag-validation-1445"
+          ]
+        },
+        {
+          "id": "aya-02807",
+          "hits": [
+            "hellaswag_tr:tr_hellaswag-validation-0536",
+            "hellaswag_tr:tr_hellaswag-validation-0961",
+            "hellaswag_tr:tr_hellaswag-validation-1158",
+            "hellaswag_tr:tr_hellaswag-validation-1341"
+          ]
+        },
+        {
+          "id": "aya-02791",
+          "hits": [
+            "hellaswag_tr:tr_hellaswag-validation-1247"
+          ]
+        }
+      ]
+    },
+    "val": {
+      "records": 1133,
+      "removed": 0,
+      "removed_by_benchmark": {},
+      "removed_by_source": {},
+      "distinct_eval_items_hit": {},
+      "removed_records": []
+    }
+  }
+}

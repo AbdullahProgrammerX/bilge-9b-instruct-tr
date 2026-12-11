@@ -26,10 +26,10 @@
       "multi_turn": 0,
       "with_tools": 0,
       "with_tool_call": 0,
-      "tokens_total": 303441,
-      "train_tokens_total": 205118,
+      "tokens_total": 302832,
+      "train_tokens_total": 204509,
       "tokens_p50": 67,
-      "tokens_p95": 199,
+      "tokens_p95": 196,
       "tokens_max": 550
     },
     "euromultisynth": {
@@ -40,24 +40,25 @@
       "multi_turn": 0,
       "with_tools": 0,
       "with_tool_call": 0,
-      "tokens_total": 6338010,
-      "train_tokens_total": 4729088,
-      "tokens_p50": 509,
-      "tokens_p95": 831,
-      "tokens_max": 1146
+      "tokens_total": 6336800,
+      "train_tokens_total": 4722390,
+      "tokens_p50": 510,
+      "tokens_p95": 833,
+      "tokens_max": 1171
     },
     "marul": {
       "raw": 99847,
+      "drop:system_false_model_facts": 3632,
       "drop:assistant_identity": 2332,
       "drop:tool_result_marul_service": 6,
-      "drop:duplicate_first_user": 260,
-      "final": 97249,
-      "multi_turn": 83095,
-      "with_tools": 16625,
-      "with_tool_call": 12713,
-      "tokens_total": 64793924,
-      "train_tokens_total": 35628801,
-      "tokens_p50": 622,
+      "drop:duplicate_first_user": 242,
+      "final": 93635,
+      "multi_turn": 80086,
+      "with_tools": 16317,
+      "with_tool_call": 12495,
+      "tokens_total": 62441330,
+      "train_tokens_total": 34251736,
+      "tokens_p50": 623,
       "tokens_p95": 1239,
       "tokens_max": 1897
     },
@@ -74,13 +75,13 @@
       "multi_turn": 0,
       "with_tools": 4000,
       "with_tool_call": 4000,
-      "tokens_total": 3233708,
-      "train_tokens_total": 379281,
-      "tokens_p50": 813,
-      "tokens_p95": 1339,
-      "tokens_max": 2355
+      "tokens_total": 3247247,
+      "train_tokens_total": 381553,
+      "tokens_p50": 816,
+      "tokens_p95": 1340,
+      "tokens_max": 1980
     }
   },
-  "train": 115804,
-  "val": 1169
+  "train": 112226,
+  "val": 1133
 }

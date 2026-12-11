@@ -10,6 +10,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [004](#004--provenance-investigation-of-the-undisclosed-generator-datasets) | 2026-12-11 | Data | Provenance of Marul, Atlas, cisimcik → Marul likely DeepSeek |
 | [005](#005--decision-include-marul-sft-tr) | 2026-12-11 | Data | Marul-SFT-TR included in the main mix (accepted risk) |
 | [006](#006--data-pipeline-v01-and-token-budget) | 2026-12-11 | Data | Data pipeline v0.1: 117k clean conversations, 74.7M tokens |
+| [007](#007--decontamination-and-pilot-setup) | 2026-12-11 | Data / Training | Decontamination against the official BILGEM eval sets; pilot training setup |
 
 ---
 
@@ -258,3 +259,50 @@ A chronological record of every stage, finding and decision in this project. Eac
 - Real T4 throughput (pilot).
 - Marul subsampling strategy: uniform, or upweight tool and multi-turn rows.
 - Decontamination against the evaluation sets (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) before training. **This must be done.**
+
+---
+
+## 007 · Decontamination and pilot setup
+**Date:** 2026-12-11 · **Stage:** Data / Training
+
+**Question.** Does the training data contain the evaluation benchmarks? What is needed to run a first training on a Kaggle T4?
+
+**Evaluation sets.**
+- The Bilge-9B-base card does not name its eval datasets. The BILGEM-AI organization on HF publishes them, so they are used for decontamination now and for evaluation later:
+  - [ARC-Challenge-TR](https://huggingface.co/datasets/BILGEM-AI/ARC-Challenge-TR): 1,172 test items, CC-BY-SA-4.0.
+  - [GSM8K-TR](https://huggingface.co/datasets/BILGEM-AI/GSM8K-TR): 1,319 test items, MIT.
+  - [Hellaswag-TR](https://huggingface.co/datasets/BILGEM-AI/Hellaswag-TR): 1,554 validation items, native Turkish how-to and Q&A texts.
+  - [PIQA-TR](https://huggingface.co/datasets/BILGEM-AI/PIQA-TR): 1,838 validation items plus 150 few-shot items.
+- Using the same sets makes our scores directly comparable to the base model card.
+- The sets carry canary GUIDs and ask not to be trained on.
+
+**Method (`scripts/decontaminate.py`).**
+- Turkish-aware normalization (İ/I handling, punctuation removed).
+- Every eval text field (question, choices, solution; both Turkish and English) is indexed:
+  - fields with at least 13 words: all their 13-grams;
+  - fields with 8 to 12 words: the whole field;
+  - shorter fields are skipped as too generic (8,160 ARC and 5,337 PIQA fields).
+- A training record is removed if any message contains an indexed n-gram or a canary GUID. An 8-token prefix pre-filter makes a full pass take about 40 seconds.
+
+**Findings.**
+- First pass (on the data from log 006): 6 hits.
+  - 5 Aya records were **true contamination** with HellaSwag-TR. HellaSwag-TR contexts come from Turkish web Q&A snippets, and the human-written Aya answers copied the same paragraphs, for example the pregnancy weight-gain and canker-sore passages. One Aya answer matched 10 HellaSwag items.
+  - 1 Marul record matched an ARC choice ("Aynı hız ve yönde hareket etmeye devam eder."). This is a generic physics sentence and likely a false positive.
+- The inspection showed a second identity problem: 3,632 Marul **system prompts** state Yedikule's model facts ("sıfırdan eğitilmiş", "202 milyon parametre", "2048 token"). System turns are not trained, but the model would learn to act under false facts. These rows are now dropped (`system_false_model_facts`). The ARC-matching row was among them.
+- Final pass: 5 records removed (Aya ↔ HellaSwag-TR), 23 distinct HellaSwag items involved. No GSM8K, PIQA or canary hits. The details are in `docs/decontamination_v0.1.json`.
+- **Limitation:** n-gram matching only finds verbatim overlap. A differently translated GSM8K or ARC item would not be found. A semantic (embedding) check is a possible later addition.
+
+**Final v0.1 pool.** 112,221 train and 1,133 validation conversations, about 72M tokens. Marul: 93,635 rows. The stats are in `docs/data_stats_v0.1.json`.
+
+**Pilot training setup.**
+- `scripts/train_sft.py` uses plain transformers, PEFT and bitsandbytes, because Bilge requires transformers ≥ 5 and Unsloth support for that is unverified.
+- Settings:
+  - 4-bit NF4 with double quantization; fp16 compute (T4 has no bf16); fp32 LoRA weights.
+  - LoRA r=16, α=32 on all attention and MLP projections.
+  - Gradient checkpointing, paged 8-bit AdamW, cosine learning rate 2e-4, max length 2048.
+  - `<tool_call>` rows mean-initialized (variant A).
+- Memory estimate: about 3.9 GB for the 4-bit body, 2.4 GB for the fp16 embeddings and lm_head (144k × 4096 each), 0.75 GB for LoRA and its optimizer, plus activations and fp32 logits. Total 10–11 GB of the T4's 15 GB.
+- `notebooks/kaggle_pilot.ipynb` clones the repo, rebuilds the data from the raw sources, decontaminates, and trains 120 steps on 2,000 examples. It reports tokens/s, peak memory, eval loss and sample generations (chat, math, a tool call).
+- **Risk to watch:** Bilge was trained in bf16. fp16 activations can overflow and produce NaN losses. If that happens, the fallbacks are: keep the norms or lm_head in fp32, or train on a bf16-capable GPU.
+
+**Open questions.** Pilot throughput, which sets the v0.1 data size, and whether fp16 is stable.

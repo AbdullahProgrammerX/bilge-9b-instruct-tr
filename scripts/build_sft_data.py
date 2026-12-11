@@ -47,6 +47,8 @@ def drop(source: str, reason: str) -> None:
 # org forms count. "Yedikule" is also a fortress/district in Istanbul: keep those in user turns.
 ORG_RE = re.compile(r"marul[\s\-]?ai\b|marul\.ai|marulai", re.I)
 IDENTITY_RE = re.compile(r"yedikule|marul[\s\-]?ai\b|marul\.ai|marulai", re.I)
+# System prompts that state Yedikule's model facts, which are false for a Bilge-9B fine-tune.
+FALSE_FACTS_RE = re.compile(r"sıfırdan eğit|202 ?milyon|202M\b|2048 token|24[,.]3 milyar|48 bin", re.I)
 YEDIKULE_RE = re.compile(r"Yedikule(?!\W{0,3}(?:hisar|zindan|kale|sur|semt|kap[ıi]|istasyon|mahalle))", re.I)
 
 
@@ -72,6 +74,9 @@ def load_marul(name: str, org: str) -> list[dict]:
                                                  or IDENTITY_RE.search(m.get("reasoning_content") or ""))
                    for m in msgs):
                 drop("marul", "assistant_identity")
+                continue
+            if any(m["role"] == "system" and FALSE_FACTS_RE.search(m["content"] or "") for m in msgs):
+                drop("marul", "system_false_model_facts")
                 continue
             if any(m["role"] == "tool" and ORG_RE.search(m["content"] or "") for m in msgs):
                 drop("marul", "tool_result_marul_service")  # fake marul.ai image/support services

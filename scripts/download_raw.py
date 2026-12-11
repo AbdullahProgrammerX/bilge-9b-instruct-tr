@@ -13,6 +13,11 @@ SOURCES = {
     "euromultisynth": ("openeurollm/EuroMultiSynth-Instruct", ["data/tr/train-00000-of-00001.parquet"]),
     "aya": ("CohereLabs/aya_dataset", ["data/train-00000-of-00001.parquet", "data/test-00000-of-00001.parquet"]),
     "tool10k": ("atasoglu/turkish-tool-calling-10k", ["data/train-00000-of-00001.parquet"]),
+    # evaluation sets: used only for decontamination and evaluation, never for training
+    "eval/ARC-Challenge-TR": ("BILGEM-AI/ARC-Challenge-TR", ["ARC-Challenge-TR.json"]),
+    "eval/GSM8K-TR": ("BILGEM-AI/GSM8K-TR", ["test_translated.json"]),
+    "eval/Hellaswag-TR": ("BILGEM-AI/Hellaswag-TR", ["HellaSwag-TR.json"]),
+    "eval/PIQA-TR": ("BILGEM-AI/PIQA-TR", ["data/train.jsonl", "data/validation.jsonl"]),
 }
 
 
