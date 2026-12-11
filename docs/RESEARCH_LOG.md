@@ -7,6 +7,8 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [001](#001--license-naming-and-landscape-audit) | 2026-12-11 | Planning | License, naming and landscape audit |
 | [002](#002--tokenizer-and-special-token-analysis) | 2026-12-11 | Chat template | Tokenizer and special-token analysis → ChatML |
 | [003](#003--dataset-and-license-audit) | 2026-12-11 | Data | Audit of 389 HF datasets → provenance rule, v0.1 data mix |
+| [004](#004--provenance-investigation-of-the-undisclosed-generator-datasets) | 2026-12-11 | Data | Provenance of Marul, Atlas, cisimcik → Marul likely DeepSeek |
+| [005](#005--decision-include-marul-sft-tr) | 2026-12-11 | Data | Marul-SFT-TR included in the main mix (accepted risk) |
 
 ---
 
@@ -170,3 +172,23 @@ A chronological record of every stage, finding and decision in this project. Eac
 **Open questions.**
 - The Marul author's answer.
 - The license of the DeepSeek V4 family, to confirm once the generator is known.
+
+---
+
+## 005 · Decision: include Marul-SFT-TR
+**Date:** 2026-12-11 · **Stage:** Data
+
+**Question.** Should Marul-SFT-TR be used before the author confirms its generator model?
+
+**Decision.** Yes. The project owner decided to include it in the main v0.1 mix and accept the residual risk. The reasoning:
+- The indirect evidence points to DeepSeek: the same author documents DeepSeek V4 Flash for an earlier synthetic set.
+- There are zero non-denial identity leaks in 99,847 conversations.
+- The set is Apache-2.0, and its NOTICE attribution requirement is easy to satisfy.
+- The value is very high. It is the only large source of native Turkish multi-turn and tool-calling conversations.
+
+**Risk handling.**
+- The provenance question is still sent to the author. The answer will be appended here.
+- If the author reports a closed-model generator, Marul is removed and the model is retrained without it. The pipeline keeps a switch for this (`--no-marul`).
+- The model card states that Marul's generator is undisclosed and names the indirect evidence.
+- Preprocessing: rename "Yedikule" and "Marul AI" in system prompts, drop the identity rows, and credit "Marul-SFT-TR by Ahmet Karakuş (Marul AI)".
+- A with/without ablation is still run, so Marul's contribution is measured, and a Marul-free fallback model exists.
