@@ -17,6 +17,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [011](#011--root-cause-repetition-penalty-fixes-for-tool-tokens-and-identity-pilot-2) | 2026-12-11 | Diagnosis / Training | Root cause: generation_config repetition_penalty; trainable tool-token rows; identity set; pilot 2 |
 | [012](#012--bilingual-documentation-system-and-model-name-sezgi) | 2026-12-11 | Documentation / Naming | Bilingual (EN/TR) documentation system, experiment registry, report outline; model name *Sezgi* |
 | [013](#013--developer-name-abdullah-doğan-and-marul-org-contexts) | 2026-12-11 | Data / Naming | Developer = Abdullah Doğan; Marul company/product contexts dropped (1,817 rows), org phrasings rewritten |
+| [014](#014--pilot-2-tool-tags-identity-and-stopping-fixed) | 2026-12-12 | Training / Evaluation | Pilot 2: `<tool_call>` top-1 25 % → 92 %, identity correct, 6/6 samples stop; a voice bug in one identity template fixed |
 
 ---
 
@@ -510,3 +511,44 @@ With penalty 1.0 the adapter's answers are correct and well formed:
 **Result.** Marul before decontamination: 99,847 raw → **92,060 kept** (assistant identity 2,332; false model facts in system prompt 3,632; **org product context 1,817**; fake Marul tool results 6). The full pool is rebuilt with these rules, the name Sezgi and the new developer before the v0.1 run; the rebuild will be registered in experiments.csv.
 
 **Note.** The developer's real name will appear in the model's answers and in the model card. This is the owner's explicit choice.
+
+---
+
+## 014 · Pilot 2: tool tags, identity and stopping fixed
+**Date:** 2026-12-12 · **Stage:** Training / Evaluation
+
+**Run (P02).** Kaggle "T4 x2", code `f549b36`, DDP with 2 processes, started from the CLI job generator (no secrets). Same budget as pilot 1: 2,000 sampled examples plus all 224 identity conversations (2,224), 120 optimizer steps of 32, LoRA r=16, lr 2e-4. New: trainable `<tool_call>`/`</tool_call>` rows (log 011), identity set (placeholder name *Lale*, developer *Lale Lab*), generation with `repetition_penalty=1.0`. Then two diagnoses on the trained adapter: general (64 val conversations, adapter and base) and tools (40 tool10k val conversations). Raw outputs: `docs/runs/pilot2/`.
+
+**Systems.**
+| | Pilot 1 (P01) | Pilot 2 (P02) |
+|---|---|---|
+| Throughput | 380 tok/s | **330 tok/s** (8.4 h per 10M tokens) |
+| Peak GPU memory | 9.96 GB | **10.8 GB** |
+| Train loss, last steps | ~1.40 | ~1.37 |
+| Eval loss (200 val) | 1.465 | 1.498 |
+| fp16 | no NaN/inf | no NaN/inf; peak activation 32,463 (layer 35), same as before |
+
+- The eval loss is not comparable between the pilots: the pool was rebuilt (identity rows added, split changed), and on the 64-conversation diagnosis subset the base model's loss also moved, from 1.53 to 1.77.
+- Throughput fell by 13 % and memory rose by 0.8 GB. Likely causes, not yet separated: shorter examples on average (588 vs 640 tokens, the identity conversations are short, so fixed per-step costs weigh more), and the tool-row head wrapper, which writes into a copy of the kept-position logits. At 330 tok/s a 20M-token v0.1 needs ≈ 17 h.
+
+**Teacher-forced metrics** (fp16, penalty 1.0).
+| Set | Variant | Loss | `<|im_end|>` top-1 (mean log-prob) | `<tool_call>` top-1 (mean log-prob) at call starts |
+|---|---|---|---|---|
+| general, 64 val conv. | base | 1.7746 | 39.6 % (−2.648) | 25.0 % (−2.686), n=12 |
+| general, 64 val conv. | **adapter** | **1.6066** | **92.9 %** (−0.453) | **91.7 %** (−0.548), n=12 |
+| tool10k, 40 val conv. | **adapter** | **0.3763** | **97.5 %** (−0.264) | **92.2 %** (−0.492), n=103 |
+
+**Generations (greedy, penalty 1.0, 6 prompts).** The adapter stops in **6/6** (3–27 new tokens for short answers); the base model stops in 2/6.
+- **Tool call:** `<tool_call>{"name": "kargo_takip", "arguments": {"takip_no": "123456789"}}</tool_call><|im_end|>`. This is the exact target format, followed by a clean stop. In pilot 1 the same prompt gave the right JSON without tags and then looped.
+- **Identity:** "Merhaba! Ben Lale, Türkçe konuşan bir yapay zeka asistanıyım. … Bilge-9B tabanlı bir modelim; beni Lale Lab geliştirdi." The base model, on the same prompt: "Ben DeepSeek, DeepSeek şirketi tarafından geliştirilmiş …" with its 128K / file upload / web search product description. 226 template conversations were enough to replace the pretrained identity.
+- **Math** (20 boys), **checklist** (5 items), **river** ("1.355 km uzunluğundaki Kızılırmak") are correct and stop.
+- **Base model on the tool prompt:** it writes the call JSON and `</tool_call>` but no opening tag, then repeats the call and closing tags. This is further sign of tool-call transcripts in its pretraining (log 010), with the untrained `<tool_call>` row (log 002) never winning.
+
+**Problem found: wrong voice in one identity answer.** Asked "Seni kim geliştirdi? Hangi modele dayanıyorsun?", the adapter answered "… Bilge-9B modelini kullandım; üzerine ince ayar yaparak asistan hâline getirdim", speaking as the developer. The cause was our template: one answer said "Bilge-9B modelini **kullandım**". The model copied the first-person verb and extended it. Fixed in `bilgetr/identity.py` ("Temelimde … Bilge-9B modeli var"). A scan of all templates for first-person developer verbs (kullandım, getirdim, eğittim, yaptım) found no other case. An answer suited to a single-person developer was also added ("bağımsız ve açık bir proje olarak … BİLGEM'in resmî bir ürünü değil").
+
+**Conclusion.** All three problems of pilot 1 are solved at pilot scale: degenerate output (penalty), missing tool tags (trainable rows) and DeepSeek identity (identity set). The recipe is ready for the v0.1 run.
+
+**Next.**
+- Rebuild the pool with the name *Sezgi*, developer *Abdullah Doğan* (logs 012–013) and the fixed template.
+- v0.1: about 20M tokens (≈ 17 h at 330 tok/s) in two Kaggle sessions. The checkpoint of session 1 has to reach session 2: session 2 will mount the output of session 1 as a kernel source and resume.
+- Before release: benchmark evaluation (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) and a tool-calling evaluation that also counts hallucinated arguments.

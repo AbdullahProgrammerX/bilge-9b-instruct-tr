@@ -17,6 +17,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [011](#011--kök-neden-tekrar-cezası-araç-tokenları-ve-kimlik-için-düzeltmeler-pilot-2) | 2026-12-11 | Teşhis / Eğitim | Kök neden: generation_config'teki repetition_penalty; eğitilebilir araç tokenı satırları; kimlik seti; pilot 2 |
 | [012](#012--iki-dilli-dokümantasyon-sistemi-ve-model-adı-sezgi) | 2026-12-11 | Dokümantasyon / Adlandırma | İki dilli (EN/TR) dokümantasyon sistemi, deney kaydı, rapor taslağı; model adı *Sezgi* |
 | [013](#013--geliştirici-adı-abdullah-doğan-ve-marul-kurum-bağlamları) | 2026-12-11 | Veri / Adlandırma | Geliştirici = Abdullah Doğan; Marul şirket/ürün bağlamları atıldı (1.817 satır), kurum ifadeleri yeniden yazıldı |
+| [014](#014--pilot-2-araç-etiketleri-kimlik-ve-durma-düzeldi) | 2026-12-12 | Eğitim / Değerlendirme | Pilot 2: `<tool_call>` top-1 %25 → %92, kimlik doğru, 6/6 örnek duruyor; bir kimlik şablonundaki anlatıcı hatası düzeltildi |
 
 ---
 
@@ -510,3 +511,44 @@ Ceza 1,0 ile adaptörün cevapları doğru ve düzgün:
 **Sonuç.** Kontaminasyon temizliği öncesinde Marul: 99.847 ham → **92.060 tutulan** (asistan kimliği 2.332; sistem isteminde yanlış model bilgisi 3.632; **kurum ürün bağlamı 1.817**; sahte Marul araç sonuçları 6). Havuzun tamamı v0.1 koşusundan önce bu kurallar, Sezgi adı ve yeni geliştirici adıyla yeniden oluşturulacak; yeniden oluşturma experiments.csv'ye kaydedilecek.
 
 **Not.** Geliştiricinin gerçek adı modelin cevaplarında ve model kartında yer alacak. Bu, proje sahibinin açık tercihidir.
+
+---
+
+## 014 · Pilot 2: araç etiketleri, kimlik ve durma düzeldi
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim / Değerlendirme
+
+**Koşu (P02).** Kaggle "T4 x2", kod `f549b36`, 2 süreçli DDP; CLI iş üreticisiyle başlatıldı (secret gerekmedi). Bütçe pilot 1 ile aynı: örneklenen 2.000 örnek artı 224 kimlik sohbetinin tamamı (2.224), 32 örneklik 120 optimizer adımı, LoRA r=16, öğrenme oranı 2e-4. Yenilikler: eğitilebilir `<tool_call>`/`</tool_call>` satırları (011), kimlik seti (yer tutucu ad *Lale*, geliştirici *Lale Lab*), `repetition_penalty=1.0` ile üretim. Ardından eğitilen adaptör üzerinde iki teşhis: genel (64 doğrulama sohbeti, adaptör ve temel model) ve araç (40 tool10k doğrulama sohbeti). Ham çıktılar: `docs/runs/pilot2/`.
+
+**Sistem.**
+| | Pilot 1 (P01) | Pilot 2 (P02) |
+|---|---|---|
+| İşlem hızı | 380 token/s | **330 token/s** (10M token başına 8,4 saat) |
+| En yüksek GPU belleği | 9,96 GB | **10,8 GB** |
+| Eğitim kaybı, son adımlar | ~1,40 | ~1,37 |
+| Doğrulama kaybı (200 doğrulama) | 1,465 | 1,498 |
+| fp16 | NaN/inf yok | NaN/inf yok; en yüksek aktivasyon 32.463 (katman 35), öncekiyle aynı |
+
+- Doğrulama kaybı iki pilot arasında karşılaştırılabilir değil: havuz yeniden oluşturuldu (kimlik satırları eklendi, bölünme değişti) ve 64 sohbetlik teşhis alt kümesinde temel modelin kaybı da 1,53'ten 1,77'ye kaydı.
+- İşlem hızı %13 düştü, bellek 0,8 GB arttı. Henüz ayrıştırılmamış olası nedenler: ortalamada daha kısa örnekler (640 yerine 588 token; kimlik sohbetleri kısa, bu yüzden adım başına sabit maliyetlerin payı artıyor) ve tutulan konumların logit'lerinin bir kopyasına yazan araç satırı başlık sarmalayıcısı. 330 token/s ile 20M tokenlık bir v0.1 ≈ 17 saat sürer.
+
+**Öğretmen zorlamalı metrikler** (fp16, ceza 1,0).
+| Set | Varyant | Kayıp | `<|im_end|>` top-1 (ortalama log-olasılık) | Çağrı başlangıçlarında `<tool_call>` top-1 (ortalama log-olasılık) |
+|---|---|---|---|---|
+| genel, 64 doğrulama sohbeti | temel | 1,7746 | %39,6 (−2,648) | %25,0 (−2,686), n=12 |
+| genel, 64 doğrulama sohbeti | **adaptör** | **1,6066** | **%92,9** (−0,453) | **%91,7** (−0,548), n=12 |
+| tool10k, 40 doğrulama sohbeti | **adaptör** | **0,3763** | **%97,5** (−0,264) | **%92,2** (−0,492), n=103 |
+
+**Üretimler (açgözlü, ceza 1,0, 6 istem).** Adaptör **6/6** örnekte duruyor (kısa cevaplarda 3–27 yeni token); temel model 2/6'da duruyor.
+- **Araç çağrısı:** `<tool_call>{"name": "kargo_takip", "arguments": {"takip_no": "123456789"}}</tool_call><|im_end|>`. Bu, hedef biçimin birebir aynısı ve ardından temiz bir durma. Pilot 1'de aynı istem etiketsiz doğru JSON verip döngüye giriyordu.
+- **Kimlik:** "Merhaba! Ben Lale, Türkçe konuşan bir yapay zeka asistanıyım. … Bilge-9B tabanlı bir modelim; beni Lale Lab geliştirdi." Temel model aynı istemde: "Ben DeepSeek, DeepSeek şirketi tarafından geliştirilmiş …" ve 128K / dosya yükleme / web arama ürün tanıtımı. 226 şablon sohbet, ön eğitimden gelen kimliği değiştirmeye yetti.
+- **Matematik** (20 erkek), **kontrol listesi** (5 madde) ve **nehir** ("1.355 km uzunluğundaki Kızılırmak") doğru ve duruyor.
+- **Temel model araç isteminde:** çağrı JSON'unu ve `</tool_call>`'ı yazıyor ama açılış etiketini yazmıyor, ardından çağrıyı ve kapanış etiketlerini tekrarlıyor. Bu, ön eğitim verisinde araç çağrısı dökümleri olduğuna (010) ve eğitilmemiş `<tool_call>` satırının (002) hiçbir zaman kazanamadığına dair ek bir işaret.
+
+**Bulunan sorun: bir kimlik cevabında yanlış anlatıcı.** "Seni kim geliştirdi? Hangi modele dayanıyorsun?" sorusuna adaptör "… Bilge-9B modelini kullandım; üzerine ince ayar yaparak asistan hâline getirdim" diye geliştiricinin ağzından cevap verdi. Nedeni bizim şablonumuzdu: bir cevapta "Bilge-9B modelini **kullandım**" yazıyordu. Model birinci tekil şahıs fiilini kopyalayıp sürdürdü. `bilgetr/identity.py` içinde düzeltildi ("Temelimde … Bilge-9B modeli var"). Tüm şablonlarda geliştiriciye ait birinci şahıs fiilleri (kullandım, getirdim, eğittim, yaptım) için yapılan taramada başka örnek çıkmadı. Ayrıca tek kişilik bir geliştiriciye uygun bir cevap eklendi ("bağımsız ve açık bir proje olarak … BİLGEM'in resmî bir ürünü değil").
+
+**Sonuç.** Pilot 1'in üç sorunu da pilot ölçeğinde çözüldü: bozuk çıktı (tekrar cezası), eksik araç etiketleri (eğitilebilir satırlar) ve DeepSeek kimliği (kimlik seti). Tarif v0.1 koşusuna hazır.
+
+**Sonraki adımlar.**
+- Havuzu *Sezgi* adı, *Abdullah Doğan* geliştirici adı (012–013) ve düzeltilmiş şablonla yeniden oluşturmak.
+- v0.1: yaklaşık 20M token (330 token/s ile ≈ 17 saat), iki Kaggle oturumunda. Oturum 1'in kontrol noktası oturum 2'ye ulaşmalı: oturum 2, oturum 1'in çıktısını kernel kaynağı olarak bağlayıp kaldığı yerden devam edecek.
+- Yayından önce: kıyaslama testleri (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) ve uydurulmuş argümanları da sayan bir araç çağırma değerlendirmesi.

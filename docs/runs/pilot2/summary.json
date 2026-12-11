@@ -1,0 +1,345 @@
+{
+  "args": {
+    "model": "/tmp/bilge-9b-base",
+    "data": "data/processed",
+    "out": "/kaggle/working/pilot2",
+    "max_train": 2000,
+    "max_val": 200,
+    "keep_sources": [
+      "identity"
+    ],
+    "max_len": 2048,
+    "epochs": 1.0,
+    "max_steps": 120,
+    "lr": 0.0002,
+    "batch": 1,
+    "grad_accum": 16,
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "tool_token_init": "mean",
+    "save_steps": 60,
+    "eval_steps": 60,
+    "resume": false,
+    "seed": 42
+  },
+  "world_size": 2,
+  "train_examples": 2224,
+  "avg_tokens": 587.7333633093525,
+  "train_hours": 1.895,
+  "steps": 120,
+  "tokens_seen": 2254146,
+  "max_gpu_mem_gb": 10.8,
+  "eval": {
+    "eval_loss": 1.4981210231781006,
+    "eval_runtime": 118.7694,
+    "eval_samples_per_second": 1.684,
+    "eval_steps_per_second": 0.842,
+    "epoch": 1.7194244604316546,
+    "num_input_tokens_seen": 2254146,
+    "tokens_per_sec": 324.9,
+    "gpu_mem_gb": 10.8
+  },
+  "log_history": [
+    {
+      "loss": 1.6103729248046874,
+      "grad_norm": 0.28649887442588806,
+      "learning_rate": 0.0002,
+      "epoch": 0.07194244604316546,
+      "num_input_tokens_seen": 164897,
+      "train_runtime": 462.9128,
+      "train_tokens_per_second": 356.216,
+      "step": 5
+    },
+    {
+      "loss": 1.6611978530883789,
+      "grad_norm": 0.1718212068080902,
+      "learning_rate": 0.00019908455965788067,
+      "epoch": 0.14388489208633093,
+      "num_input_tokens_seen": 264303,
+      "train_runtime": 741.8828,
+      "train_tokens_per_second": 356.26,
+      "step": 10
+    },
+    {
+      "loss": 1.6969730377197265,
+      "grad_norm": 0.3039255440235138,
+      "learning_rate": 0.0001963549992519223,
+      "epoch": 0.2158273381294964,
+      "num_input_tokens_seen": 320250,
+      "train_runtime": 913.5618,
+      "train_tokens_per_second": 350.551,
+      "step": 15
+    },
+    {
+      "loss": 2.0595991134643556,
+      "grad_norm": 0.28240063786506653,
+      "learning_rate": 0.0001918612937763622,
+      "epoch": 0.28776978417266186,
+      "num_input_tokens_seen": 436241,
+      "train_runtime": 1263.7783,
+      "train_tokens_per_second": 345.188,
+      "step": 20
+    },
+    {
+      "loss": 1.5310110092163085,
+      "grad_norm": 0.18493588268756866,
+      "learning_rate": 0.00018568571761675893,
+      "epoch": 0.3597122302158273,
+      "num_input_tokens_seen": 551781,
+      "train_runtime": 1585.5346,
+      "train_tokens_per_second": 348.009,
+      "step": 25
+    },
+    {
+      "loss": 1.6504266738891602,
+      "grad_norm": 0.20738382637500763,
+      "learning_rate": 0.00017794133820415916,
+      "epoch": 0.4316546762589928,
+      "num_input_tokens_seen": 625149,
+      "train_runtime": 1797.9012,
+      "train_tokens_per_second": 347.71,
+      "step": 30
+    },
+    {
+      "loss": 1.8545337677001954,
+      "grad_norm": 0.16734352707862854,
+      "learning_rate": 0.00016876994588534234,
+      "epoch": 0.5035971223021583,
+      "num_input_tokens_seen": 686535,
+      "train_runtime": 2003.9321,
+      "train_tokens_per_second": 342.594,
+      "step": 35
+    },
+    {
+      "loss": 1.4447921752929687,
+      "grad_norm": 0.16279858350753784,
+      "learning_rate": 0.00015833945791074943,
+      "epoch": 0.5755395683453237,
+      "num_input_tokens_seen": 823394,
+      "train_runtime": 2386.1769,
+      "train_tokens_per_second": 345.068,
+      "step": 40
+    },
+    {
+      "loss": 1.5604700088500976,
+      "grad_norm": 0.16831491887569427,
+      "learning_rate": 0.00014684084406997903,
+      "epoch": 0.6474820143884892,
+      "num_input_tokens_seen": 913608,
+      "train_runtime": 2640.5329,
+      "train_tokens_per_second": 345.994,
+      "step": 45
+    },
+    {
+      "loss": 1.6074253082275392,
+      "grad_norm": 1.6313061714172363,
+      "learning_rate": 0.00013448463026279704,
+      "epoch": 0.7194244604316546,
+      "num_input_tokens_seen": 959388,
+      "train_runtime": 2789.0196,
+      "train_tokens_per_second": 343.988,
+      "step": 50
+    },
+    {
+      "loss": 1.4316246032714843,
+      "grad_norm": 0.19680579006671906,
+      "learning_rate": 0.00012149704402110243,
+      "epoch": 0.7913669064748201,
+      "num_input_tokens_seen": 1099512,
+      "train_runtime": 3194.9889,
+      "train_tokens_per_second": 344.136,
+      "step": 55
+    },
+    {
+      "loss": 1.5193650245666503,
+      "grad_norm": 0.15686815977096558,
+      "learning_rate": 0.00010811587255274313,
+      "epoch": 0.8633093525179856,
+      "num_input_tokens_seen": 1209926,
+      "train_runtime": 3502.503,
+      "train_tokens_per_second": 345.446,
+      "step": 60
+    },
+    {
+      "eval_loss": 1.5124101638793945,
+      "eval_runtime": 118.6223,
+      "eval_samples_per_second": 1.686,
+      "eval_steps_per_second": 0.843,
+      "epoch": 0.8633093525179856,
+      "num_input_tokens_seen": 1209926,
+      "step": 60
+    },
+    {
+      "loss": 1.6433494567871094,
+      "grad_norm": 0.2886050045490265,
+      "learning_rate": 9.458610914145826e-05,
+      "epoch": 0.935251798561151,
+      "num_input_tokens_seen": 1272626,
+      "train_runtime": 3809.9639,
+      "train_tokens_per_second": 334.026,
+      "step": 65
+    },
+    {
+      "loss": 1.408376121520996,
+      "grad_norm": 0.47890999913215637,
+      "learning_rate": 8.115546761216822e-05,
+      "epoch": 1.0,
+      "num_input_tokens_seen": 1307119,
+      "train_runtime": 3934.4698,
+      "train_tokens_per_second": 332.222,
+      "step": 70
+    },
+    {
+      "loss": 1.3973729133605957,
+      "grad_norm": 0.17963771522045135,
+      "learning_rate": 6.806984698640202e-05,
+      "epoch": 1.0719424460431655,
+      "num_input_tokens_seen": 1467609,
+      "train_runtime": 4390.5605,
+      "train_tokens_per_second": 334.265,
+      "step": 75
+    },
+    {
+      "loss": 1.4524953842163086,
+      "grad_norm": 0.16886986792087555,
+      "learning_rate": 5.5568829364609664e-05,
+      "epoch": 1.143884892086331,
+      "num_input_tokens_seen": 1564951,
+      "train_runtime": 4663.7547,
+      "train_tokens_per_second": 335.556,
+      "step": 80
+    },
+    {
+      "loss": 1.533738136291504,
+      "grad_norm": 0.5678856372833252,
+      "learning_rate": 4.388129346376178e-05,
+      "epoch": 1.2158273381294964,
+      "num_input_tokens_seen": 1617197,
+      "train_runtime": 4826.3111,
+      "train_tokens_per_second": 335.079,
+      "step": 85
+    },
+    {
+      "loss": 1.1256162643432617,
+      "grad_norm": 0.13648417592048645,
+      "learning_rate": 3.322122412113047e-05,
+      "epoch": 1.2877697841726619,
+      "num_input_tokens_seen": 1729466,
+      "train_runtime": 5164.6566,
+      "train_tokens_per_second": 334.866,
+      "step": 90
+    },
+    {
+      "loss": 1.4493867874145507,
+      "grad_norm": 0.17232735455036163,
+      "learning_rate": 2.3783794487236365e-05,
+      "epoch": 1.3597122302158273,
+      "num_input_tokens_seen": 1846376,
+      "train_runtime": 5490.3089,
+      "train_tokens_per_second": 336.297,
+      "step": 95
+    },
+    {
+      "loss": 1.5092939376831054,
+      "grad_norm": 0.22992171347141266,
+      "learning_rate": 1.5741792638335095e-05,
+      "epoch": 1.4316546762589928,
+      "num_input_tokens_seen": 1916960,
+      "train_runtime": 5695.4745,
+      "train_tokens_per_second": 336.576,
+      "step": 100
+    },
+    {
+      "loss": 1.1519819259643556,
+      "grad_norm": 0.12356286495923996,
+      "learning_rate": 9.242458032904311e-06,
+      "epoch": 1.5035971223021583,
+      "num_input_tokens_seen": 1983252,
+      "train_runtime": 5916.0408,
+      "train_tokens_per_second": 335.233,
+      "step": 105
+    },
+    {
+      "loss": 1.3739341735839843,
+      "grad_norm": 0.17447352409362793,
+      "learning_rate": 4.404785732838846e-06,
+      "epoch": 1.5755395683453237,
+      "num_input_tokens_seen": 2124208,
+      "train_runtime": 6309.9692,
+      "train_tokens_per_second": 336.643,
+      "step": 110
+    },
+    {
+      "loss": 1.4439573287963867,
+      "grad_norm": 0.18973901867866516,
+      "learning_rate": 1.317347745847386e-06,
+      "epoch": 1.6474820143884892,
+      "num_input_tokens_seen": 2212379,
+      "train_runtime": 6559.4455,
+      "train_tokens_per_second": 337.281,
+      "step": 115
+    },
+    {
+      "loss": 1.4401905059814453,
+      "grad_norm": 0.5927609205245972,
+      "learning_rate": 3.667137767160433e-08,
+      "epoch": 1.7194244604316546,
+      "num_input_tokens_seen": 2254146,
+      "train_runtime": 6699.1115,
+      "train_tokens_per_second": 336.484,
+      "step": 120
+    },
+    {
+      "eval_loss": 1.4981210231781006,
+      "eval_runtime": 118.9828,
+      "eval_samples_per_second": 1.681,
+      "eval_steps_per_second": 0.84,
+      "epoch": 1.7194244604316546,
+      "num_input_tokens_seen": 2254146,
+      "step": 120
+    },
+    {
+      "train_runtime": 6819.3205,
+      "train_samples_per_second": 0.563,
+      "train_steps_per_second": 0.018,
+      "total_flos": 1.1481364074541875e+17,
+      "train_loss": 1.5232285181681315,
+      "epoch": 1.7194244604316546,
+      "num_input_tokens_seen": 2254146,
+      "step": 120
+    },
+    {
+      "eval_loss": 1.4981210231781006,
+      "eval_runtime": 118.7694,
+      "eval_samples_per_second": 1.684,
+      "eval_steps_per_second": 0.842,
+      "epoch": 1.7194244604316546,
+      "num_input_tokens_seen": 2254146,
+      "step": 120
+    }
+  ],
+  "samples": [
+    {
+      "prompt": "Merhaba! Kendini kısaca tanıtır mısın?",
+      "tools": false,
+      "output": "Merhaba! Ben Lale, Türkçe konuşan bir yapay zeka asistanıyım. Temel olarak edebiyat, tarih, bilim ve sanat gibi konularda sohbet etmek, metin yazmak veya sorularını yanıtlamak için eğitildim. Bilge-9B tabanlı bir modelim; beni Lale Lab geliştirdi. Bugün sana nasıl yardımcı olabilirim?<|im_end|>"
+    },
+    {
+      "prompt": "Ankara'dan İzmir'e arabayla gideceğim, yol için 5 maddelik bir kontrol listesi hazırla.",
+      "tools": false,
+      "output": "1. **Araç bakımı:** Lastik hava basıncı, yağ ve su seviyeleri, fren ve farlar kontrol edilmeli.\n2. **Yol durumu:** Güzergahtaki olası kapanmalar veya trafik yoğunluğu için güncel bilgi alınmalı.\n3. **Acil durum kiti:** İlk yardım çantası, yedek ampul, reflektör ve yangın söndürücü bulundurulmalı.\n4. **Dinlenme planı:** Uzun yolda her 2 saatte bir mola verilerek yorgunluk önlenmeli.\n5. **Belgeler:** Ehliyet, ruhsat ve sigorta belgeleri kolay erişilebilir bir yerde olmalı.<|im_end|>"
+    },
+    {
+      "prompt": "Bir sınıfta 32 öğrenci var, bunların 3/8'i kız. Kaç erkek öğrenci vardır? Adım adım çöz.",
+      "tools": false,
+      "output": "1. Kız öğrenci sayısını bulalım:  \n\\( 32 \\times \\frac{3}{8} = 12 \\) kız öğrenci var.\n\n2. Erkek öğrenci sayısını bulmak için toplamdan kız sayısını çıkaralım:  \n\\( 32 - 12 = 20 \\) erkek öğrenci vardır.<|im_end|>"
+    },
+    {
+      "prompt": "123456789 numaralı kargom nerede?",
+      "tools": true,
+      "output": "<tool_call>\n{\"name\": \"kargo_takip\", \"arguments\": {\"takip_no\": \"123456789\"}}\n</tool_call><|im_end|>"
+    }
+  ],
+  "tokens_per_sec": 330.5,
+  "hours_per_10M_tokens": 8.4
+}
