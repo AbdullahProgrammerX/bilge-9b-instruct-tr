@@ -5,6 +5,10 @@ which Bilge requires. The chat format comes from bilgetr/chat_format.py.
 
 Pilot run (measures throughput and memory, ~1-2 h on a T4):
   python scripts/train_sft.py --data data/processed --max-train 2000 --max-steps 120 --out outputs/pilot
+Several GPUs (Kaggle "T4 x2"): started with plain `python`, the script downloads the model once
+and relaunches itself under torchrun with one process per GPU. Each process holds its own 4-bit
+copy of the model, and DDP syncs the LoRA gradients. Without this, Trainer puts n_gpu examples in
+every micro-batch on GPU 0, which ran out of memory in the first pilot (research log 008).
 
 T4 notes: no bf16 support -> fp16 autocast with fp32 LoRA weights; gradient checkpointing on.
 """
@@ -13,12 +17,15 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import random
+import subprocess
 import sys
 import time
 from pathlib import Path
 
 import torch
+import torch.nn.functional as F
 from peft import LoraConfig, get_peft_model
 from transformers import (AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, Trainer,
                           TrainerCallback, TrainingArguments)
@@ -88,19 +95,51 @@ def mean_init_tool_tokens(model, ids=TOOL_TOKEN_IDS) -> None:
                 w[i] = mean.to(w.dtype)
 
 
+class SFTTrainer(Trainer):
+    """Computes lm_head logits only at positions with a trained target.
+
+    Bilge's vocabulary has 144k entries, so full fp32 logits for a 2k-token sequence take about
+    1.2 GB, and their gradient as much again. Most positions are prompt tokens with label -100. The
+    positions are passed as a `logits_to_keep` index tensor, so the call still goes through the
+    DDP wrapper. Loss normalization follows Trainer.compute_loss: a sum divided by the global number
+    of target tokens in the accumulated batch, rescaled by the number of processes."""
+
+    def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
+        labels = inputs.pop("labels")
+        shift = labels[:, 1:]
+        keep = (shift != -100).any(dim=0).nonzero().squeeze(-1)
+        if keep.numel() == 0:  # cannot happen after SFTDataset filtering; keep the graph valid anyway
+            keep = torch.zeros(1, dtype=torch.long, device=labels.device)
+        outputs = model(**inputs, logits_to_keep=keep, use_cache=False)
+        logits = outputs.logits
+        target = shift[:, keep]
+        loss = F.cross_entropy(logits.float().reshape(-1, logits.size(-1)), target.reshape(-1),
+                               ignore_index=-100, reduction="sum")
+        if num_items_in_batch is None:
+            loss = loss / (target != -100).sum().clamp(min=1)
+        else:
+            loss = loss / num_items_in_batch
+            if self.args.average_tokens_across_devices:
+                loss = loss * self.accelerator.num_processes
+        return (loss, outputs) if return_outputs else loss
+
+
 class ThroughputCallback(TrainerCallback):
-    def __init__(self, ds_tokens_per_step: float):
+    """Logs real throughput from Trainer's own count of non-padding input tokens (all processes)."""
+
+    def __init__(self):
         self.t0 = None
-        self.tps = ds_tokens_per_step
+        self.tokens0 = 0
 
     def on_step_begin(self, args, state, control, **kw):
         if self.t0 is None:
             self.t0 = time.time()
+            self.tokens0 = state.num_input_tokens_seen
 
     def on_log(self, args, state, control, logs=None, **kw):
         if self.t0 and state.global_step:
             dt = time.time() - self.t0
-            logs["tokens_per_sec_est"] = round(state.global_step * self.tps / dt, 1)
+            logs["tokens_per_sec"] = round((state.num_input_tokens_seen - self.tokens0) / dt, 1)
             logs["gpu_mem_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 2)
 
 
@@ -129,6 +168,18 @@ def generate_samples(model, tok, max_new_tokens=256) -> list[dict]:
     return out
 
 
+def relaunch_ddp(model_id: str) -> None:
+    """Re-run this script under torchrun, one process per visible GPU, and exit with its status.
+    The model is downloaded first so the ranks do not race on the Hugging Face cache."""
+    from huggingface_hub import snapshot_download
+    snapshot_download(model_id, allow_patterns=["*.json", "*.safetensors", "*.model", "*.txt", "*.jinja"])
+    n = torch.cuda.device_count()
+    cmd = [sys.executable, "-m", "torch.distributed.run", "--standalone", f"--nproc_per_node={n}",
+           str(Path(__file__).resolve()), *sys.argv[1:]]
+    print(f"{n} GPUs: relaunching under torchrun", flush=True)
+    sys.exit(subprocess.call(cmd))
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
@@ -150,7 +201,16 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
+    if "LOCAL_RANK" not in os.environ and torch.cuda.device_count() > 1:
+        relaunch_ddp(args.model)
     torch.manual_seed(args.seed)
+    local_rank = int(os.environ.get("LOCAL_RANK", 0))
+    world = int(os.environ.get("WORLD_SIZE", 1))
+    if torch.cuda.device_count() > world:
+        sys.exit(f"{torch.cuda.device_count()} GPUs but {world} process(es): "
+                 "launch with torchrun --nproc_per_node <n_gpus> (see the module docstring)")
+    torch.cuda.set_device(local_rank)
+    is_main = local_rank == 0
 
     tok = AutoTokenizer.from_pretrained(args.model)
     data = Path(args.data)
@@ -158,14 +218,15 @@ def main() -> None:
     val_rows = load_jsonl(data / "val.jsonl", args.max_val, args.seed)
     train_ds, val_ds = SFTDataset(train_rows, tok, args.max_len), SFTDataset(val_rows, tok, args.max_len)
     avg_tokens = sum(len(x["input_ids"]) for x in train_ds.items) / len(train_ds)
-    print(f"train {len(train_ds)} / val {len(val_ds)} examples, avg {avg_tokens:.0f} tokens")
+    if is_main:
+        print(f"train {len(train_ds)} / val {len(val_ds)} examples, avg {avg_tokens:.0f} tokens, {world} GPU(s)")
 
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
         quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
                                                bnb_4bit_use_double_quant=True,
                                                bnb_4bit_compute_dtype=torch.float16),
-        dtype=torch.float16, device_map={"": 0}, attn_implementation="sdpa")
+        dtype=torch.float16, device_map={"": local_rank}, attn_implementation="sdpa")
     if args.tool_token_init == "mean":
         mean_init_tool_tokens(model)
     model.config.use_cache = False
@@ -177,7 +238,8 @@ def main() -> None:
     for p in model.parameters():  # LoRA weights in fp32 for stable fp16 mixed precision
         if p.requires_grad:
             p.data = p.data.float()
-    model.print_trainable_parameters()
+    if is_main:
+        model.print_trainable_parameters()
 
     targs = TrainingArguments(
         output_dir=args.out, num_train_epochs=args.epochs, max_steps=args.max_steps,
@@ -187,22 +249,27 @@ def main() -> None:
         fp16=True, optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
         logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
         save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
-        report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False)
-    trainer = Trainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=val_ds,
-                      data_collator=collate(tok.pad_token_id),
-                      callbacks=[ThroughputCallback(avg_tokens * args.batch * args.grad_accum)])
+        report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False,
+        include_num_input_tokens_seen="non_padding", ddp_find_unused_parameters=False)
+    trainer = SFTTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=val_ds,
+                         data_collator=collate(tok.pad_token_id), callbacks=[ThroughputCallback()])
     t0 = time.time()
     trainer.train(resume_from_checkpoint=args.resume or None)
     train_time = time.time() - t0
     trainer.save_model(f"{args.out}/adapter")
     metrics = trainer.evaluate()
+    mem = torch.tensor([torch.cuda.max_memory_allocated() / 1e9], device=f"cuda:{local_rank}")
+    if world > 1:
+        torch.distributed.all_reduce(mem, op=torch.distributed.ReduceOp.MAX)
+    if not is_main:
+        return
     samples = generate_samples(model, tok)
 
-    summary = {"args": vars(args), "train_examples": len(train_ds), "avg_tokens": avg_tokens,
+    tokens_seen = int(trainer.state.num_input_tokens_seen)
+    summary = {"args": vars(args), "world_size": world, "train_examples": len(train_ds), "avg_tokens": avg_tokens,
                "train_hours": round(train_time / 3600, 3), "steps": trainer.state.global_step,
-               "max_gpu_mem_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
+               "tokens_seen": tokens_seen, "max_gpu_mem_gb": round(mem.item(), 2),
                "eval": metrics, "log_history": trainer.state.log_history, "samples": samples}
-    tokens_seen = trainer.state.global_step * args.batch * args.grad_accum * avg_tokens
     summary["tokens_per_sec"] = round(tokens_seen / train_time, 1)
     summary["hours_per_10M_tokens"] = round(1e7 / summary["tokens_per_sec"] / 3600, 2)
     Path(args.out).mkdir(parents=True, exist_ok=True)
