@@ -13,8 +13,9 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [007](#007--decontamination-and-pilot-setup) | 2026-12-11 | Data / Training | Decontamination against the official BILGEM eval sets; pilot training setup |
 | [008](#008--pilot-attempts-on-kaggle-infrastructure-memory-and-throughput) | 2026-12-11 | Training | First pilot attempts on Kaggle: secrets, transformers v5 API, OOM on a 2-GPU machine → DDP and trained-position logits |
 | [009](#009--pilot-run-on-2t4-stable-and-fast-enough-but-generations-degenerate) | 2026-12-11 | Training | Pilot on 2×T4: 380 tok/s, 10 GB, no NaN, eval loss 1.47; generations degenerate and claim to be DeepSeek → diagnosis |
-| [010](#010--diagnosis-fp16-is-fine-deepseek-identity-is-in-the-base-model-repetition-penalty-suspected) | 2026-12-11 | Diagnosis | fp16 = fp32; Bilge-9B-base itself claims to be DeepSeek; repetition_penalty 1.1 suspected |
+| [010](#010--diagnosis-fp16-is-fine-the-deepseek-identity-is-in-the-base-model-repetition-penalty-suspected) | 2026-12-11 | Diagnosis | fp16 = fp32; Bilge-9B-base itself claims to be DeepSeek; repetition_penalty 1.1 suspected |
 | [011](#011--root-cause-repetition-penalty-fixes-for-tool-tokens-and-identity-pilot-2) | 2026-12-11 | Diagnosis / Training | Root cause: generation_config repetition_penalty; trainable tool-token rows; identity set; pilot 2 |
+| [012](#012--bilingual-documentation-system-and-model-name-sezgi) | 2026-12-11 | Documentation / Naming | Bilingual (EN/TR) documentation system, experiment registry, report outline; model name *Sezgi* |
 
 ---
 
@@ -314,6 +315,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 ---
 
 ## 008 · Pilot attempts on Kaggle: infrastructure, memory and throughput
+**Date:** 2026-12-11 · **Stage:** Training
 
 **Question.** Does QLoRA SFT of Bilge-9B run on Kaggle T4s, and how fast?
 
@@ -347,6 +349,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 ---
 
 ## 009 · Pilot run on 2×T4: stable and fast enough, but generations degenerate
+**Date:** 2026-12-11 · **Stage:** Training
 
 **Run.** Kaggle "T4 x2", code `eb2650a`, DDP with 2 processes. 2,000 examples, 120 optimizer steps of 32 examples (≈ 1.9 epochs of the subset), LoRA r=16, lr 2e-4, cosine schedule. The full summary is in `docs/runs/pilot_summary.json`.
 
@@ -393,6 +396,7 @@ How to read the outcomes:
 ---
 
 ## 010 · Diagnosis: fp16 is fine, the DeepSeek identity is in the base model, repetition penalty suspected
+**Date:** 2026-12-11 · **Stage:** Diagnosis
 
 **Run 1.** `notebooks/kaggle_diag` ran `scripts/diagnose_precision.py` on the pilot adapter: 64 val conversations, 6 prompts, 200 greedy tokens each. The raw results are in `docs/runs/diag1/{fp16,fp32,bf16}.json`.
 
@@ -422,6 +426,7 @@ How to read the outcomes:
 ---
 
 ## 011 · Root cause: repetition penalty. Fixes for tool tokens and identity; pilot 2
+**Date:** 2026-12-11 · **Stage:** Diagnosis / Training
 
 **Diagnosis run 2** (`docs/runs/diag2/`). Same pilot adapter, fp16, 300 greedy tokens, `repetition_penalty` set explicitly. GPU 0 used 1.0, GPU 1 used 1.1 (Bilge's default).
 
@@ -462,3 +467,27 @@ With penalty 1.0 the adapter's answers are correct and well formed:
 - `scripts/kaggle_job.py` writes reproducible job notebooks: mirror mount, local copy, `%%bash` steps. It pushes them from the CLI with no secrets and no clicks.
 
 **Pilot 2 (running).** Same budget as pilot 1 (2,000 examples + 224 identity, 120 steps, 2×T4), with the trainable tool rows and penalty 1.0. Afterwards come a general diagnosis (64 val conversations) and a tool diagnosis (40 tool10k val conversations, which measures p(`<tool_call>`) at call starts).
+
+---
+
+## 012 · Bilingual documentation system and model name: Sezgi
+**Date:** 2026-12-11 · **Stage:** Documentation / Naming
+
+**Question.** How should the project be recorded so that, at the end, any output (model card, technical report, paper, Turkish report) can be written from the records alone? What is the model called?
+
+**Decision 1: documentation system** ([docs/README.md](README.md)).
+- This log stays the canonical record. A full Turkish edition with the same entry numbers and dates is kept in [tr/ARASTIRMA_GUNLUGU.md](tr/ARASTIRMA_GUNLUGU.md); entries 001–011 were translated. Both are updated in the same commit from now on.
+- [experiments.csv](experiments.csv) registers every run (data builds, trainings, diagnoses, evaluations) with date, status, log entry, commit, platform, configuration, data, key metrics and artifact paths. Runs 1–4 have no recorded commit and are left blank rather than guessed.
+- [report/OUTLINE.md](report/OUTLINE.md) is the skeleton of the technical report and paper. It maps each section to log entries, lists planned tables and figures, and keeps a **findings ledger** (F01–F11): each citable claim, in both languages, with its evidence and status.
+- [GLOSSARY.md](GLOSSARY.md) fixes the English–Turkish term pairs so the two editions stay consistent.
+- `scripts/check_docs.py`, also run by the test suite (`tests/test_docs.py`), checks that both logs have the same entries and dates, that each index link matches its heading anchor, and that every registry row points to an existing entry and existing artifacts. Its first run found a broken index link to entry 010 in this log, which was fixed.
+
+**Decision 2: name.** The project owner chose **Sezgi** ("intuition").
+- It pairs with the base model's name (*bilge* = wise) without reusing it, so the assistant is not mistaken for an official BİLGEM release.
+- It ends in *i*, so the Turkish suffixes in the identity templates and the Marul persona replacement ('yim, 'yi, 'ye, 'nin) are correct without change.
+- No Hugging Face model or dataset with this name was found (Hub search, 2026-12-11), and a web search found no LLM product of that name. A trademark search (TÜRKPATENT) has not been done.
+- Release name, following the Bilge naming policy (log 001: own name or brand first, "Bilge" second): **`Sezgi-Bilge-9B-Instruct-TR`**.
+- `build_sft_data.py` now defaults to `--assistant-name Sezgi`. Pilot 2 still trains with the placeholder *Lale*; the name only enters the data at the next rebuild.
+
+**Open questions.**
+- The developer name used in the identity set ("… tarafından geliştirildim") and as the Marul `org-name` replacement. The placeholder *Lale Lab* remains until the owner decides.

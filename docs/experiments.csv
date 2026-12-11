@@ -1,0 +1,13 @@
+id,date,type,status,log,commit,platform,config,data,key_metrics,artifacts
+D01,2026-12-11,data,done,006,f9ca73d,local,build_sft_data.py v0.1,Marul + EuroMultiSynth(12k) + Aya + tool10k(4k),116973 conversations; 74.7M tokens; 40.9M trained tokens,docs/data_stats_v0.1.json
+D02,2026-12-11,data,done,007,e1433ea,local,decontaminate.py 13-gram + canary,D01 vs ARC/GSM8K/HellaSwag/PIQA-TR,5 removed (Aya-HellaSwag); 3632 false-fact system prompts dropped; 112221 train / 1133 val,docs/decontamination_v0.1.json
+R01,2026-12-11,training,failed,008,,Kaggle T4x2 (UI),pilot 2000 ex / 120 steps,D02 subset,HF_TOKEN HTTP 400 (secret dropped by CLI push),
+R02,2026-12-11,training,failed,008,,Kaggle T4x2 (UI),pilot 2000 ex / 120 steps,D02 subset,HF_TOKEN HTTP 400 (secret dropped by CLI push),
+R03,2026-12-11,training,failed,008,,Kaggle T4x2 (UI),pilot 2000 ex / 120 steps,D02 subset,transformers 5 removed warmup_ratio / group_by_length,
+R04,2026-12-11,training,failed,008,,Kaggle T4x2 (UI),pilot 2000 ex / 120 steps,D02 subset,HF_TOKEN HTTP 400 (secret dropped by CLI push),
+R05,2026-12-11,training,failed,008,27603ff,Kaggle T4x2 (single process),QLoRA r16 a32 lr2e-4 bs32 max_len2048 fp16,D02 subset 2000 ex,OOM at step 30 (2 ex/micro-batch on GPU0); ~250 tok/s; no NaN in 30 steps,
+P01,2026-12-11,training,done,009,eb2650a,Kaggle T4x2 DDP,QLoRA r16 a32 lr2e-4 cosine bs32 120 steps fp16; tool rows mean-init frozen,D02 subset 2000 ex (2.50M tokens),380 tok/s; 7.3 h/10M tokens; 9.96 GB/GPU; eval loss 1.478->1.465; samples degenerate (rp 1.1),docs/runs/pilot_summary.json
+X01,2026-12-11,diagnosis,done,010,0e3070b,Kaggle T4x2,diagnose_precision.py fp16/fp32/bf16 64 val conv,P01 adapter + base,fp16 loss 1.3234 = fp32 1.3232; peak act 32.4k (layer 35); im_end top-1 45%->94%; base says DeepSeek,docs/runs/diag1/
+X02,2026-12-11,diagnosis,done,011,19f09e0,Kaggle T4x2,diagnose_precision.py fp16 rp 1.0 vs 1.1,P01 adapter + base,adapter stopped 5/6 at rp1.0 vs 0/6 at rp1.1; tool JSON correct but no <tool_call> tags,docs/runs/diag2/
+D03,2026-12-11,data,done,011,f549b36,local,build_sft_data.py + identity set (226 conv; name Lale placeholder),D02 + identity,112445 train / 1135 val (identity 224/2),docs/data_stats_v0.1.json
+P02,2026-12-11,training,running,011,f549b36,Kaggle T4x2 DDP (CLI job),as P01 + trainable tool rows + identity kept; then diag general (64) + tools (40),D03 subset 2000 ex + 224 identity,,

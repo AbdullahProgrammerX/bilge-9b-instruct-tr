@@ -1,0 +1,493 @@
+# Araştırma günlüğü
+
+Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kayıt soruyu, yöntemi, kanıtı, alınan kararı ve açık soruları belirtir. Bu belge [RESEARCH_LOG.md](../RESEARCH_LOG.md)'nin tam Türkçe sürümüdür; kayıt numaraları ve tarihler iki sürümde aynıdır. Terim karşılıkları için [GLOSSARY.md](../GLOSSARY.md)'ye bakınız. Teknik raporun birincil kaynağı bu günlüktür.
+
+| # | Tarih | Aşama | Özet |
+|---|---|---|---|
+| [001](#001--lisans-adlandırma-ve-alan-taraması) | 2026-12-11 | Planlama | Lisans, adlandırma ve alan taraması |
+| [002](#002--tokenizer-ve-özel-token-analizi) | 2026-12-11 | Sohbet şablonu | Tokenizer ve özel token analizi → ChatML |
+| [003](#003--veri-seti-ve-lisans-denetimi) | 2026-12-11 | Veri | 389 HF veri setinin denetimi → köken kuralı, v0.1 veri karışımı |
+| [004](#004--üretici-modeli-açıklanmayan-veri-setlerinin-köken-incelemesi) | 2026-12-11 | Veri | Marul, Atlas ve cisimcik'in kökeni → Marul büyük olasılıkla DeepSeek |
+| [005](#005--karar-marul-sft-tr-veriye-dahil-ediliyor) | 2026-12-11 | Veri | Marul-SFT-TR ana karışıma alındı (kabul edilen risk) |
+| [006](#006--veri-hattı-v01-ve-token-bütçesi) | 2026-12-11 | Veri | Veri hattı v0.1: 117 bin temiz sohbet, 74,7M token |
+| [007](#007--kontaminasyon-temizliği-ve-pilot-kurulumu) | 2026-12-11 | Veri / Eğitim | Resmî BİLGEM değerlendirme setlerine karşı kontaminasyon temizliği; pilot eğitim kurulumu |
+| [008](#008--kaggleda-pilot-denemeleri-altyapı-bellek-ve-işlem-hızı) | 2026-12-11 | Eğitim | Kaggle'daki ilk pilot denemeleri: secret'lar, transformers v5 API'si, 2 GPU'lu makinede OOM → DDP ve yalnızca eğitilen konumlarda logit |
+| [009](#009--2t4-üzerinde-pilot-koşu-kararlı-ve-yeterince-hızlı-ancak-üretimler-bozuk) | 2026-12-11 | Eğitim | 2×T4 pilotu: 380 token/s, 10 GB, NaN yok, doğrulama kaybı 1,47; üretimler bozuk ve model kendini DeepSeek sanıyor → teşhis |
+| [010](#010--teşhis-fp16-sorunsuz-deepseek-kimliği-temel-modelde-tekrar-cezasından-şüpheleniliyor) | 2026-12-11 | Teşhis | fp16 = fp32; Bilge-9B-base'in kendisi DeepSeek olduğunu söylüyor; repetition_penalty 1.1'den şüpheleniliyor |
+| [011](#011--kök-neden-tekrar-cezası-araç-tokenları-ve-kimlik-için-düzeltmeler-pilot-2) | 2026-12-11 | Teşhis / Eğitim | Kök neden: generation_config'teki repetition_penalty; eğitilebilir araç tokenı satırları; kimlik seti; pilot 2 |
+| [012](#012--iki-dilli-dokümantasyon-sistemi-ve-model-adı-sezgi) | 2026-12-11 | Dokümantasyon / Adlandırma | İki dilli (EN/TR) dokümantasyon sistemi, deney kaydı, rapor taslağı; model adı *Sezgi* |
+
+---
+
+## 001 · Lisans, adlandırma ve alan taraması
+**Tarih:** 2026-12-11 (Bilge modellerinin yayımlandığı gün) · **Aşama:** Planlama
+
+**Soru.** Bilge-9B-base yasal olarak ince ayarlanıp yazarın adıyla yayımlanabilir mi? Hangi veri kaynaklarına izin veriliyor? Alanda neler mevcut?
+
+**Yöntem.** Birincil kaynaklar okundu: [bilge.gov.tr/license](https://bilge.gov.tr/license) (Bilge Topluluk Lisansı 1.0 ile 2026-12-01'den beri yürürlükte olan Marka ve Adlandırma Politikası v1.0), [bilge.gov.tr/terms-of-use](https://bilge.gov.tr/terms-of-use/) ve [BILGEM-AI](https://huggingface.co/BILGEM-AI) Hugging Face organizasyonu.
+
+**Bulgular.**
+1. **Lisans.** Bilge-9B-base, *Bilge Community License 1.0* (`bilge-community-1.0`) lisansını kullanır. Bu lisans Apache-2.0 artı ek koşullardan oluşur; SPDX "Apache-2.0" ile aynı *değildir*. 6. madde türev çalışmalara ve bunların dağıtımına izin verir.
+2. **Atıf.** Her dağıtımda ve her kamuya açık ürün veya hizmette, https://bilge.gov.tr/license bağlantısıyla birlikte "Built with Bilge" ibaresi model kartında ya da belgelerde yer almalıdır. Türkçe karşılık olarak "Bilge ile geliştirilmiştir" kabul edilir.
+3. **Adlandırma.** Ad, yazarın kendi adı veya markasıyla başlamalı; "Bilge" yalnızca ikinci sırada yer alabilir. İzin verilen örnekler: `Acme-Bilge-Instruct-TR`, `Mahmut-Bilge-1B-Chat`. Yasak örnekler: `Bilge-9B-Instruct-v2`, `Bilge-Vision`. Yayın, TÜBİTAK veya BİLGEM'in onayını ima etmemelidir.
+4. **Çıktılarla eğitim, çelişen koşullar.** Lisansın 7. maddesi, çıktıların rakip olanlar dahil her türlü modeli eğitmek için kullanılmasına izin verir. Kullanım Koşulları §4.1(o) ise Bilge'yi taklit eden rakip bir model eğitmek amacıyla çıktıların sistematik olarak toplanmasını yasaklar.
+5. **27B modeller Gemma tabanlıdır** ve *Gemma Kullanım Koşulları* ile Bilge'nin ek koşullarına tabidir. Gemma koşullarına göre Gemma çıktılarıyla eğitilen modeller (damıtma) Gemma model türevi sayılabilir. Bu nokta Gemma koşul metniyle henüz yeniden doğrulanmadı.
+6. **Mevcut durum.** BILGEM-AI organizasyonunda 3 model listeleniyor: Bilge-9B-base, Bilge-gemma3-27b-translate ve Bilge-embedding-1B. **Kamuya açık bir 27B-it veya talimat modeli** bulunamadı. Organizasyon ARC-Challenge-TR, GSM8K-TR, HellaSwag-TR ve PIQA-TR değerlendirme setlerini yayımlıyor. **BFCL-TR** (Türkçe araç çağırma kıyaslama testi) görülmedi.
+7. **Bildirilen temel model puanları** (model kartından): ARC-TR 54,35, GSM8K-TR 51,48, HellaSwag-TR 58,40, PIQA-TR 72,91, Ortalama 59,29.
+8. **Rekabet.** Yayın gününde bir topluluk HF Space'i (`tamerkanak/turkce-sohbet-demo`) Bilge-9B'yi kullanmaya başlamıştı bile.
+
+**Kararlar.**
+- Gemma tabanlı 27B modellerle sentetik eğitim verisi **üretilmeyecek** (bulgu 4 ve 5).
+- Kapalı model çıktısı (GPT, Claude vb.) içeren veri setleri, çevrilmiş olanlar dahil, **kullanılmayacak**.
+- İzinli lisanslı insan yazımı veriler, izinli lisanslı İngilizce fonksiyon çağırma verilerinin çevirileri ve şablon tabanlı sentetik araç çağırma verileri tercih edilecek.
+- Yayın adı `<Yazar>-Bilge-9B-Instruct-TR` kalıbını izleyecek.
+- Türkçe bir araç çağırma kıyaslama testi yoksa, bunu oluşturmak başlı başına bir proje katkısı olacak.
+
+**Açık sorular.**
+- Gemma'nın "Model Derivatives" tanımının birebir metnini edinmek.
+- BFCL-TR'nin herhangi bir yerde var olup olmadığını doğrulamak.
+- Unsloth'un `transformers>=5` ve bu boyuttaki `qwen3` mimarisini desteklediğini doğrulamak.
+
+---
+
+## 002 · Tokenizer ve özel token analizi
+**Tarih:** 2026-12-11 · **Aşama:** Sohbet şablonu
+
+**Soru.** Talimat modeli hangi sohbet biçimini kullanmalı? Temel model hangi özel tokenları gerçekten tanıyor?
+
+**Yöntem.**
+- [`scripts/check_tokenizer.py`](../../scripts/check_tokenizer.py) yapılandırmayı, özel tokenları ve BOS/EOS davranışını kontrol eder.
+- [`scripts/probe_special_token_embeddings.py`](../../scripts/probe_special_token_embeddings.py), ~18 GB'lık ağırlıkların tamamını indirmeden, safetensors parçaları üzerinde HTTP aralık istekleriyle `embed_tokens` ve `lm_head`'in tek tek satırlarını okur. Her özel tokenın satırının L2 normunu sıradan sözcük dağarcığı tokenlarıyla karşılaştırır. Normu rezerve token düzeyinde kalan bir token eğitilmemiştir.
+
+**Bulgular.**
+- Mimari: `qwen3`. Sözcük dağarcığı: 144.000. Gömmeler bağlı (tied) değil. Tokenizer ile birlikte bir sohbet şablonu gelmiyor.
+- BOS = `<|im_start|>` ve kodlama sırasında **otomatik olarak eklenir**. EOS = `<|im_end|>`. PAD = `<|pad|>`, EOS'tan ayrıdır.
+- Türkçe tokenizasyon verimliliği örnek bir cümlede token başına yaklaşık 4,2 karakterdir.
+
+| ID | Token | Gömme normu | lm_head normu | Eğitilmiş mi? |
+|---|---|---|---|---|
+| 0 | `<\|im_start\|>` | 1,71 | 3,07 | ✅ (belge BOS'u) |
+| 1 | `<\|im_end\|>` | 1,02 | 4,55 | ✅ (belge EOS'u) |
+| 2 | `<\|pad\|>` | 0,42 | 2,51 | ❌ çok az |
+| 3–5 | `<\|start_header_id\|>`, `<\|end_header_id\|>`, `<\|eot_id\|>` | 0,33–0,45 | ~2,5 | ❌ çok az |
+| 6–7 | `<tool_call>`, `</tool_call>` | 0,25 | 2,45 | ❌ (rezerve ile aynı) |
+| 8–255 | `<\|bilge_reserved_special_token_N\|>` | 0,25 | 2,45 | ❌ |
+| ref. | sıradan tokenlar (ID 1000, 5000, 50000, 120000) | 1,64–2,30 | 4,13–5,87 | ✅ |
+
+**Yorum.**
+- Ön eğitimde yalnızca `<|im_start|>` ve `<|im_end|>` gradyan sinyali almıştır.
+- Llama-3 tarzı başlık tokenlarının ve `<tool_call>`'ın varlığı, BİLGEM'in bunları ileride bir talimat biçimi için ayırdığını düşündürür; ancak temel modelde fiilen eğitilmemişlerdir.
+
+**Kararlar.**
+- **ChatML** biçimi kullanılacak. Ayraçları eğitilmiştir ve `<|im_end|>` zaten durdurma tokenıdır. Tam tanım: [CHAT_TEMPLATE.md](../CHAT_TEMPLATE.md).
+- İşlenmiş sohbetler `add_special_tokens=False` ile tokenize edilecek; böylece BOS tokenı iki kez eklenmeyecek.
+- Araç çağırma için `<tool_call>`/`</tool_call>` korunacak ve `embed_tokens` ile `lm_head`'in 6–7 numaralı satırları LoRA eğitiminden önce ortalama ile başlatılacak. Bu, A varyantıdır.
+- Planlanan ablasyonlar: B, PEFT `trainable_token_indices` ile yalnızca 6–7 satırlarını eğitir; C, özel tokenlar yerine kod bloğu içinde düz metin JSON kullanır.
+
+**Açık sorular.**
+- Ortalama ile başlatılan `<tool_call>`, LoRA SFT'den sonra güvenilir biçimde üretiliyor mu? Pilot koşuda ölçülecek.
+
+---
+
+## 003 · Veri seti ve lisans denetimi
+**Tarih:** 2026-12-11 · **Aşama:** Veri
+
+**Soru.** Bilge lisansıyla yayımlanacak bir modele hangi Türkçe talimat, sohbet ve araç çağırma veri setleri yasal ve temiz biçimde girebilir?
+
+**Yöntem.**
+1. [`scripts/scan_hf_datasets.py`](../../scripts/scan_hf_datasets.py) 15 Hub araması yaptı (`tr` dili × instruct, chat, alpaca, sft, function, tool, ayrıca İngilizce fonksiyon çağırma sorguları). En az 20 indirmesi olan her veri setini (**389 veri seti**) tuttu, lisans etiketini kaydetti ve her kartı kapalı model, açık model, çeviri ve sentetik veri ifadeleri için düzenli ifadelerle işaretledi. Çıktı: [dataset_scan_2026-12-11.csv](../dataset_scan_2026-12-11.csv).
+2. 263 veri seti Türkçe olarak etiketliydi; çoğu ön eğitim, konuşma veya makine çevirisi derlemiydi. **31** talimat, sohbet veya araç çağırma adayı kısa listeye alındı ve gerçek üretici ya da çevirmen modeli ile çevrilmiş verilerin kaynaklarını bulmak için **her kart elle okundu**.
+3. Türkçe satırlar sayıldı (datasets-server API'si; `aya_dataset` ve `oasst2` yerelde yüklendi).
+4. Web kontrolleri Gemma 4 lisansını, Llama 3.1 çıktı maddesini ve Türkçe bir BFCL'nin varlığını kapsadı.
+
+**Bulgular.**
+1. **Lisans etiketi yeterli değil.** Apache-2.0 veya MIT lisanslı pek çok veri seti kapalı modellerce yazılmış ya da GPT ile üretilmiş kaynaklardan çevrilmiş. Örnek: InstrucTurca (CC-BY-SA) Arctic (Apache-2.0) ile çevrilmiş, ancak kaynakları arasında GPT çıktısı olan OpenOrca ve tiny-codes var.
+2. **Llama 3.1+ çıktıları Bilge adlandırmasıyla uyumsuz.** Llama lisansı türev model adlarının "Llama" ile *başlamasını* şart koşar; Bilge ise yazarın adıyla başlamasını ister. Llama ile üretilmiş setler (smoltalk, everyday-conversations ve diğerleri) dışarıda bırakıldı.
+3. **Gemma 4, Gemma 1–3'ün aksine Apache-2.0'dır** (Mart 2026). Gemma 4 ile üretilmiş veriler temizdir; Bilge-27B (Gemma 3) dışarıda kalmaya devam eder.
+4. **Üretici modelin açıklanmaması yaygın.** Birkaç yüksek kaliteli Türkçe set (Marul-SFT-TR, Turkce-Atlas-Instruct, turkish-chat-max-25k) kendisini yazan modeli belirtmiyor.
+5. **Bulunan temiz Türkçe kaynaklar:**
+   - EuroMultiSynth-Instruct `tr`: **236.352** satır, Gemma-4-31B tarafından doğrudan Türkçe yazılmış ve Qwen3.6-27B tarafından hakem puanlaması yapılmış. Apache-2.0.
+   - aya_dataset Türkçe: **4.046** insan yazımı satır. Apache-2.0.
+   - atasoglu/turkish-tool-calling-10k: **10.875** satır, tamamı Qwen3-235B-A22B-2507 ile üretilmiş. MIT.
+6. **Çeviri için temiz İngilizce araç çağırma kaynağı:** Toucan-1.5M (Apache-2.0); 495 gerçek MCP sunucusu üzerinde Qwen3-32B ve Kimi-K2 yörüngeleri.
+7. **Türkçe araç çağırma kıyaslama testi yok.** Ne Hub'da ne web aramasında bulundu. En yakın emsal, makine çevirisiyle hazırlanmış Tayca bir BFCL'dir (OpenJAI, arXiv 2510.06847). Bağımsız bir yazar xLAM türevi Türkçe bir seti ölçmüş ve sınırlılıklarını dürüstçe yayımlamış; bu yararlı bir önceki çalışmadır.
+8. İnsan yazımı Türkçe sohbet verisi kıt: oasst2'de yalnızca 37 Türkçe mesaj var.
+
+**Kararlar.**
+- [DATA_LICENSES.md](../DATA_LICENSES.md)'deki **öğretmen model politikası** benimsendi. Kullanılabilir üreticiler: yalnızca Apache veya MIT lisanslı açık modeller. Kullanılamaz: kapalı API'ler, Llama, Gemma 1–3, açıklanmamış üreticiler.
+- Örnekler incelendikten sonra kesinleştirilecek, yaklaşık 20 bin örnekli planlanan v0.1 veri karışımı:
+
+  | Bileşen | Kaynak | Hedef |
+  |---|---|---|
+  | Genel talimat ve sohbet | EuroMultiSynth-Instruct `tr`, en yüksek hakem puanları, tekilleştirilmiş ve alanlara dengeli | ~12 bin |
+  | İnsan yazımı Türkçe | aya_dataset Türkçe (tamamı) | ~4 bin |
+  | Araç çağırma (TR) | turkish-tool-calling-10k, şema doğrulamalı | ~4 bin |
+  | Araç çağırma (Türkiye'ye özgü) | kendi sentetik verimiz: e-Devlet, kargo, eczane ve döviz senaryoları, Apache öğretmen | sonra |
+
+- **Türkçe araç çağırma kıyaslama testi = proje katkısı.** BFCL'nin AST kategorileri çevrilecek (Gorilla deposunun lisansı doğrulanacak); yalnızca doğal dil alanları Apache veya MIT lisanslı bir modelle çevrilecek. Bir örneklem elle kontrol edilip ayrı bir veri seti olarak yayımlanacak.
+- Marul-SFT-TR yazarlarıyla üretici model konusunda iletişime geçilecek. Temiz çıkarsa set, çok turlu sohbet ve araç çağırma derinliği katacak.
+
+**Açık sorular.**
+- When2Call ve ToolACE'in üretici modellerini makalelerinden öğrenmek.
+- barandinho alt setlerinin istem (prompt) kökenini öğrenmek.
+- BFCL / Gorilla deposunun lisansını doğrulamak.
+- EuroMultiSynth hakem puanlarının `tr` yapılandırmasındaki dağılımını kontrol etmek.
+
+---
+
+## 004 · Üretici modeli açıklanmayan veri setlerinin köken incelemesi
+**Tarih:** 2026-12-11 · **Aşama:** Veri
+
+**Soru.** Üç değerli Türkçe SFT seti kendisini yazan modeli belirtmiyor: Marul-SFT-TR, Turkce-Atlas-Instruct ve turkish-chat-max-25k. Kullanılabilecek kadar köken bilgisi elde edilebilir mi?
+
+**Yöntem.**
+1. **Depo incelemesi:** dosya listeleri, commit geçmişi, HF tartışmaları, NOTICE dosyaları ve Türkçe README'ler.
+2. **Yazar geçmişi:** her yazarın başka yerlerde yayımladığı model ve veri seti kartları ve daha önce veri üretme biçimleri.
+3. **Veri parmak izi**, üç setin tüm satırları üzerinde:
+   - API'ye göre değişen araç çağrısı kimlik biçimleri (`call_…`, `toolu_…` vb.);
+   - inkâr bağlamları hariç tutularak, "Ben Claude'um" veya "OpenAI tarafından geliştirildim" gibi inkâr içermeyen kimlik beyanları;
+   - asistan içeriğinde ve akıl yürütmesinde marka adları.
+4. Rastgele sohbetlerden **kalite örneklemesi**.
+
+**Bulgular.**
+
+| | Marul-SFT-TR | Turkce-Atlas-Instruct | turkish-chat-max-25k |
+|---|---|---|---|
+| Satır | 99.847 sohbet | 336.146 | 24.543 |
+| Karttaki üretim bilgisi | Ayrıntılı tarif hattı + hakem model (puan ≥ 8/10, %43 kabul), ancak model adı yok | Yüklemeden 3 ay sonra bir inceleyici tarafından yazılmış; "bağımsız hak incelemesi yapılmadı"; hukuki inceleme öneriyor | "Üçüncü taraf LLM hizmetleri" |
+| Yazar geçmişi | Aynı yazarın Yedikule-202M-Instruct kartı, sentetik setinin **"DeepSeek V4 Flash ile üretilmiş"** olduğunu söylüyor ve her kaynağın lisansını belgeliyor | Aynı yazarın Turkish-SFT-Dataset-v1.0'ı: **Claude Opus 4.1 %10, Claude Sonnet 4.5 %20**, gpt-oss-120b %30, Kimi-K2 %15 | Yazarın modelleri Qwen3.5 ince ayarları; veri üretimi açıklaması yok |
+| Araç çağrısı kimlikleri | Hepsi `null` (silinmiş) | yok | yok |
+| Kimlik sızıntısı (inkâr dışı) | **0** (80 marka adı, hepsi inkâr veya kimlik eğitimi bağlamında) | **0** (bir yanlış pozitif: "Kubernetes … Google tarafından geliştirilmiş") | **0** |
+| Kalite (örneklem) | Çok doğal Türkçe, çok turlu (%86'sı ≥ 2 kullanıcı turu), gerçekçi kullanıcı üslupları; araç satırları araç *çağırmamayı* da öğretiyor | Şablonlu "S: … C:" okuduğunu anlama tarzı | Kısa cevaplı görevler (medyan 26 kelime) |
+
+**Yorum.**
+- *Marul-SFT-TR* bulunan en değerli Türkçe SFT kaynağıdır: doğrudan Türkçe yazılmış, çok turlu, 16,7 bin araç sohbeti içeriyor ve bir hakem filtresinden geçmiş.
+- Marul'da sızıntı olmaması özenli üretim ve temizliği gösterir, ancak hangi modelin kullanıldığını **kanıtlayamaz**: temizlenmiş bir kapalı model çıktısı da aynı görünürdü.
+- Yazarın DeepSeek V4 Flash kullanımını belgelemiş olması ve şeffaf lisanslama alışkanlığı, açık bir üretici modeli olası kılar; ancak bu doğrulanmış değildir.
+- *Atlas*: Yazar kardeş bir veri seti için Claude kullandığını belgelemiş; risk yüksek.
+- *turkish-chat-max-25k*: Kökeni belirlenemiyor ve Marul'a pek bir şey eklemiyor.
+
+**Kararlar.**
+- **Marul-SFT-TR:** Yazara (Ahmet Karakuş, Marul AI) veri setinin HF tartışma sayfası üzerinden üretici ve hakem modeller sorulacak.
+  - Cevap Apache veya MIT lisanslı modeller (örneğin DeepSeek) olursa, v0.1'e ana bileşen olarak alınacak.
+  - O zamana kadar veri hattı seti bir bayrak arkasında destekleyecek (`--include-marul`); böylece varlığı/yokluğu ablasyonla ölçülebilecek.
+  - Doğrulama olmadan yayımlanan bir modele girmeyecek.
+  - Kullanılırsa ön işleme: sistem istemlerindeki "Yedikule" ve "Marul AI" değiştirilecek, kimlik satırları atılacak, NOTICE atfı korunacak ve model kartında "Marul-SFT-TR by Ahmet Karakuş (Marul AI)" olarak anılacak.
+- **Turkce-Atlas-Instruct:** dışarıda bırakıldı.
+- **turkish-chat-max-25k:** dışarıda bırakıldı (düşük öncelik). Daha sonra sorulabilir.
+
+**Açık sorular.**
+- Marul yazarının cevabı.
+- Üretici belli olduğunda DeepSeek V4 ailesinin lisansının doğrulanması.
+
+---
+
+## 005 · Karar: Marul-SFT-TR veriye dahil ediliyor
+**Tarih:** 2026-12-11 · **Aşama:** Veri
+
+**Soru.** Marul-SFT-TR, yazar üretici modeli doğrulamadan kullanılmalı mı?
+
+**Karar.** Evet. Proje sahibi seti ana v0.1 karışımına almaya ve kalan riski kabul etmeye karar verdi. Gerekçeler:
+- Dolaylı kanıtlar DeepSeek'i işaret ediyor: aynı yazar daha önceki bir sentetik set için DeepSeek V4 Flash kullandığını belgeliyor.
+- 99.847 sohbette inkâr dışı kimlik sızıntısı sıfır.
+- Set Apache-2.0 lisanslı ve NOTICE atıf şartını karşılamak kolay.
+- Değeri çok yüksek: doğrudan Türkçe yazılmış çok turlu sohbet ve araç çağırma verisinin tek büyük kaynağı.
+
+**Risk yönetimi.**
+- Köken sorusu yine de yazara iletilecek; cevap buraya eklenecek.
+- Yazar kapalı bir üretici model bildirirse Marul çıkarılacak ve model onsuz yeniden eğitilecek. Veri hattı bunun için bir anahtar barındırıyor (`--no-marul`).
+- Model kartı, Marul'un üreticisinin açıklanmadığını belirtecek ve dolaylı kanıtları sıralayacak.
+- Ön işleme: sistem istemlerinde "Yedikule" ve "Marul AI" yeniden adlandırılacak, kimlik satırları atılacak ve "Marul-SFT-TR by Ahmet Karakuş (Marul AI)" atfı yapılacak.
+- Marul'un katkısını ölçmek ve Marul'suz bir yedek model bulundurmak için varlığı/yokluğu ablasyonu yine de yapılacak.
+
+---
+
+## 006 · Veri hattı v0.1 ve token bütçesi
+**Tarih:** 2026-12-11 · **Aşama:** Veri
+
+**Soru.** Dört kaynak ayrıntılı olarak nasıl görünüyor? Tek bir eğitim biçimine nasıl dönüştürülmeli ve bir T4 bütçesine ne kadar veri sığar?
+
+**Yöntem.**
+- `scripts/download_raw.py` ham dosyaları indirir (~870 MB).
+- `scripts/build_sft_data.py` dönüştürür, temizler, doğrular, tekilleştirir ve Bilge tokenizer'ı ile token sayar. Atılan her satırın gerekçesi `docs/data_stats_v0.1.json` içinde sayılır.
+- ChatML işleme ve yalnızca asistan etiket maskesi, eğitim kodunun da içe aktardığı `bilgetr/chat_format.py` içindedir. `tests/test_chat_format.py` maskeyi, araç çağrısı işlemeyi ve `<|im_start|>`'ın iki kez eklenmediğini kontrol eder; ayrıca parça parça tokenize etmenin, metnin tamamını tokenize etmekle aynı kimlikleri verdiğini doğrular. Tüm testler geçiyor.
+
+**Kaynaklara dair bulgular.**
+- **Marul-SFT-TR:**
+  - 291 bin asistan turunun her biri bir `reasoning_content` alanı (kısa bir Türkçe planlama izi) taşıyor.
+  - 16,7 bin satır araç tanımlıyor; 12,8 bini gerçekten araç çağırıyor. Kalan ~3,9 bin satır araç *çağırmamayı* öğretiyor; bu yararlı.
+  - Araç çağrılarında kimlik yok ve araç sonuçları gerçekçi JSON.
+- **Marul'daki kimlik:**
+  - Sistem istemleri personayı 13,5 bin farklı ifadeyle adlandırıyor ("Sen Yedikule'sin, Marul AI'ın ...").
+  - 8,9 bin kullanıcı turu asistana "Yedikule" diye hitap ediyor.
+  - 2,3 bin satır, bizim modelimiz için yanlış olan bilgiler içeren asistan kimlik beyanları barındırıyor (202M parametre, sıfırdan eğitim, 2048 bağlam) ve `gorsel.marul.ai` üzerinde sahte görsel URL'leri var.
+- **Çok anlamlı sözcükler:**
+  - "marul" aynı zamanda sebze: 373 asistan turu bunu yemek tariflerinde kullanıyor.
+  - "Yedikule" aynı zamanda İstanbul'da bir hisar ve semt.
+  - Basit bir düzenli ifade ikisini de bozardı. Son kurallar yalnızca kurum biçimlerini (`Marul AI`, `marulai`, `marul.ai`) eşliyor ve hisar/zindan/kale/semt/... ile devam eden "Yedikule"yi atlıyor.
+- **Türkçe biçimbilim kısıtı:** Yerine konan persona adı ön ünlüyle (e/i) bitmeli. Aksi halde kesme işaretinden sonra yazılı ekler (`'sin`, `'ye`, `'nin`) yanlış olur. Betik bunu zorunlu kılıyor. Yer tutucular "Lale" ve "Lale Lab"; nihai ad yayından önce seçilecek.
+- **EuroMultiSynth:** Tüm satırlar tek tur. 236.352 satırın 227.907'sinin hakem puanı 10. Alanlar geniş (soru-cevap, beyin fırtınası, kodlama, yazma, çeviri, matematik, ...).
+- **turkish-tool-calling-10k:**
+  - Her satır tek bir kullanıcı turu ile çağrılardan oluşuyor; araç sonucu veya nihai cevap yok. Dolayısıyla eğitim hedefi çağrının kendisi.
+  - 3,5 bin satır setin kendi hakemince reddedilmiş veya düşük puanlanmış.
+  - 320 satırda argüman JSON'u bozuk (örneğin fazladan `}`).
+  - Kabul edilen bazı satırlar argüman değeri uyduruyor: ilk satır, kullanıcı tarih vermediği halde "2023-10-04" tarihini kullanıyor. Bu kaynağın bilinen bir zayıflığı; araç çağırma değerlendirmesi argüman uydurmayı ölçmeli.
+- **Aya:** 4.046 Türkçe satır. Bazı cevaplar çok kısa (98 satır 20 karakterin altında).
+
+**Kararlar.**
+- `reasoning_content`, düşünme modu olmayan v0.1 için atıldı. Olası bir "düşünen" varyant için ham veride duruyor.
+- Marul: asistan kimlik ifadesi içeren satırlar (2.332) ve araç sonuçları sahte Marul hizmetlerinden gelen satırlar (6) atıldı. Persona sistem ve kullanıcı turlarında yeniden adlandırıldı.
+- EuroMultiSynth: yalnızca hakem puanı = 10, ardından rastgele üst sınır.
+- tool10k: hakem `accept` ve puan ≥ 0,9, en fazla 6 çağrı ve şema doğrulaması (bilinen araç adı, argüman nesnesi, zorunlu anahtarlar mevcut).
+- Tüm kaynaklar için doğrulama: rol sırası, boş tur olmaması ve her araç sonucunun bir çağrıyı izlemesi.
+- Normalleştirilmiş ilk kullanıcı turu üzerinde kaynaklar arası birebir tekilleştirme 485 satırı çıkardı.
+
+**Sonuçlar (`docs/data_stats_v0.1.json`).**
+
+| Kaynak | Ham | Tutulan | Toplam token | Eğitilen (asistan) token | p50 / p95 / maks token |
+|---|---|---|---|---|---|
+| Marul-SFT-TR | 99.847 | 97.249 | 64,8M | 35,6M | 622 / 1239 / 1897 |
+| EuroMultiSynth (üst sınır 12 bin) | 236.352 | 12.000 | 6,3M | 4,7M | 509 / 831 / 1146 |
+| Aya (tr) | 4.046 | 3.724 | 0,30M | 0,21M | 67 / 199 / 550 |
+| tool-calling-10k (üst sınır 4 bin) | 10.875 | 4.000 | 3,2M | 0,38M | 813 / 1339 / 2355 |
+| **Toplam** | | **116.973** | **74,7M** | **40,9M** | |
+
+- Yalnızca bir eğitim örneği 2048 tokendan uzun; dolayısıyla `max_seq_length = 2048` neredeyse hiçbir şey kaybettirmiyor ve T4 belleğinden tasarruf sağlıyor.
+- Araç satırları çoğunlukla istemden oluşuyor: şemaları içeren sistem istemi, bir tool10k satırının tokenlarının %88'ini oluşturuyor.
+
+**Token bütçesi (tahmin, pilotta ölçülecek).**
+- Tek bir T4'te 9B bir modelin QLoRA'sı kabaca 400–600 token/s, yani saatte yaklaşık 1,5–2M token.
+- Havuzun tamamı (74,7M token) epoch başına yaklaşık 40–50 GPU saati sürer; bu, haftalık Kaggle kotasından (30 saat) fazla.
+- Bu nedenle v0.1 eğitim karışımı Marul'dan örneklem alacak ve çok turlu ve araç satırlarına öncelik verecek. Hedef: yaklaşık 20–25M token (~12–15 saat), kontrol noktasından devamla iki Kaggle oturumuna bölünmüş. Kesin boyut, pilot gerçek işlem hızını ölçtükten sonra belirlenecek.
+
+**Açık sorular.**
+- Gerçek T4 işlem hızı (pilot).
+- Marul örnekleme stratejisi: tekdüze mi, yoksa araç ve çok turlu satırlara ağırlık verilerek mi.
+- Eğitimden önce değerlendirme setlerine (ARC-TR, GSM8K-TR, HellaSwag-TR, PIQA-TR) karşı kontaminasyon temizliği. **Bu mutlaka yapılmalı.**
+
+---
+
+## 007 · Kontaminasyon temizliği ve pilot kurulumu
+**Tarih:** 2026-12-11 · **Aşama:** Veri / Eğitim
+
+**Soru.** Eğitim verisi değerlendirme kıyaslama testlerini içeriyor mu? Kaggle T4'te ilk eğitimi çalıştırmak için neler gerekiyor?
+
+**Değerlendirme setleri.**
+- Bilge-9B-base kartı değerlendirme veri setlerini adlandırmıyor. BILGEM-AI organizasyonu bunları HF'de yayımlıyor; bu nedenle şimdi kontaminasyon temizliği, ileride de değerlendirme için kullanılıyorlar:
+  - [ARC-Challenge-TR](https://huggingface.co/datasets/BILGEM-AI/ARC-Challenge-TR): 1.172 test öğesi, CC-BY-SA-4.0.
+  - [GSM8K-TR](https://huggingface.co/datasets/BILGEM-AI/GSM8K-TR): 1.319 test öğesi, MIT.
+  - [Hellaswag-TR](https://huggingface.co/datasets/BILGEM-AI/Hellaswag-TR): 1.554 doğrulama öğesi; doğrudan Türkçe nasıl-yapılır ve soru-cevap metinleri.
+  - [PIQA-TR](https://huggingface.co/datasets/BILGEM-AI/PIQA-TR): 1.838 doğrulama öğesi ve 150 az-örnekli (few-shot) öğe.
+- Aynı setleri kullanmak puanlarımızı temel model kartıyla doğrudan karşılaştırılabilir kılar.
+- Setler kanarya GUID'leri taşıyor ve üzerlerinde eğitim yapılmamasını istiyor.
+
+**Yöntem (`scripts/decontaminate.py`).**
+- Türkçeye duyarlı normalleştirme (İ/I işleme, noktalama kaldırma).
+- Her değerlendirme metin alanı (soru, seçenekler, çözüm; hem Türkçe hem İngilizce) dizinlenir:
+  - en az 13 kelimelik alanlar: tüm 13-gramları;
+  - 8 ile 12 kelime arası alanlar: alanın tamamı;
+  - daha kısa alanlar fazla genel olduğu için atlanır (8.160 ARC ve 5.337 PIQA alanı).
+- Herhangi bir mesajı dizinlenmiş bir n-gram veya kanarya GUID'i içeren eğitim kaydı çıkarılır. 8 tokenlık bir önek ön filtresi sayesinde tam bir geçiş yaklaşık 40 saniye sürer.
+
+**Bulgular.**
+- İlk geçiş (006'daki veri üzerinde): 6 eşleşme.
+  - 5 Aya kaydı HellaSwag-TR ile **gerçek kontaminasyondu**. HellaSwag-TR bağlamları Türkçe web soru-cevap parçalarından geliyor ve insan yazımı Aya cevapları aynı paragrafları kopyalamış; örneğin gebelikte kilo alımı ve aft paragrafları. Bir Aya cevabı 10 HellaSwag öğesiyle eşleşti.
+  - 1 Marul kaydı bir ARC seçeneğiyle eşleşti ("Aynı hız ve yönde hareket etmeye devam eder."). Bu genel bir fizik cümlesi ve büyük olasılıkla yanlış pozitif.
+- İnceleme ikinci bir kimlik sorununu ortaya çıkardı: 3.632 Marul **sistem istemi** Yedikule'nin model bilgilerini belirtiyor ("sıfırdan eğitilmiş", "202 milyon parametre", "2048 token"). Sistem turları eğitilmiyor, ancak model yanlış bilgiler altında davranmayı öğrenirdi. Bu satırlar artık atılıyor (`system_false_model_facts`). ARC ile eşleşen satır da bunların arasındaydı.
+- Son geçiş: 5 kayıt çıkarıldı (Aya ↔ HellaSwag-TR), 23 farklı HellaSwag öğesi söz konusu. GSM8K, PIQA veya kanarya eşleşmesi yok. Ayrıntılar `docs/decontamination_v0.1.json` içinde.
+- **Sınırlılık:** n-gram eşleştirme yalnızca birebir örtüşmeyi bulur. Farklı çevrilmiş bir GSM8K veya ARC öğesi bulunamaz. Anlamsal (gömme tabanlı) bir kontrol ileride eklenebilir.
+
+**Nihai v0.1 havuzu.** 112.221 eğitim ve 1.133 doğrulama sohbeti, yaklaşık 72M token. Marul: 93.635 satır. İstatistikler `docs/data_stats_v0.1.json` içinde.
+
+**Pilot eğitim kurulumu.**
+- `scripts/train_sft.py` düz transformers, PEFT ve bitsandbytes kullanıyor; çünkü Bilge transformers ≥ 5 gerektiriyor ve Unsloth'un bunu desteklediği doğrulanmadı.
+- Ayarlar:
+  - Çift nicemlemeli 4-bit NF4; fp16 hesaplama (T4'te bf16 yok); fp32 LoRA ağırlıkları.
+  - Tüm dikkat ve MLP izdüşümlerinde LoRA r=16, α=32.
+  - Gradyan kontrol noktası, sayfalı 8-bit AdamW, kosinüs öğrenme oranı 2e-4, en fazla 2048 uzunluk.
+  - `<tool_call>` satırları ortalama ile başlatılmış (A varyantı).
+- Bellek tahmini: 4-bit gövde için yaklaşık 3,9 GB, fp16 gömmeler ve lm_head (her biri 144k × 4096) için 2,4 GB, LoRA ve optimizer'ı için 0,75 GB, artı aktivasyonlar ve fp32 logitler. T4'ün 15 GB'ının toplam 10–11 GB'ı.
+- `notebooks/kaggle_pilot.ipynb` depoyu klonlar, veriyi ham kaynaklardan yeniden oluşturur, kontaminasyonu temizler ve 2.000 örnek üzerinde 120 adım eğitir. Token/s, en yüksek bellek, doğrulama kaybı ve örnek üretimleri (sohbet, matematik, bir araç çağrısı) raporlar.
+- **İzlenecek risk:** Bilge bf16 ile eğitildi. fp16 aktivasyonları taşabilir ve NaN kayıplar üretebilir. Bu olursa yedek seçenekler: norm katmanlarını veya lm_head'i fp32'de tutmak ya da bf16 destekli bir GPU'da eğitmek.
+
+**Açık sorular.** v0.1 veri boyutunu belirleyecek pilot işlem hızı ve fp16'nın kararlı olup olmadığı.
+
+---
+
+## 008 · Kaggle'da pilot denemeleri: altyapı, bellek ve işlem hızı
+**Tarih:** 2026-12-11 · **Aşama:** Eğitim
+
+**Soru.** Bilge-9B'nin QLoRA SFT'si Kaggle T4'lerde çalışır mı ve ne hızda?
+
+**Altyapı bulguları (koşu 1–4).**
+- Notebook, kodu özel bir Kaggle veri setinden (`bilge-9b-instruct-tr-code`) okuyor. Bu, commit kimliği `CODE_VERSION` içinde bulunan, bu deponun bir anlık görüntüsü. `scripts/kaggle_sync_code.sh` onu yüklüyor.
+- **Bir notebook sürümü CLI ile gönderildiğinde (`kaggle kernels push`) Kaggle secret'ları düşüyor.** Bu durumda `HF_TOKEN` `HTTP 400` ile başarısız oluyor ve koşu duruyor. Koşu 1, 2 ve 4 bu şekilde başarısız oldu. Benimsenen kural: notebook bir daha CLI ile gönderilmeyecek. Kod değişiklikleri yalnızca veri setine gidecek ve koşular Kaggle arayüzünden *Save Version → Save & Run All* ile başlatılacak.
+- transformers 5.x, `TrainingArguments`'tan `warmup_ratio` ve `group_by_length`'i kaldırdı (koşu 3). Yerlerine `warmup_steps=0.03` (1'in altındaki ondalık sayı oran anlamına gelir) ve `train_sampling_strategy="group_by_length"` kondu. Bir sonraki GPU koşusundan önce eğitim döngüsünün tamamı CPU'da küçük, rastgele bir Qwen3 modeliyle kontrol edildi: eğitim, değerlendirme, kaydetme, devam ettirme ve üretim.
+
+**Koşu 5 (ilk gerçek eğitim).**
+- Kaggle'daki veri yeniden oluşturma, yerel havuzu birebir üretti: 112.221 eğitim ve 1.133 doğrulama satırı, aynı 5 Aya ↔ HellaSwag-TR çıkarımıyla. Pilot alt kümesi: 2.000 örnek, ortalama 640 token.
+- 5–30. adımlardaki kayıp: 3,37, 3,60, 3,72, 2,92, 3,17, 3,42. Gradyan normları 0,24–1,1. 30 adım boyunca **fp16'da NaN veya taşma yok**.
+- **30. adımda bellek yetersizliği.** Koşu, 13,9 GB zaten kullanımdayken 1,9 GiB ayırmaya çalıştı.
+  - Neden: Kaggle'ın "T4 x2" makinesinde iki GPU var ve betik `device_map={"": 0}` ile tek süreç olarak çalıştı. Trainer bu durumda mikro yığını `per_device_batch × n_gpu = 2` olarak ayarlıyor ama her şeyi GPU 0'da tutuyor. Dolgulanmış iki dizi, 144k'lık sözcük dağarcığı üzerinde fp32 logitler üretiyor; gradyanlarıyla birlikte bu 1,9 GiB'ı aştı.
+- **İşlem hızı.** 32 örnekli (yaklaşık 20 bin token) optimizer adımı başına yaklaşık 80 s, yani **tek bir T4'te ≈ 250 token/s**. Kaydedilen `tokens_per_sec_est` (≈ 127) adım başına 16 örnek varsayıyordu ve 2 kat hatalıydı.
+- `group_by_length` benzer uzunlukları bir araya getirdiği için adımlar 43–130 s sürdü.
+
+**Değişiklikler (commit eb2650a).**
+1. **Görünür tüm GPU'larda DDP.** Çok GPU'lu bir makinede düz `python` ile başlatılan `train_sft.py`, modeli bir kez indirir ve kendini `torchrun` altında yeniden başlatır. Her süreç modelin kendi 4-bit kopyasını tutar; DDP LoRA gradyanlarını eşitler. Beklenen hız yaklaşık 2 kat (≈ 500 token/s). Kaggle notebook'unun değişmesi gerekmedi.
+2. **Logitler yalnızca eğitilen konumlarda.** Özel bir `compute_loss`, kaydırılmış etiketi -100 olmayan konumları `logits_to_keep` dizin tensörü olarak iletir. Çağrı yine DDP sarmalayıcısından geçer. Kayıp normalleştirmesi Trainer'ınkini birebir izler: toplam, küresel hedef token sayısına bölünür ve süreç sayısıyla çarpılır.
+   - İstem ve sistem tokenları artık 144k genişliğinde fp32 logit satırı almıyor; bu, logit belleğinin büyük kısmını ortadan kaldırıyor.
+   - CPU'da eğitim adımı ayrıca 2,6 kat hızlandı.
+3. **Gerçek işlem hızı** Trainer'ın `num_input_tokens_seen` değerinden (dolgu olmayan tokenlar, tüm süreçler) gelir.
+
+**Doğrulama (CPU, küçük rastgele Qwen3, gerçek tokenizer ve veri).**
+- Yeni kayıp, aynı yığın üzerinde modelin kendi kaybına eşit (11,903725 ve 11,903725).
+- Gradyan biriktirmeli dört optimizer adımı, standart Trainer ve yeni trainer için **birebir aynı kayıp eğrilerini** veriyor.
+- 2 süreçli bir DDP koşusu (torchrun, gloo, WSL Ubuntu'da), mikro yığın başına 2 örnekli tek süreçle **aynı kayıp eğrisini** veriyor. Dolayısıyla süreçler ve biriktirme adımları arasındaki gradyan normalleştirmesi doğrudur.
+
+**Sonraki adım.** Pilotu 2×T4'te yeniden çalıştırıp token/s, GPU başına en yüksek bellek, 120 adım boyunca fp16 kararlılığı, doğrulama kaybı ve örnek üretimleri ölçmek.
+
+---
+
+## 009 · 2×T4 üzerinde pilot koşu: kararlı ve yeterince hızlı, ancak üretimler bozuk
+**Tarih:** 2026-12-11 · **Aşama:** Eğitim
+
+**Koşu.** Kaggle "T4 x2", kod `eb2650a`, 2 süreçli DDP. 2.000 örnek, 32 örneklik 120 optimizer adımı (alt kümenin ≈ 1,9 epoch'u), LoRA r=16, öğrenme oranı 2e-4, kosinüs takvimi. Tam özet `docs/runs/pilot_summary.json` içinde.
+
+**Sistem sonucu: başarılı.**
+| | |
+|---|---|
+| İşlem hızı | **380 token/s** (1,83 saatte 2,50M dolgu olmayan token) → **10M token başına 7,3 saat** |
+| En yüksek GPU belleği | GPU başına **9,96 GB** (OOM yok; ~5 GB pay) |
+| fp16 kararlılığı | 120 adımda NaN/inf yok; gradyan normu 0,12–0,32 |
+| Eğitim kaybı (asistan tokenları) | 1,66 (adım 5) → ~1,40 (adım 115–120) |
+| Doğrulama kaybı (200 doğrulama sohbeti) | 1,478 (adım 60) → **1,465** (adım 120), perpleksite ≈ 4,3 |
+
+İşlem hızı, 008'deki tek T4 koşusunun 2 katı değil 1,5 katı. İki süreç her adımda birbirini bekliyor ve uzunluğa göre gruplama iki sürece farklı uzunlukta yığınlar veriyor.
+
+380 token/s ile:
+- 72M tokenlık havuzun tamamı epoch başına ≈ 53 saat, yani yaklaşık 1,8 haftalık Kaggle kotası gerektirir;
+- 20M tokenlık bir v0.1 alt kümesi ≈ 15 saat gerektirir, yani kaldığı yerden devamla iki adet 12 saatlik oturum.
+
+**Kalite sonucu: henüz kullanılamaz.** Dört açgözlü örnek (`docs/runs/pilot_summary.json → samples`) üç sorun gösteriyor.
+1. **Model durmuyor.** Hiçbir örnek `<|im_end|>` ile bitmedi. Her biri 256 yeni tokenın tamamını kullandı ve emoji, dengesiz tırnaklar ve biçimlendirme işaretlerine kaydı.
+2. **Tutarlılık hızla bozuluyor.** Matematik cevabı 3/8'i 2/5 olarak okuyor ve LaTeX çöpüne dönüşüyor. Araç istemi `<tool_call>` tokenı olmadan bozuk, kaçış karakterli bir JSON üretiyor (`kargo_taktik`, `takimo/no`).
+3. **Yanlış kimlik.** Model "Ben DeepSeek, … 2024 Temmuz itibarıyla güncel bilgilere sahibim … dosya yükleme özelliğim var … Ücretsizim" diye cevap veriyor. Bu, DeepSeek-V3'ün kendi tanıtımıdır.
+   - "DeepSeek" dizesi eğitim havuzunun **hiçbir yerinde** geçmiyor (0 eşleşme). 112 bin ilk kullanıcı turundan yalnızca 41'i modelin kim olduğunu soruyor.
+   - Dolayısıyla kimlik bizim SFT verimizden gelmiyor. Ya Bilge-9B-base'in ön eğitim verisinden ya da Marul'un DeepSeek ile üretilmiş üslubunun (004) DeepSeek personasını çağrıştırmasından geliyor. Aşağıdaki teşhisteki temel model üretimleri bu ikisini ayıracak.
+
+**Kayıp ile örnekler neden çelişiyor.** Asistan tokenlarında 1,47'lik bir doğrulama kaybı, en azından yerel olarak akıcı açgözlü metin vermeliydi. Olası nedenler:
+- **(a) fp16 sayısal hassasiyeti.** Bilge bf16 ile eğitildi ve 65.504'ün üzerindeki artık akış aktivasyonları fp16'da taşar. Autocast altındaki eğitim bunu atlatıp üretim bozulabilir.
+- **(b) Yetersiz eğitim.** Yalnızca 2,5M token görüldü. Tur sonu ve araç çağrısı tokenları seyrek ve lm_head'deki `<tool_call>` satırları ortalama gömmede dondurulmuş.
+- **(c) Üretimde eğitim/çıkarım uyumsuzluğu.**
+
+**Teşhis kurulumu** (`scripts/diagnose_precision.py`, notebook `notebooks/kaggle_diag`). Pilot adaptörü ve temel model aynı 64 doğrulama sohbeti ve aynı 6 istem üzerinde, paralel olarak fp16 (GPU 0) ve fp32 (GPU 1) altında, ardından bf16 (T4'te öykünülmüş) altında çalıştırılıyor. Her koşu için kaydedilenler:
+- doğrulama kaybı;
+- cevabın gerçek sonunda `<|im_end|>`'in ortalama log-olasılığı ve top-1 oranı;
+- her çözücü katmanında en büyük aktivasyon ve inf/nan sayısı;
+- açgözlü örnekler ve her birinin durup durmadığı.
+
+Sonuçların okunuşu:
+- fp32 tutarlı, fp16 değil → neden hassasiyettir. Çözümler: kritik modüllerde fp32 veya bf16 destekli bir GPU.
+- İkisi de bozuk → yetersiz eğitim veya biçim sorunu.
+- Temel model zaten "DeepSeek" diyor → kimlik ön eğitimden geliyor ve her durumda bir kimlik SFT seti gerekiyor.
+
+**Altyapı.** Yalnızca model erişim kısıtlı (gated); tüm eğitim ve değerlendirme veri setleri herkese açık. Tek seferlik bir `bilge-9b-mirror` notebook'u, HF token'ıyla Bilge-9B-base'i kendi Kaggle çıktısına kopyalıyor. Sonraki notebook'lar bu çıktıyı `kernel_sources` ile bağlıyor. Secret gerekmediği için CLI ile gönderilebiliyorlar.
+
+---
+
+## 010 · Teşhis: fp16 sorunsuz, DeepSeek kimliği temel modelde, tekrar cezasından şüpheleniliyor
+**Tarih:** 2026-12-11 · **Aşama:** Teşhis
+
+**Koşu 1.** `notebooks/kaggle_diag`, pilot adaptörü üzerinde `scripts/diagnose_precision.py`'yi çalıştırdı: 64 doğrulama sohbeti, 6 istem, her biri 200 açgözlü token. Ham sonuçlar `docs/runs/diag1/{fp16,fp32,bf16}.json` içinde.
+
+| hassasiyet | varyant | doğrulama kaybı | cevap sonunda p(`<|im_end|>`), ortalama log-olasılık / top-1 | en yüksek aktivasyon (katman) | inf/nan | duran örnekler |
+|---|---|---|---|---|---|---|
+| fp16 | adaptör | 1,3234 | −0,389 / %94,4 | 32.416 (35) | 0 | 0 / 6 |
+| fp32 | adaptör | 1,3232 | −0,389 / %93,3 | 32.401 (35) | 0 | 0 / 6 |
+| bf16 (öykünülmüş, 32 sohbet) | adaptör | 1,4598* | −0,404 / %96,5 | 32.512 (35) | 0 | 0 / 6 |
+| fp16 | temel | 1,5298 | −2,777 / %45,5 | 32.512 (35) | 0 | 0 / 6 |
+| fp32 | temel | 1,5291 | −2,777 / %44,9 | 32.480 (35) | 0 | 0 / 6 |
+
+\*bf16 farklı bir 32 sohbetlik alt küme üzerinde çalıştı; kaybı karşılaştırılabilir değildir.
+
+**Bulgular.**
+1. **Sorun fp16 değil.** fp16 ve fp32 kayıpta 4. ondalık basamağa kadar örtüşüyor ve aynı açgözlü metni veriyor. En büyük aktivasyon (≈ 32,4k, son katmanda) fp16 üst sınırının (65.504) yarısı. Bu pay yeterli, ancak daha uzun eğitimden sonra izlenmeli. Dolayısıyla T4'te fp16 eğitimi geçerlidir.
+2. **SFT öğretmen zorlaması altında çalışıyor.** Adaptör aynı tokenlarda kaybı 1,53'ten 1,32'ye düşürüyor. Cevabın gerçek sonunda `<|im_end|>` olasılığı %6'dan (log-olasılık −2,78) %68'e (−0,39), top-1 oranı da %45'ten %94'e çıkıyor.
+3. **Yine de hiçbir ayarda hiçbir açgözlü örnek durmadı.** Öğretmen zorlaması modelin bitirmek istediğini söylerken serbest üretim hiç bitmiyor. Bu, ağırlıklardan çok üretim ayarlarını işaret ediyor. Bilge'nin `generation_config.json` dosyası `repetition_penalty: 1.1` (`do_sample: true, temperature: 0.6, top_p: 0.9` ile birlikte) ayarlıyor ve `generate()` bu cezayı `do_sample=False` iken bile uyguluyor.
+   - `<|im_end|>` her istemde, kullanıcı turundan sonra zaten geçiyor; bu yüzden logit'i cezalandırılıyor.
+   - Cevabın kullandığı her token daha az olası hale geliyor. Bu, açgözlü çözümlemeyi nadir tokenlara itiyor; başıboş `\(^{1}\)` ve LaTeX çöpü buna uyuyor.
+   - Koşu 2 bunu doğrudan sınıyor: ceza 1,0'a karşı 1,1.
+4. **DeepSeek kimliği Bilge-9B-base'in kendisinden geliyor.** Adaptör olmadan temel model "Ben DeepSeek, … **深度求索** (Deep Seek) tarafından geliştirildim … **2024年7月27日** itibarıyla güncel bilgilere sahibim … dosya yükleme özelliği" diye cevap veriyor. Bu, kısmen Çince olan DeepSeek'in kendi tanıtımıdır.
+5. **Temel model ChatML içinde akıl yürütme izleri üretiyor.** ChatML istemi verildiğinde temel model çoğu zaman üçüncü şahıs bir planla başlıyor: "Kullanıcı … istiyor. … Cevap verirken … dikkat etmeliyim". Bu, `<think>` etiketleri olmadan DeepSeek-R1 izlerinin üslubudur. Bulgu 4 ile birlikte bu, **Bilge-9B-base'in ön eğitim veya ara eğitim verisinin ChatML biçiminde DeepSeek ile üretilmiş sohbet ve akıl yürütme dökümleri içerdiğini** gösterir. Bu aynı zamanda temel modelin cevap sonlarında `<|im_end|>`'i neden zaten %45 top-1 ile verdiğini açıklar.
+   - Sonuç: Her durumda bir **kimlik SFT seti** (ad, geliştirici, "Built with Bilge" / TÜBİTAK BİLGEM'in Bilge-9B modeline dayalı) gereklidir. Verimizde yalnızca 41 kimlik tarzı istem var; bu yüzden temel modelin önsel eğilimi baskın geliyor.
+   - Bu, model kartında ve raporda belgelenmesi gereken, temel modele ait dikkate değer bir özelliktir.
+6. **Altyapı: `kernel_sources` üzerinden yükleme yavaş.** 18 GB'lık safetensors'ın bağlanmış mirror çıktısından yüklenmesi süreç başına **2.430 s** sürdü (yaklaşık 7,5 MB/s). İki süreç eş zamanlı okuyor ve safetensors rastgele erişimli mmap ile okuyor. HF Hub'dan indirme yaklaşık 1 dakika sürmüştü. Koşu 2'de önce yerel diske sıralı kopyalama süresi ölçülecek.
+
+---
+
+## 011 · Kök neden: tekrar cezası. Araç tokenları ve kimlik için düzeltmeler; pilot 2
+**Tarih:** 2026-12-11 · **Aşama:** Teşhis / Eğitim
+
+**Teşhis koşusu 2** (`docs/runs/diag2/`). Aynı pilot adaptörü, fp16, 300 açgözlü token, `repetition_penalty` açıkça ayarlanmış. GPU 0'da 1,0, GPU 1'de 1,1 (Bilge'nin varsayılanı) kullanıldı.
+
+| | ceza 1,1 | ceza 1,0 |
+|---|---|---|
+| adaptör: duran örnekler | 0 / 6 | **5 / 6** (104, 53, 81, 15 ve 3 token) |
+| temel: duran örnekler | 0 / 6 | 3 / 6 |
+
+Ceza 1,0 ile adaptörün cevapları doğru ve düzgün:
+- **matematik:** "32 × 3 = 96, 96 ÷ 8 = 12 … 32 − 12 = 20 erkek öğrenci";
+- **kontrol listesi:** temiz, 5 maddelik bir liste;
+- **nehir sorusu:** "Kızılırmak" ve durma.
+
+**Sonuç.** 009 ve 010'daki bozuk örneklerin nedeni, `repetition_penalty: 1.1` değerini `generate()`'in açgözlü çözümlemeye de uyguladığı Bilge `generation_config.json` dosyasıdır. İnce ayarlı ağırlıklarda sorun yoktu. Tüm üretim kodumuz artık açıkça `repetition_penalty=1.0, temperature=None, top_p=None` ayarlıyor. **Model kartı, kullanıcılara bu varsayılanı geçersiz kılmalarını söylemelidir.**
+
+**Ceza 1,0 örneklerinde kalan sorunlar.**
+1. **Araç çağrısı.** Adaptör `{"name": "kargo_takip", "arguments": {"takip_no": "123456789"}}` JSON'unu birebir doğru yazıyor, ancak `<tool_call>` / `</tool_call>` olmadan; ardından döngüye giriyor (`.\(^{n}\)`). embed_tokens ve lm_head'in iki etiket satırı ortalama ile başlatılmış ama **dondurulmuştu**. LoRA bunlara ulaşmıyor, bu yüzden logit'leri hiçbir zaman kazanacak şekilde eğitilmiyor.
+2. **Kimlik.** Hem adaptör hem temel model ayrıntılı bir DeepSeek tanıtımı yapıyor: "128K bağlam uzunluğu … dosya yükleme (resim, txt, pdf, ppt, word, excel) … Ücretsiz … web arama (manuel olarak etkinleştirilmesi gerekiyor)". Bu, DeepSeek'in ürün tanıtımıdır; dolayısıyla Bilge'nin ön eğitimi sırasında ezberlenmiştir.
+3. **Temel model sohbet biçimini sızdırıyor.** Bir cevaptan sonra kendi `user` / `assistant` turlarıyla ya da `</1user>` gibi etiketlerle devam ediyor. Bu, ön eğitim verisinde ChatML benzeri diyalog verisi olduğunu doğruluyor (010).
+
+**Düzeltmeler (kod).**
+- **Eğitilebilir araç tokenı satırları** (`bilgetr/tool_tokens.py`). İnce sarmalayıcılar, 6 ve 7 numaralı kimliklerin gömme satırlarını ve lm_head logit'lerini, ortalama satırla başlatılmış, her biri 2 × 4096 boyutunda iki eğitilebilir fp32 parametreyle değiştiriyor. Maliyetleri birkaç KB.
+  - PEFT'in `trainable_token_indices` özelliği reddedildi: her ileri geçişte 144k × 4096'lık matrisin tamamını yeniden oluşturuyor ve yoğun gradyanları T4'te yaklaşık 4,7 GB ekler.
+  - Satırlar her zaman hesaplama grafiğinde olduğu için `find_unused_parameters=False` ile DDP çalışmaya devam ediyor.
+  - Adaptörle birlikte ve her kontrol noktasında (callback ile) `tool_tokens.safetensors` olarak kaydediliyor, `--resume` ile geri yükleniyor ve dışa aktarımda satır ataması ile birleştiriliyor.
+  - Testler (`tests/test_tool_tokens.py`, 5 test): araç dışı logitler değişmiyor; araç logit'leri = gizli durum · satır; gradyanlar akıyor; küçük bir model `<tool_call>` üretmeyi öğreniyor (p > 0,5); kaydet/yükle/birleştir tam döngüsü.
+  - Ayrıca uçtan uca test edildi: WSL'de 2 süreçli DDP artı kontrol noktası ve kaldığı yerden devam.
+- **Kimlik seti** (`bilgetr/identity.py`): şablonlardan yazılmış 226 sohbet; bu nedenle lisans sorunu yok ve modelce üretilmiş metin içermiyor. 194'ü Türkçe, 32'si İngilizce; 14 niyeti kapsıyor:
+  - kim olduğu ve kimin geliştirdiği; temel model; DeepSeek/ChatGPT/… olmadığı;
+  - araç verilmedikçe internet erişimi olmadığı; yalnızca metin; bilgi kesim tarihi; insan olmadığı; hata yapabileceği; diller; araç kullanımı.
+  - Geliştirici tarafından TÜBİTAK BİLGEM'in açık Bilge-9B modelinden ince ayarla elde edildiğini ("Bilge ile geliştirilmiştir") ve TÜBİTAK BİLGEM tarafından yapılmadığını açıkça söylüyorlar.
+  - Ad ve geliştirici parametre (nihai ad seçilene kadar yer tutucular *Lale* / *Lale Lab*).
+  - `build_sft_data.py` seti varsayılan olarak ekliyor (`--no-identity` ile çıkarılır) ve `train_sft.py --keep-sources identity` örnekleme sırasında seti tam olarak tutuyor.
+- Yeniden oluşturma ve kontaminasyon temizliğinden sonra yeni havuz: **112.445 eğitim / 1.135 doğrulama** (kimlik 224 / 2; aynı 5 Aya ↔ HellaSwag çıkarımı).
+
+**Altyapı.**
+- Bağlanmış mirror'ın yerel diske sıralı kopyalanması **131 s** sürüyor ve model ardından **78 s**'de yükleniyor. Bağlantı üzerinden yükleme 2.430 s sürmüştü.
+- `scripts/kaggle_job.py` yeniden üretilebilir iş notebook'ları yazıyor: mirror bağlama, yerel kopya, `%%bash` adımları. Bunları secret olmadan ve tıklama gerektirmeden CLI ile gönderiyor.
+
+**Pilot 2 (çalışıyor).** Pilot 1 ile aynı bütçe (2.000 örnek + 224 kimlik, 120 adım, 2×T4), eğitilebilir araç satırları ve 1,0 ceza ile. Ardından genel bir teşhis (64 doğrulama sohbeti) ve bir araç teşhisi (araç çağrısı başlangıçlarında p(`<tool_call>`)'ı ölçen 40 tool10k doğrulama sohbeti) geliyor.
+
+---
+
+## 012 · İki dilli dokümantasyon sistemi ve model adı: Sezgi
+**Tarih:** 2026-12-11 · **Aşama:** Dokümantasyon / Adlandırma
+
+**Soru.** Proje, sonunda istenen her çıktı (model kartı, teknik rapor, makale, Türkçe rapor) yalnızca kayıtlardan yazılabilecek şekilde nasıl kayıt altına alınmalı? Modelin adı ne olacak?
+
+**Karar 1: dokümantasyon sistemi** ([docs/README.md](../README.md)).
+- İngilizce araştırma günlüğü asıl kayıt olarak kalıyor. Aynı kayıt numaraları ve tarihlerle tam Türkçe sürüm bu dosyada tutuluyor; 001–011 arası kayıtlar çevrildi. Bundan sonra ikisi aynı commit'te güncelleniyor.
+- [experiments.csv](../experiments.csv) her koşuyu (veri oluşturma, eğitim, teşhis, değerlendirme) tarih, durum, günlük kaydı, commit, platform, yapılandırma, veri, temel metrikler ve çıktı yollarıyla kaydediyor. Koşu 1–4'ün commit'i kayıtlı olmadığından tahmin edilmek yerine boş bırakıldı.
+- [report/OUTLINE.md](../report/OUTLINE.md) teknik rapor ve makalenin iskeleti. Her bölümü günlük kayıtlarına bağlıyor, planlanan tablo ve şekilleri listeliyor ve bir **bulgu defteri** (F01–F11) tutuyor: atıf yapılabilir her iddia, iki dilde, kanıtı ve durumuyla.
+- [GLOSSARY.md](../GLOSSARY.md), iki sürümün tutarlı kalması için İngilizce–Türkçe terim çiftlerini sabitliyor.
+- Test paketinin de çalıştırdığı (`tests/test_docs.py`) `scripts/check_docs.py`; iki günlüğün aynı kayıtlara ve tarihlere sahip olduğunu, her dizin bağlantısının başlık çapasıyla eşleştiğini ve kayıt tablosundaki her satırın var olan bir kayda ve var olan çıktılara işaret ettiğini kontrol ediyor. İlk çalıştırmasında İngilizce günlükte 010 numaralı kayda giden bozuk bir dizin bağlantısı buldu; düzeltildi.
+
+**Karar 2: ad.** Proje sahibi **Sezgi** adını seçti.
+- Temel modelin adıyla (*bilge*) anlamca eşleşiyor ama onu tekrar kullanmıyor; böylece asistan resmî bir BİLGEM sürümü sanılmıyor.
+- *i* ile bittiği için kimlik şablonlarındaki ve Marul persona değişimindeki Türkçe ekler ('yim, 'yi, 'ye, 'nin) değişiklik gerekmeden doğru çıkıyor.
+- Hugging Face'te bu adla bir model veya veri seti bulunamadı (Hub araması, 2026-12-11); web aramasında da bu adda bir dil modeli ürünü çıkmadı. Marka araştırması (TÜRKPATENT) yapılmadı.
+- Bilge adlandırma politikasına uygun yayın adı (001: önce kendi ad veya marka, "Bilge" ikinci sırada): **`Sezgi-Bilge-9B-Instruct-TR`**.
+- `build_sft_data.py` artık varsayılan olarak `--assistant-name Sezgi` kullanıyor. Pilot 2 hâlâ yer tutucu *Lale* adıyla eğitiliyor; ad veriye bir sonraki yeniden oluşturmada giriyor.
+
+**Açık sorular.**
+- Kimlik setinde ("… tarafından geliştirildim") ve Marul `org-name` değişiminde kullanılacak geliştirici adı. Proje sahibi karar verene kadar yer tutucu *Lale Lab* kalıyor.

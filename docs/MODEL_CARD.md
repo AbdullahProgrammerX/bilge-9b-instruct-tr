@@ -16,7 +16,7 @@ tags:
   - built-with-bilge
 ---
 
-# <YOUR-NAME>-Bilge-9B-Instruct-TR (draft)
+# Sezgi-Bilge-9B-Instruct-TR (draft)
 
 > Naming policy: the name must start with your own name or brand, and "Bilge" may appear only in second position. See https://bilge.gov.tr/license.
 

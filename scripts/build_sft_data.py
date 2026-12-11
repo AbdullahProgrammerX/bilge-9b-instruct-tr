@@ -224,7 +224,7 @@ def main() -> None:
     ap.add_argument("--no-identity", action="store_true", help="exclude the template identity set (log 010)")
     ap.add_argument("--developer", default="Lale Lab",
                     help="developer named in the identity set (used only with 'tarafından')")
-    ap.add_argument("--assistant-name", default="Lale",
+    ap.add_argument("--assistant-name", default="Sezgi",
                     help="replaces 'Yedikule'; must end in e/i for correct Turkish suffixes")
     ap.add_argument("--org-name", default="Lale Lab",
                     help="replaces 'Marul AI' in system/user turns; should end in a back-vowel syllable + "

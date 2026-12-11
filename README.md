@@ -1,10 +1,10 @@
-# Bilge-9B Instruct-TR
+# Sezgi-Bilge-9B-Instruct-TR
 
 > Turning TÜBİTAK BİLGEM's **Bilge-9B-base** into an open Turkish chat and tool-calling assistant: data, training, evaluation and release, all in the open.
 
 **Status:** 🚧 Work in progress (v0.1 in development)
 
-> **Note:** The model name below is a placeholder. Under the [Bilge naming policy](https://bilge.gov.tr/license), a derived model's name must start with the author's own name or brand, with "Bilge" only in second position.
+> **Name:** the assistant is called **Sezgi** ("intuition"). Under the [Bilge naming policy](https://bilge.gov.tr/license), a derived model's name must start with the author's own name or brand, with "Bilge" only in second position, hence `Sezgi-Bilge-9B-Instruct-TR`.
 
 ## Motivation
 
@@ -38,7 +38,7 @@ docs/      research log, chat template, model card draft, data license audit
 
 ## Research log
 
-Every stage, finding and decision is recorded in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md).
+Every stage, finding and decision is recorded in English in [docs/RESEARCH_LOG.md](docs/RESEARCH_LOG.md) and in Turkish in [docs/tr/ARASTIRMA_GUNLUGU.md](docs/tr/ARASTIRMA_GUNLUGU.md). Every run is listed in [docs/experiments.csv](docs/experiments.csv). How the documentation is organized: [docs/README.md](docs/README.md).
 
 ## Results
 
