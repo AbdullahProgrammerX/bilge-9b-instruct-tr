@@ -28,6 +28,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [022](#022--two-errors-caught-before-v02-and-the-release-resuming-crashed-and-the-merge-check-measured-the-wrong-thing) | 2026-12-12 | Training / Release | Resuming crashed on GPU (paged optimizer state); fixed, split and uninterrupted runs now identical on 2×T4. Merge check moved to float32: the merge is exact; first GGUF built |
 | [023](#023--turkish-tool-calling-test-sezgi-v01-calls-tools-well-but-cannot-refrain-from-calling) | 2026-12-12 | Evaluation | Own tool test, 160 items × 3 models: Sezgi v0.1 writes 43/50 complete calls exactly (Mert-Bilge 7, base 2), but asks for a missing value in only 1/50; all models fail the pair metric |
 | [024](#024--tool-data-for-v02-tool10k-teaches-inventing-so-only-its-verifiable-part-stays) | 2026-12-12 | Data | Tool10k never asks and invents values in roughly 60 % of its conversations (estimate); v0.2 keeps only its verifiable part: 3,960 → 1,049, pool 107,739 |
+| [025](#025--the-authors-chat-trial-of-v01-fluent-but-thin-weak-at-multi-step-arithmetic-and-poor-at-taking-corrections) | 2026-12-12 | Evaluation | 23 chat questions from the author: 6 good, 10 partly, 7 bad; repetition is not in the data; only 537 of 10,448 available maths conversations were in the pool |
 
 ---
 
@@ -924,3 +925,32 @@ Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exa
 
 **Open questions.**
 - Does v0.2 ask for missing values while keeping exact calls (43 of 50) and parallel calls (11 of 15)?
+
+## 025 · The author's chat trial of v0.1: fluent, but thin, weak at multi-step arithmetic and poor at taking corrections
+**Date:** 2026-12-12 · **Stage:** Evaluation
+
+**Question.** How does v0.1 feel in ordinary Turkish chat, and where do its weaknesses come from?
+
+**Trial (E04).** The author asked 23 questions of their own choosing on a PC (GGUF Q4_K_M, llama.cpp chat page, temperature 0.6, no system prompt set by us). The assistant that helps with the project sorted the answers afterwards: **6 good, 10 partly good, 7 bad.** One judge, no second reading, not a benchmark.
+| Group | Examples |
+|---|---|
+| Good | weekday after 100 days; race riddle; correcting a sentence; a vegetarian dinner over two turns (it refused a meat-broth soup for the vegetarian); discipline tips with a follow-up; weekend on a small budget |
+| Partly | 5 people, president and deputy: 20 is right, but after two objections it accepts the wrong 10; Orkhon inscriptions: calls Bilge Kağan the founder; a false premise (Mehmed II sends an expedition in 1485, after his death) is doubted but not corrected; "explain in 3 sentences" gets 2 |
+| Bad | bus problem (right: 10 passengers) wrong twice; the word "simit" used although forbidden, and the same text again after the complaint; the idiom "sinek avlamak" (business is dead) explained wrongly and not accepted when corrected; "white reflects less sunlight"; The King's Speech dated 2012 (it is from 2010); an incoherent note to a neighbour; a thin recipe, repeated word for word when a better one was asked for |
+
+**Where it comes from: what was checked.**
+1. **Repeating is not copied from the data.** Of 3,354 turns in the pool that look like an objection or a correction (word search, many are not real objections), none is answered with the identical text.
+2. **The short answers are not typical of the data either.** First answers in Marul chats have a median of about 100 words; the trial answers were mostly 20 to 60. Aya's answers are short (median 32 words), but Aya is 3 % of the pool. The cause is not known.
+3. **Answers vary a lot between draws.** With greedy decoding the recipe question gave 107 words instead of about 30, but a recipe that needs an oven although the question excluded it. With a system prompt that asks for complete, step-by-step answers, the recipe was right and the Linux answer more useful; the bus problem stayed wrong. Three questions, one draw each: a hint, not a result.
+4. **Arithmetic is under-represented.** About 6,000 of 107,739 conversations contain at least two written calculations. EuroMultiSynth has 10,448 Turkish maths conversations with the top judge score; our cap of 12,000 rows over all topics let only 537 into the pool.
+5. **More general data alone will probably not repair arithmetic.** Mert-Bilge trained on about 4.4 times as many tokens and scores 66.0 % on GSM8K-TR against 65.0 % for v0.1 (log 021, p = 0.76).
+
+**Limits.** The 4-bit file was used; how much of this is due to quantization is not measured.
+
+**Decisions.**
+- Before v0.2 starts, the unused maths conversations are checked for correctness and overlap with GSM8K-TR, and the author decides with counts and examples.
+- These 23 questions are asked again with v0.2 as a before/after comparison. They are not used for training.
+
+**Open questions.**
+- Is the repetition caused by quantization, by the short training, or by the sampling settings?
+- Release v0.1 as a preview, or wait for v0.2? The author decides.

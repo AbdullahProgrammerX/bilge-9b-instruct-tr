@@ -28,6 +28,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [022](#022--v02-ve-yayın-öncesi-yakalanan-iki-hata-sürdürme-çöküyordu-birleştirme-denetimi-yanlış-şeyi-ölçüyordu) | 2026-12-12 | Eğitim / Yayın | Sürdürme GPU'da çöküyordu (sayfalı optimizer durumu); düzeltildi, bölünmüş ve kesintisiz eğitim 2×T4'te birebir aynı. Birleştirme denetimi float32'ye geçti: birleştirme birebir doğru; ilk GGUF üretildi |
 | [023](#023--türkçe-araç-çağırma-testi-sezgi-v01-araçları-iyi-çağırıyor-ama-çağırmamayı-bilmiyor) | 2026-12-12 | Değerlendirme | Kendi araç testimiz, 160 soru × 3 model: Sezgi v0.1 bilgisi tam çağrıların 43/50'sini tam doğru yazıyor (Mert-Bilge 7, temel 2), ama eksik değeri yalnızca 1/50 soruyor; üç model de çift ölçütünde başarısız |
 | [024](#024--v02nin-araç-verisi-tool10k-uydurmayı-öğretiyor-yalnızca-doğrulanabilen-kısmı-kalıyor) | 2026-12-12 | Veri | Tool10k hiç soru sormuyor ve sohbetlerinin kabaca %60'ında değer uyduruyor (tahmin); v0.2'de yalnızca doğrulanabilen kısmı kalıyor: 3.960 → 1.049, havuz 107.739 |
+| [025](#025--geliştiricinin-v01-sohbet-denemesi-akıcı-ama-yüzeysel-çok-adımlı-hesapta-ve-düzeltilmekte-zayıf) | 2026-12-12 | Değerlendirme | Geliştiriciden 23 sohbet sorusu: 6 iyi, 10 kısmen, 7 kötü; tekrar huyu veride yok; eldeki 10.448 matematik sohbetinin yalnızca 537'si havuzdaydı |
 
 ---
 
@@ -924,3 +925,32 @@ Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin
 
 **Açık sorular.**
 - v0.2, tam doğru çağrıları (50'de 43) ve çoklu çağrıları (15'te 11) korurken eksik değerleri soracak mı?
+
+## 025 · Geliştiricinin v0.1 sohbet denemesi: akıcı, ama yüzeysel, çok adımlı hesapta ve düzeltilmekte zayıf
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme
+
+**Soru.** v0.1 gündelik Türkçe sohbette nasıl, zayıflıkları nereden geliyor?
+
+**Deneme (E04).** Geliştirici kendi seçtiği 23 soruyu bilgisayarında sordu (GGUF Q4_K_M, llama.cpp sohbet sayfası, sıcaklık 0,6, bizim koyduğumuz bir sistem istemi yok). Cevapları sonradan projeye yardım eden asistan sınıflandırdı: **6 iyi, 10 kısmen iyi, 7 kötü.** Tek değerlendirici, ikinci okuma yok; bu bir kıyaslama testi değil.
+| Grup | Örnekler |
+|---|---|
+| İyi | 100 gün sonra hangi gün; yarış bilmecesi; cümle düzeltme; iki turluk vejetaryen yemeği (vejetaryene et sulu çorba önermeyi reddetti); disiplin tavsiyeleri ve devamı; kısıtlı bütçeyle hafta sonu |
+| Kısmen | 5 kişiden başkan ve yardımcı: 20 doğru, ama iki itirazdan sonra yanlış olan 10'u kabul ediyor; Orhun Yazıtları: Bilge Kağan'ı kurucu sanıyor; yanlış varsayımlı soruda (Fatih'in ölümünden sonra, 1485'te keşif heyeti göndermesi) şüphe duyuyor ama düzeltmiyor; "3 cümlede açıkla" isteğine 2 cümle |
+| Kötü | otobüs problemi (doğrusu 10 yolcu) iki kez yanlış; yasaklanan "simit" sözcüğünü kullandı, uyarılınca aynı metni yeniden verdi; "sinek avlamak" deyimini yanlış açıkladı ve düzeltmeyi kabul etmedi; "beyaz, güneş ışığını daha az yansıtır"; The King's Speech için 2012 dedi (2010 yapımı); komşuya anlamsız bir not; yüzeysel bir tarif ve daha iyisi istenince kelimesi kelimesine aynısı |
+
+**Nereden geliyor: neye bakıldı.**
+1. **Tekrar, veriden kopyalanmış değil.** Havuzda itiraza veya düzeltmeye benzeyen 3.354 mesajın (sözcük aramasıyla bulundu, birçoğu gerçek itiraz değil) hiçbirine aynı metinle cevap verilmemiş.
+2. **Kısa cevaplar da verinin tipik hali değil.** Marul sohbetlerinde ilk cevapların ortancası yaklaşık 100 sözcük; denemedeki cevaplar çoğunlukla 20–60 sözcüktü. Aya'nın cevapları kısa (ortanca 32 sözcük), ama Aya havuzun %3'ü. Sebep bilinmiyor.
+3. **Cevaplar üretimden üretime çok değişiyor.** Her adımda en olası token seçilince tarif sorusu yaklaşık 30 yerine 107 sözcüklük cevap verdi, ama soru fırını dışladığı halde fırın isteyen bir tarifti. Eksiksiz ve adım adım cevap isteyen bir sistem istemiyle tarif doğru, Linux cevabı daha yararlı oldu; otobüs problemi yanlış kaldı. Üç soru, her birinde tek üretim: bu bir ipucu, sonuç değil.
+4. **Hesap örnekleri az.** 107.739 sohbetin yaklaşık 6.000'inde en az iki yazılı işlem var. EuroMultiSynth'te en yüksek hakem puanlı 10.448 Türkçe matematik sohbeti var; bütün konular için koyduğumuz 12.000 satırlık sınır, havuza bunların yalnızca 537'sini aldı.
+5. **Yalnızca daha çok genel veri, hesabı büyük olasılıkla düzeltmez.** Mert-Bilge yaklaşık 4,4 kat fazla token ile eğitildi ve GSM8K-TR'de v0.1'in %65,0'ına karşı %66,0 alıyor (021 numaralı kayıt, p = 0,76).
+
+**Sınırlar.** 4 bitlik dosya kullanıldı; bunların ne kadarının nicemlemeden geldiği ölçülmedi.
+
+**Kararlar.**
+- v0.2 başlamadan önce, kullanılmayan matematik sohbetleri doğruluk ve GSM8K-TR ile örtüşme açısından incelenecek; kararı, sayıları ve örnekleri görerek geliştirici verecek.
+- Bu 23 soru, önce/sonra karşılaştırması için v0.2'ye yeniden sorulacak. Eğitimde kullanılmayacak.
+
+**Açık sorular.**
+- Tekrarın sebebi nicemleme mi, kısa eğitim mi, örnekleme ayarları mı?
+- v0.1 ön sürüm olarak yayınlansın mı, v0.2 mi beklensin? Kararı geliştirici verecek.
