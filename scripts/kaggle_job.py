@@ -87,7 +87,7 @@ JOBS = {
     "bench": {
         "title": "sezgi-bench",
         "about": "Time and memory per sequence length with and without gradient checkpointing (log 020).",
-        "steps": ["python scripts/bench_speed.py --model $MODEL --out /kaggle/working/bench.json"],
+        "steps": ["USE_HUB_KERNELS=0 python scripts/bench_speed.py --model $MODEL --out /kaggle/working/bench.json"],
     },
     "tooltr": {
         "title": "sezgi-tooltr",

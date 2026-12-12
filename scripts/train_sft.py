@@ -162,6 +162,35 @@ class ToolTokenSaveCallback(TrainerCallback):
             tool_tokens.save(self.model, Path(args.output_dir) / f"checkpoint-{state.global_step}")
 
 
+def restore_paged_state(optimizer, get_paged) -> int:
+    """Copy a loaded optimizer state back into paged (CUDA managed) memory, value for value. Returns the tensor count.
+
+    bitsandbytes marks its paged tensors with `is_paged`. The mark survives saving and loading, the memory does not: the
+    loaded tensor is ordinary CPU memory, and the first step aborts the process in cprefetch (log 022)."""
+    n = 0
+    for p, state in optimizer.state.items():
+        for k, v in state.items():
+            if torch.is_tensor(v) and getattr(v, "is_paged", False):
+                buf = get_paged(*v.shape, dtype=v.dtype, device=p.device)
+                buf.copy_(v)
+                optimizer.page_mng.paged_tensors.append(buf)
+                state[k] = buf
+                n += 1
+    return n
+
+
+class PagedStateCallback(TrainerCallback):
+    """Runs restore_paged_state after Trainer has loaded the checkpoint and before the first step."""
+
+    def on_train_begin(self, args, state, control, optimizer=None, **kw):
+        opt = getattr(optimizer, "optimizer", optimizer)  # inside accelerate's wrapper
+        if getattr(opt, "is_paged", False):
+            from bitsandbytes import functional as bnb
+            n = restore_paged_state(opt, bnb.get_paged)
+            if state.is_world_process_zero:
+                print(f"{n} optimizer state tensors copied back to paged memory", flush=True)
+
+
 class BatchTraceCallback(TrainerCallback):
     """Writes which examples every optimizer step used, one file per rank, so that a run split over several sessions can
     be checked: no example skipped and none seen twice. Steps repeated after a resume are appended; the last line wins."""
@@ -347,6 +376,8 @@ def fit(trainer: SFTTrainer, model, args, train_ds: SFTDataset, world: int) -> t
     if args.time_budget_hours or args.stop_at_step:
         budget = TimeBudgetCallback(args.time_budget_hours, args.stop_at_step)
         trainer.add_callback(budget)
+    if args.resume:
+        trainer.add_callback(PagedStateCallback())
     if args.resume and args.tool_token_init == "mean":
         if not tool_tokens.load_into(model, last, trainable=True):
             sys.exit(f"{last} has no {tool_tokens.FILENAME}")
