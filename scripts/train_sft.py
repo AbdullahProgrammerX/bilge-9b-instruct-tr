@@ -26,6 +26,7 @@ import time
 import zlib
 from pathlib import Path
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 from peft import LoraConfig, get_peft_model
@@ -78,7 +79,8 @@ class SFTDataset(torch.utils.data.Dataset):
         for r in rows:
             ex = tokenize_conversation(tok, r["messages"], r.get("tools"), max_len=max_len)
             if any(label != -100 for label in ex["labels"]):  # skip if truncation removed all targets
-                self.items.append(ex)
+                # compact arrays: as Python ints the v0.2 pool would take several GB in every process
+                self.items.append({k: np.asarray(ex[k], dtype=np.int32) for k in ("input_ids", "labels")})
 
     def __len__(self):
         return len(self.items)
@@ -95,8 +97,8 @@ def collate(pad_id):
         mask = torch.zeros((len(batch), n), dtype=torch.long)
         for i, b in enumerate(batch):
             L = len(b["input_ids"])
-            ids[i, :L] = torch.tensor(b["input_ids"])
-            labels[i, :L] = torch.tensor(b["labels"])
+            ids[i, :L] = torch.as_tensor(b["input_ids"])
+            labels[i, :L] = torch.as_tensor(b["labels"])
             mask[i, :L] = 1
         return {"input_ids": ids, "labels": labels, "attention_mask": mask}
     return fn
@@ -220,7 +222,7 @@ def data_fingerprint(ds: SFTDataset) -> str:
     """Hash of the exact token ids and labels, in order."""
     h = hashlib.sha256()
     for ex in ds.items:
-        h.update(json.dumps([ex["input_ids"], ex["labels"]]).encode())
+        h.update(json.dumps([ex["input_ids"].tolist(), ex["labels"].tolist()]).encode())
     return h.hexdigest()[:16]
 
 
@@ -396,6 +398,7 @@ def main() -> None:
     ap.add_argument("--data", default="data/processed")
     ap.add_argument("--out", default="outputs/run")
     ap.add_argument("--max-train", type=int, default=None)
+    ap.add_argument("--first", type=int, default=None, help="use only the first N rows of train.jsonl (ordered by scripts/order_v02.py)")
     ap.add_argument("--max-val", type=int, default=200)
     ap.add_argument("--keep-sources", nargs="*", default=["identity"],
                     help="sources always used in full, on top of --max-train sampling")
@@ -432,6 +435,8 @@ def main() -> None:
     tok = AutoTokenizer.from_pretrained(args.model)
     data = Path(args.data)
     train_rows = load_jsonl(data / "train.jsonl", args.max_train, args.seed, keep_sources=tuple(args.keep_sources))
+    if args.first:
+        train_rows = train_rows[:args.first]
     val_rows = load_jsonl(data / "val.jsonl", args.max_val, args.seed)
     train_ds, val_ds = SFTDataset(train_rows, tok, args.max_len), SFTDataset(val_rows, tok, args.max_len)
     avg_tokens = sum(len(x["input_ids"]) for x in train_ds.items) / len(train_ds)

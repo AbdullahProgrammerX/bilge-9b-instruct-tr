@@ -1,0 +1,42 @@
+{
+  "rows": 114797,
+  "priority_rows": 8331,
+  "tokens": 71430153,
+  "sha256": {
+    "train.jsonl": "dc52ffdd3e7f599126bb3c4cd5ad7d5a66e13adc58dc5d379d9d435af1548f56",
+    "val.jsonl": "1ddb38b9185732606bab969f9267cc17abbe169478e679ea89c615d1d457027f",
+    "lengths.json": "fc1a2ccf3b9df6d85ba155e799229f90a5fd392c68052ffff6b3cb262ef2e13b"
+  },
+  "first_n": {
+    "76800": {
+      "tokens": 47432070,
+      "sources": {
+        "euromultisynth": 14651,
+        "identity": 224,
+        "tool10k": 1049,
+        "marul": 58569,
+        "aya": 2307
+      }
+    },
+    "86400": {
+      "tokens": 53473122,
+      "sources": {
+        "euromultisynth": 15739,
+        "identity": 224,
+        "tool10k": 1049,
+        "marul": 66698,
+        "aya": 2690
+      }
+    },
+    "114797": {
+      "tokens": 71430153,
+      "sources": {
+        "euromultisynth": 18938,
+        "identity": 224,
+        "tool10k": 1049,
+        "marul": 90904,
+        "aya": 3682
+      }
+    }
+  }
+}

@@ -980,3 +980,23 @@ Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exa
 **Also found.** Two GPU jobs stayed in Kaggle's queue for hours (the first for about two and a half hours until it was cancelled) while a CPU job finished in under four minutes. The speed benchmark was therefore also prepared for Colab (`scripts/make_colab_bench.py`). The setting it decides changes time and memory only and may differ between sessions, so it does not block the training.
 
 **Next.** Translate the GSM8K training split ourselves with an openly licensed model (Apache-2.0), check the numbers automatically, show samples to the author, then decide.
+
+## 027 · v0.2 training plan: one run over several sessions that measures its own speed first
+**Date:** 2026-12-12 · **Stage:** Training
+
+**Question.** How can v0.2 start without waiting for the separate speed benchmark, and how much of the 71.4M tokens fits into the GPU hours we have?
+
+**Plan (prepared, not started).** `scripts/v02_session.py`, Kaggle jobs `v02_s1` to `v02_s5`.
+1. **Session 1 measures first.** It runs `scripts/bench_speed.py` and switches gradient checkpointing off up to the longest measured length that is faster, peaks at 12 GB or less and gives the same gradients. If the gradients differ, the speed-up is not used.
+2. **The measured speed fixes the size of the run once.** The step count is chosen to fit 46 training hours. Without any speed-up this is about 75 % of the pool; the whole pool needs a speed-up of about 1.34 times. Later sessions follow the stored plan, because the learning-rate schedule covers the whole run.
+3. **Small sets are never thinned out.** `scripts/order_v02.py` puts the identity, checked tool, maths and rules rows (8,331) first and the rest in random order; the run uses the first N rows. The rows are the same 114,797 as in log 026, only the order is new (`docs/data_v02_order.json`).
+4. **Crash handling.** If training stops with an error, it continues once from the last checkpoint (every 50 steps) with checkpointing always on, as in v0.1.
+5. Every session checks the SHA-256 of the data before it starts.
+
+**Checks.** 42 tests pass. The data set now keeps token ids in compact arrays; on 3,000 rows ids and labels are identical to the old code. The split-run check with a tiny model on CPU gives identical weights again (difference 0.0, control 0.77), this time with one process only: two processes could not be started on the Windows PC. The two-GPU case was verified before this change (log 022).
+
+**Limits.** The speed estimate assumes that v0.1's 323 tokens/s scales with the benchmark's time per sequence length. The new session script has not run on a GPU yet. 46 hours are available by 21 December only if two to three sessions finish before the quota resets on 19 December.
+
+**Also found.** The speed notebook for Colab failed for the author: Bilge-9B-base is a gated model and the notebook did not log in. Fixed; it now reads the token from Colab's secrets.
+
+**Next.** With the author's approval: upload the data as a private Kaggle dataset and start session 1.

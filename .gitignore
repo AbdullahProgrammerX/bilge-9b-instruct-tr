@@ -25,6 +25,8 @@ merged/
 data/raw/
 data/interim/
 data/processed/
+data/v02*/
+data/extra_v02/
 *.parquet
 *.arrow
 *.jsonl

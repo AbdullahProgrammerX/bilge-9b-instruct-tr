@@ -161,9 +161,22 @@ JOBS = {
     },
 }
 
+# v0.2: one run over several sessions (log 027). Hours per session follow the weekly GPU quota: 28.3 h until 19 Dec, then 30 h.
+for i, hours in enumerate([11.6, 11.6, 4.6, 11.6, 11.6], 1):
+    JOBS[f"v02_s{i}"] = {
+        "title": f"sezgi-v02-s{i}",
+        "about": f"Sezgi v0.2, session {i} (research log 027). Session 1 measures the speed and fixes the number of steps.",
+        "datasets": ["sezgi-v02-data"],
+        **({"after": f"sezgi-v02-s{i - 1}", "restore": ["v02"]} if i > 1 else {}),
+        "steps": ["DATA=$(dirname $(find /kaggle/input -path '*sezgi-v02-data*' -name lengths.json | head -1)); ls -l $DATA; free -g | head -2\n"
+                  f"python scripts/v02_session.py --model $MODEL --data $DATA --out /kaggle/working/v02 --hours {hours}"
+                  + (" --resume" if i > 1 else "")],
+    }
+
 
 def notebook(job: dict) -> dict:
     setup = """import glob, os, shutil, subprocess, time
+os.environ["SESSION_T0"] = str(time.time())
 def one(pattern):
     hits = sorted(glob.glob(pattern, recursive=True))
     assert hits, f"missing input: {pattern}"
@@ -208,7 +221,7 @@ def main() -> None:
     gpu = job.get("gpu", True)
     meta = {"id": f"{USER}/{job['title']}", "title": job["title"], "code_file": "job.ipynb", "language": "python",
             "kernel_type": "notebook", "is_private": True, "enable_gpu": gpu, "enable_internet": True,
-            **({"machine_shape": "NvidiaTeslaT4"} if gpu else {}), "dataset_sources": [CODE_DATASET], "competition_sources": [],
+            **({"machine_shape": "NvidiaTeslaT4"} if gpu else {}), "dataset_sources": [CODE_DATASET, *(f"{USER}/{x}" for x in job.get("datasets", []))], "competition_sources": [],
             "kernel_sources": [MIRROR] + [f"{USER}/{k}" for k in [*job.get("inputs", []), *([job["after"]] if "after" in job else [])]]}
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("wrote", d)

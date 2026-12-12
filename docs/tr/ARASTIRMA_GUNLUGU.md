@@ -980,3 +980,23 @@ Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin
 **Ayrıca görüldü.** İki GPU işi Kaggle sırasında saatlerce bekledi (ilki iptal edilene kadar yaklaşık iki buçuk saat), GPU'suz bir iş ise dört dakikadan kısa sürede bitti. Bu yüzden hız ölçümü Colab için de hazırlandı (`scripts/make_colab_bench.py`). Ölçümün belirleyeceği ayar yalnızca süreyi ve belleği değiştiriyor, oturumdan oturuma farklı olabilir; dolayısıyla eğitimi engellemiyor.
 
 **Sırada.** GSM8K'nin eğitim bölümünü açık lisanslı (Apache-2.0) bir modelle kendimiz çevirmek, sayıları otomatik denetlemek, örnekleri geliştiriciye göstermek ve sonra karar vermek.
+
+## 027 · v0.2 eğitim planı: birkaç oturuma bölünen ve önce kendi hızını ölçen tek bir eğitim
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim
+
+**Soru.** v0.2, ayrı hız ölçümü beklenmeden nasıl başlayabilir ve 71,4M token'ın ne kadarı eldeki GPU saatlerine sığar?
+
+**Plan (hazır, başlatılmadı).** `scripts/v02_session.py`, Kaggle işleri `v02_s1` – `v02_s5`.
+1. **İlk oturum önce ölçer.** `scripts/bench_speed.py` çalışır; gradient checkpointing, daha hızlı olan, en çok 12 GB bellek kullanan ve aynı gradyanları veren en uzun ölçülmüş uzunluğa kadar kapatılır. Gradyanlar farklı çıkarsa hızlandırma kullanılmaz.
+2. **Eğitimin boyunu ölçülen hız bir kez belirler.** Adım sayısı 46 eğitim saatine sığacak şekilde seçilir. Hiç hızlanma olmazsa bu, havuzun yaklaşık %75'idir; havuzun tamamı için yaklaşık 1,34 kat hızlanma gerekir. Öğrenme oranı takvimi bütün eğitimi kapsadığı için sonraki oturumlar kayıtlı plana uyar.
+3. **Küçük setler seyreltilmez.** `scripts/order_v02.py` kimlik, denetlenmiş araç, matematik ve kural satırlarını (8.331) başa, kalanını rastgele sıraya koyar; eğitim ilk N satırı kullanır. Satırlar 026 numaralı kayıttaki 114.797 satırın aynısıdır, yalnızca sıra yenidir (`docs/data_v02_order.json`).
+4. **Çökme durumu.** Eğitim hatayla durursa son kayıttan (her 50 adımda bir) bir kez, v0.1'deki gibi checkpointing hep açık olarak devam eder.
+5. Her oturum başlamadan önce verinin SHA-256 değerini denetler.
+
+**Denetimler.** 42 test geçiyor. Veri seti token numaralarını artık sıkışık dizilerde tutuyor; 3.000 satırda numaralar ve etiketler eski kodla birebir aynı. CPU'da küçük modelle yapılan bölünmüş eğitim denetimi yine birebir aynı ağırlıkları verdi (fark 0,0; kontrol 0,77), ama bu kez tek süreçle: Windows bilgisayarda iki süreç başlatılamadı. İki GPU'lu durum bu değişiklikten önce doğrulanmıştı (022).
+
+**Sınırlar.** Hız tahmini, v0.1'in saniyede 323 token'lık hızının ölçümdeki uzunluk başına süreyle orantılı değişeceğini varsayıyor. Yeni oturum betiği henüz GPU'da çalışmadı. 46 saatin 21 Aralık'a kadar bulunması, kotanın yenilendiği 19 Aralık'tan önce iki üç oturumun bitmesine bağlı.
+
+**Ayrıca görüldü.** Colab için hazırlanan hız not defteri geliştiricide hata verdi: Bilge-9B-base izinli bir model ve not defteri giriş yapmıyordu. Düzeltildi; anahtarı artık Colab'ın gizli anahtarlarından okuyor.
+
+**Sırada.** Geliştiricinin onayıyla veriyi özel bir Kaggle veri seti olarak yüklemek ve ilk oturumu başlatmak.
