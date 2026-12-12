@@ -31,6 +31,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [025](#025--the-authors-chat-trial-of-v01-fluent-but-thin-weak-at-multi-step-arithmetic-and-poor-at-taking-corrections) | 2026-12-12 | Evaluation | 23 chat questions from the author: 6 good, 10 partly, 7 bad; repetition is not in the data; only 537 of 10,448 available maths conversations were in the pool |
 | [026](#026--v02-data-checked-maths-and-verifiable-instructions-added-a-gsm8k-translation-rejected-for-its-unknown-translator) | 2026-12-12 | Data | 4,133 maths and 2,925 verifiable-instruction rows added: 114,797 conversations, 71.4M tokens; GSM8K translation rejected (unknown translator) |
 | [027](#027--v02-training-plan-one-run-over-several-sessions-that-measures-its-own-speed-first) | 2026-12-12 | Training | Prepared, not started: session 1 measures the speed and fixes the run size; about 75 % of the pool without a speed-up, all of it from about 1.34x; small sets are always kept in full |
+| [028](#028--training-moves-to-a-colab-a100-speed-measured-and-our-own-gsm8k-translation-tried) | 2026-12-12 | Training, data | A100 80 GB: 2,653 tokens/s with unquantized weights, about 7.5 h and 98 compute units for the whole pool; Gemma 4 26B chosen for our own GSM8K translation (trial 38 of 40 accepted) |
 
 ---
 
@@ -1001,3 +1002,35 @@ Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exa
 **Also found.** The speed notebook for Colab failed for the author: Bilge-9B-base is a gated model and the notebook did not log in. Fixed; it now reads the token from Colab's secrets.
 
 **Next.** With the author's approval: upload the data as a private Kaggle dataset and start session 1.
+
+## 028 · Training moves to a Colab A100: speed measured, and our own GSM8K translation tried
+**Date:** 2026-12-12 · **Stage:** Training, data
+
+**Question.** The author now has 200 Colab compute units. What does the whole v0.2 pool (71.4M tokens) cost on a Colab GPU, with which setting, and can we make our own GSM8K translation of known origin (log 026 rejected the existing one)?
+
+**Speed (A100, 80 GB, real model, batches with the length distribution of the v0.2 data, `scripts/bench_config.py`).**
+
+| Base weights | Batch 2 | Batch 4 | Batch 8 |
+|---|---|---|---|
+| 4-bit (QLoRA, as in v0.1) | 2,120 tokens/s | 2,302 | 2,113 |
+| **Unquantized, bf16** | 2,603 | **2,653** | 2,392 |
+
+- Unquantized weights are faster and avoid the 4-bit rounding of the base model, so nothing is traded away. Batch 16 does not fit.
+- At 2,653 tokens/s the whole pool takes about **7.5 hours**; one T4 run of v0.1 reached 323 tokens/s. The Kaggle plan of log 027 (several sessions, perhaps 75 % of the pool) is kept only as a fallback.
+- Colab showed **13.1 units per hour** for this GPU. We had assumed 8.9 from user reports, so the "67 units" the script printed is wrong: the run costs about **98 units**, plus start-up, validation and checkpoints.
+
+**Translation trial.** Training split of `openai/gsm8k` (MIT), Gemma 4 (Apache-2.0). The program checks that every number is kept; the final answer is copied, not translated.
+
+| Model | Accepted by the checks | Where |
+|---|---|---|
+| Gemma 4 12B, 4-bit | 27 of 30 | Kaggle CPU |
+| Gemma 4 26B, 4-bit | 30 of 30 | Kaggle CPU |
+| **Gemma 4 26B, 8-bit** | 38 of 40 | Colab A100 |
+
+Reading them: the 26B model writes more natural Turkish than the 12B; the 8-bit version no longer showed the small misspellings of the 4-bit one ("Toplamde", "Kasede"). Of the 38 accepted items, three still have a language fault that a number check cannot see: "three-eighths" became "üç sekizde biri", "mixtape" became "miks tepisi", and one game description is clumsy. The two rejected items read correctly. The reading was done by one reader.
+
+**Problem found.** The translation ran at 47 tokens/s, which would have meant about 9 hours and 115 units for all 7,473 items. The likely cause is the forced JSON output: its grammar check runs on one CPU core while the GPU waits. With a tiny model on the local PC the same option reduced the speed from about 480–700 to 130–150 tokens/s. Changes: JSON is now asked for but not forced (malformed answers are repeated), two copies of the model run side by side, the job stops by itself after 100 items if the whole would take more than 2.5 hours, and the prompt and the checks cover the fraction error.
+
+**Limits.** The speed is from single steps per batch shape, not from a long run; optimizer steps, validation and saving are not included. G4 was not available and is not measured. The new translation settings have run end to end only with a tiny local model.
+
+**Next.** Translate the whole split, filter it against the evaluation sets, show counts and samples, then decide on adding it. Short runs to choose the LoRA size. The main run starts only with the author's approval.

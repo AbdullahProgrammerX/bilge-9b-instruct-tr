@@ -20,7 +20,7 @@ import torch.nn.functional as F
 import train_sft as t
 
 TOTAL_TOKENS = 71_430_153  # docs/data_v02.json
-UNITS_PER_HOUR = {"A100-SXM4-40GB": 7.0, "A100-SXM4-80GB": 8.9, "RTX PRO 6000": 9.5, "L4": 1.8, "T4": 1.2}  # user reports, not official
+UNITS_PER_HOUR = {"A100-SXM4-40GB": 7.0, "A100-SXM4-80GB": 13.1, "RTX PRO 6000": 9.5, "L4": 1.8, "T4": 1.2}  # 80 GB A100: read in Colab on 2026-12-12; the others are user reports
 
 
 def batches(sample: list[list[int]], size: int, k: int) -> list[list[list[int]]]:

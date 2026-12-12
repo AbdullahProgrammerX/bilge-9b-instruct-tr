@@ -25,3 +25,5 @@ E03,2026-12-12,evaluation,done,023,40a3536,Kaggle T4,evaluate.py NF4 greedy rp 1
 D08,2026-12-12,data,done,024,,local,audit_tool_args.py; filter_tool10k.py,D04 train (110650),tool10k 3960 -> 1049 (2911 removed); pool 107739; all other sources and val unchanged,docs/data_filter_v02.json
 E04,2026-12-12,evaluation,done,025,,local PC (GTX 1650 Ti),GGUF Q4_K_M llama.cpp b13171 temperature 0.6,23 chat questions chosen by the author,6 good / 10 partly / 7 bad (one judge),
 D09,2026-12-12,data,done,026,,local,build_extra_v02.py; merge_v02.py,D08 + 4133 math + 2925 rules (EuroMultiSynth),114797 train / 1117 val; 71.4M tokens; gsm8k set (5874) rejected: translator unknown,docs/data_v02.json
+T04,2026-12-12,benchmark,done,028,,Colab A100 80GB,bench_config.py bf16 LoRA r16; 13.1 units/h,400 length samples of D09,full base batch 4: 2653 tok/s (7.5 h for 71.4M); 4bit batch 4: 2302,docs/runs/v02_trial/speed_a100_80gb.json
+D10,2026-12-12,data,done,028,,Colab A100 80GB; Kaggle CPU,translate_gsm8k.py llama.cpp b13171,openai/gsm8k train (MIT),accepted: 26B q8 38/40; 26B q4 30/30; 12B q4 27/30,docs/runs/v02_trial/

@@ -31,6 +31,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [025](#025--geliştiricinin-v01-sohbet-denemesi-akıcı-ama-yüzeysel-çok-adımlı-hesapta-ve-düzeltilmekte-zayıf) | 2026-12-12 | Değerlendirme | Geliştiriciden 23 sohbet sorusu: 6 iyi, 10 kısmen, 7 kötü; tekrar huyu veride yok; eldeki 10.448 matematik sohbetinin yalnızca 537'si havuzdaydı |
 | [026](#026--v02-verisi-denetlenmiş-matematik-ve-doğrulanabilir-talimatlar-eklendi-çevirmeni-bilinmeyen-gsm8k-çevirisi-reddedildi) | 2026-12-12 | Veri | 4.133 matematik ve 2.925 doğrulanabilir talimat satırı eklendi: 114.797 sohbet, 71,4M token; GSM8K çevirisi reddedildi (çevirmeni bilinmiyor) |
 | [027](#027--v02-eğitim-planı-birkaç-oturuma-bölünen-ve-önce-kendi-hızını-ölçen-tek-bir-eğitim) | 2026-12-12 | Eğitim | Hazır, başlatılmadı: ilk oturum hızı ölçüp eğitimin boyunu belirler; hızlanma olmazsa havuzun yaklaşık %75'i, yaklaşık 1,34 kat hızlanmayla tamamı; küçük setler hep tam kalır |
+| [028](#028--eğitim-colab-a100e-taşınıyor-hız-ölçüldü-kendi-gsm8k-çevirimiz-denendi) | 2026-12-12 | Eğitim, veri | A100 80 GB: sıkıştırılmamış ağırlıklarla saniyede 2.653 token, havuzun tamamı yaklaşık 7,5 saat ve 98 işlem birimi; kendi GSM8K çevirimiz için Gemma 4 26B seçildi (denemede 40'ta 38 kabul) |
 
 ---
 
@@ -1001,3 +1002,35 @@ Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin
 **Ayrıca görüldü.** Colab için hazırlanan hız not defteri geliştiricide hata verdi: Bilge-9B-base izinli bir model ve not defteri giriş yapmıyordu. Düzeltildi; anahtarı artık Colab'ın gizli anahtarlarından okuyor.
 
 **Sırada.** Geliştiricinin onayıyla veriyi özel bir Kaggle veri seti olarak yüklemek ve ilk oturumu başlatmak.
+
+## 028 · Eğitim Colab A100'e taşınıyor: hız ölçüldü, kendi GSM8K çevirimiz denendi
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim, veri
+
+**Soru.** Geliştiricinin artık 200 Colab işlem birimi var. v0.2 havuzunun tamamı (71,4M token) bir Colab GPU'sunda hangi ayarla kaça mal olur ve kaynağı belli, kendi GSM8K çevirimizi yapabilir miyiz (026 hazır çeviriyi reddetmişti)?
+
+**Hız (A100, 80 GB, gerçek model, v0.2 verisinin uzunluk dağılımındaki gruplar, `scripts/bench_config.py`).**
+
+| Temel ağırlıklar | Grup 2 | Grup 4 | Grup 8 |
+|---|---|---|---|
+| 4 bit (QLoRA, v0.1'deki gibi) | 2.120 token/sn | 2.302 | 2.113 |
+| **Sıkıştırılmamış, bf16** | 2.603 | **2.653** | 2.392 |
+
+- Sıkıştırılmamış ağırlıklar hem daha hızlı hem de temel modeli 4 bite yuvarlamıyor; yani bir şeyden ödün verilmiyor. 16'lık grup belleğe sığmıyor.
+- Saniyede 2.653 token ile havuzun tamamı yaklaşık **7,5 saat** sürer; v0.1'in T4 eğitimi saniyede 323 token'dı. 027'deki Kaggle planı (birkaç oturum, belki havuzun %75'i) yalnızca yedek olarak duruyor.
+- Colab bu GPU için **saatte 13,1 birim** gösterdi. Kullanıcı raporlarına bakıp 8,9 varsaymıştık; bu yüzden betiğin yazdığı "67 birim" yanlış: eğitim yaklaşık **98 birim** tutar, açılış, doğrulama ve kayıtlar buna eklenir.
+
+**Çeviri denemesi.** `openai/gsm8k` eğitim bölümü (MIT), Gemma 4 (Apache-2.0). Program bütün sayıların korunduğunu denetler; son cevap çevrilmez, kopyalanır.
+
+| Model | Denetimden geçen | Yer |
+|---|---|---|
+| Gemma 4 12B, 4 bit | 30'da 27 | Kaggle CPU |
+| Gemma 4 26B, 4 bit | 30'da 30 | Kaggle CPU |
+| **Gemma 4 26B, 8 bit** | 40'ta 38 | Colab A100 |
+
+Okuyunca: 26B, 12B'den daha doğal bir Türkçe yazıyor; 8 bitlik sürümde 4 bitliğin küçük yazım hataları ("Toplamde", "Kasede") görülmedi. Kabul edilen 38 sorunun üçünde sayı denetiminin göremeyeceği bir dil kusuru var: "three-eighths" "üç sekizde biri" olmuş, "mixtape" "miks tepisi" olmuş, bir oyun anlatımı da bozuk. Reddedilen iki soru ise okununca doğru. Okumayı tek kişi yaptı.
+
+**Bulunan sorun.** Çeviri saniyede 47 token hızla çalıştı; bu, 7.473 sorunun tamamı için yaklaşık 9 saat ve 115 birim demekti. Olası neden zorunlu JSON çıktısı: dil bilgisi denetimi tek işlemci çekirdeğinde çalışırken GPU bekliyor. Yerel bilgisayarda minik bir modelle aynı seçenek hızı saniyede yaklaşık 480–700 token'dan 130–150'ye düşürdü. Değişiklikler: JSON artık isteniyor ama zorlanmıyor (bozuk cevap yeniden soruluyor), modelin iki kopyası yan yana çalışıyor, tamamı 2,5 saatten uzun sürecekse iş 100 sorudan sonra kendini durduruyor, istem ve denetimler kesir hatasını da kapsıyor.
+
+**Sınırlar.** Hız, her grup biçimi için tek adımdan ölçüldü, uzun bir eğitimden değil; en iyileştirici adımları, doğrulama ve kayıt dahil değil. G4 verilmediği için ölçülmedi. Yeni çeviri ayarları baştan sona yalnızca yerelde minik bir modelle çalıştırıldı.
+
+**Sırada.** Bölümün tamamını çevirmek, değerlendirme setlerine karşı süzmek, sayı ve örnekleri gösterip eklemeye karar vermek. LoRA boyutunu seçmek için kısa denemeler. Ana eğitim yalnızca geliştiricinin onayıyla başlar.

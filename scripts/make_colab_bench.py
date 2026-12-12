@@ -60,8 +60,8 @@ def main() -> None:
     tr = "scripts/translate_gsm8k.py"
     write("1_deneme.ipynb", "Sezgi 1: hız ve çeviri denemesi", "G4 GPU (verilmezse A100)", TRAIN + [tr],
           [code_cell(PIP), code_cell(ACCESS), code_cell(BENCH), code_cell(TRANSLATE.format(extra="--limit 40 --hours 0.5")), code_cell(SHOW.format(n=12))])
-    write("2_ceviri.ipynb", "Sezgi 2: GSM8K çevirisi", "1. not defterinde kullandığın GPU (G4 veya A100)", [tr],
-          [code_cell(TRANSLATE.format(extra="--hours 8")), code_cell(SHOW.format(n=10))])
+    write("2_ceviri.ipynb", "Sezgi 2: GSM8K çevirisi", "A100 GPU (verilmezse G4)", [tr],
+          [code_cell(TRANSLATE.format(extra="--hours 3 --max-total 2.5").replace("26b_q8.jsonl", "gsm8k_tr.jsonl")), code_cell(SHOW.format(n=10).replace("26b_q8.jsonl", "gsm8k_tr.jsonl"))])
 
 
 if __name__ == "__main__":

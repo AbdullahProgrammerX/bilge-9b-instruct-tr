@@ -1,8 +1,10 @@
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from translate_gsm8k import EXAMPLE, numbers, problem_of, split_answer  # noqa: E402
+from translate_gsm8k import EXAMPLE, numbers, parse, problem_of, split_answer  # noqa: E402
 
 
 def test_numbers_ignore_the_notation_only():
@@ -22,6 +24,15 @@ def test_bad_translations_are_caught():
     assert bad(soru=tr["soru"].replace("3 paket", "4 paket")) == "question_numbers"
     assert bad(cozum=tr["cozum"] + " 12 kalem.") == "solution_numbers"
     assert bad(soru=tr["soru"].replace("Her pakette", "Each pakette")) == "english_words"
+    assert bad(soru=tr["soru"] + " Elmaların üç sekizde biridir.") == "typo"
+    assert bad(soru=tr["soru"] + " Bunu iki haftada bir yapar.") is None
+
+
+def test_json_is_found_without_forcing_it():
+    assert parse('```json\n{"soru": "a", "cozum": "b\nc"}\n```') == {"soru": "a", "cozum": "b\nc"}
+    for t in ("yok", '{"soru": "a"}', '{"soru": "a", "cozum": "b'):
+        with pytest.raises(ValueError):
+            parse(t)
 
 
 def test_split_answer():

@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import queue
 import random
 import re
 import subprocess
@@ -39,6 +40,7 @@ Kurallar:
 - Türkçe sayı yazımını kullan: ondalık ayırıcı virgül (1.5 → 1,5), binlik ayırıcı nokta (1,200 → 1.200), yüzde işareti başta (%20).
 - Para birimini yazıyla ve sayıdan sonra yaz: $5 → 5 dolar. Birimleri dönüştürme (mil mil kalır).
 - Kişi adlarını aynen koru ve Türkçe ekleri kesme işaretiyle ekle (Julie'nin). Çözümdeki adlar problemdekilerle aynı olsun.
+- Kesirleri doğru söyle: "three-eighths as many as" sekizde üçü kadar, "two-fifths" beşte ikisi. "Mr./Mrs." yerine Bay/Bayan yaz.
 - Çözümün adımlarını ve satırlarını koru, işlemleri aynen yaz. Yeni açıklama, sonuç satırı veya yorum ekleme.
 
 Yalnızca {"soru": "...", "cozum": "..."} biçiminde JSON döndür."""
@@ -46,7 +48,15 @@ EXAMPLE = ({"problem": "Tom bought 3 packs of pencils for $1.50 each. Each pack 
             "solution": "The 3 packs cost 3 * 1.50 = $4.50.\nSo Tom spent $4.50."},
            {"soru": "Tom, tanesi 1,50 dolardan 3 paket kurşun kalem aldı. Her pakette bir düzine kalem var. Tom toplam kaç dolar harcadı?",
             "cozum": "3 paketin fiyatı 3 * 1,50 = 4,50 dolardır.\nYani Tom 4,50 dolar harcadı."})
-SCHEMA = {"type": "object", "properties": {"soru": {"type": "string"}, "cozum": {"type": "string"}}, "required": ["soru", "cozum"]}
+
+
+def parse(t: str) -> dict:
+    """The JSON object in an answer. The server is not told to force JSON: its grammar check runs on one CPU core and made
+    the A100 trial about five times slower (log 028). A malformed answer is simply asked again."""
+    d = json.loads(t[t.index("{"):t.rindex("}") + 1], strict=False)
+    if not (isinstance(d.get("soru"), str) and isinstance(d.get("cozum"), str)):
+        raise ValueError("fields missing")
+    return d
 
 
 def numbers(t: str) -> Counter:
@@ -78,7 +88,7 @@ def problem_of(en_q: str, en_s: str, soru: str, cozum: str) -> str | None:
         return "english_words"
     if re.search(r"[^\x00-ɏ -⋿]", soru + cozum):
         return "foreign_script"
-    if re.search(r"\b(toplamde|kasede|kasedin|yarımı|iki katını kadar)\b", soru + " " + cozum, re.I):  # seen in the trial
+    if re.search(r"\b(toplamde|kasede|kasedin|yarımı|iki katını kadar|miks tepi\w*|(iki|üç|dört|beş|yedi) (üçte|dörtte|beşte|altıda|yedide|sekizde|onda) bir\w*)\b", soru + " " + cozum, re.I):  # seen in the trial
         return "typo"
     for en, tr in ((en_q, soru), (en_s, cozum)):
         if not 0.4 <= len(tr) / len(en) <= 2.2:
@@ -106,16 +116,16 @@ def fetch(work: Path, model: str) -> tuple[Path, Path, list[dict]]:
     return server, gguf, rows
 
 
-def start_server(server: Path, gguf: Path, parallel: int, extra: list[str], log: Path) -> subprocess.Popen:
+def start_server(server: Path, gguf: Path, parallel: int, extra: list[str], log: Path, port: int) -> subprocess.Popen:
     libs = ":".join(sorted({str(p.parent) for p in server.parents[0].parent.rglob("*.so*")}))
-    cmd = [str(server), "-m", str(gguf), "--host", "127.0.0.1", "--port", str(PORT), "-np", str(parallel), "-c", str(2048 * parallel),
+    cmd = [str(server), "-m", str(gguf), "--host", "127.0.0.1", "--port", str(port), "-np", str(parallel), "-c", str(2048 * parallel),
            "-ngl", "99", "--jinja", *extra]
     p = subprocess.Popen(cmd, stdout=log.open("w"), stderr=subprocess.STDOUT, env={**os.environ, "LD_LIBRARY_PATH": libs + ":" + os.environ.get("LD_LIBRARY_PATH", "")})
     for _ in range(600):
         if p.poll() is not None:
             break
         try:
-            if urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=5).status == 200:
+            if urllib.request.urlopen(f"http://127.0.0.1:{port}/health", timeout=5).status == 200:
                 return p
         except OSError:
             time.sleep(1)
@@ -123,15 +133,14 @@ def start_server(server: Path, gguf: Path, parallel: int, extra: list[str], log:
     raise SystemExit("llama-server did not start:\n" + log.read_text(errors="replace")[-3000:])
 
 
-def ask(q: str, s: str, temperature: float, seed: int) -> tuple[dict, int]:
+def ask(q: str, s: str, temperature: float, seed: int, port: int = PORT) -> tuple[dict, int]:
     dump = lambda x: json.dumps(x, ensure_ascii=False)
     msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": dump(EXAMPLE[0])}, {"role": "assistant", "content": dump(EXAMPLE[1])},
             {"role": "user", "content": dump({"problem": q, "solution": s})}]
-    body = {"messages": msgs, "temperature": temperature, "seed": seed, "max_tokens": 1100, "chat_template_kwargs": {"enable_thinking": False},
-            "response_format": {"type": "json_schema", "json_schema": {"name": "ceviri", "schema": SCHEMA}}}
-    req = urllib.request.Request(f"http://127.0.0.1:{PORT}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
+    body = {"messages": msgs, "temperature": temperature, "seed": seed, "max_tokens": 1100, "chat_template_kwargs": {"enable_thinking": False}}
+    req = urllib.request.Request(f"http://127.0.0.1:{port}/v1/chat/completions", json.dumps(body).encode(), {"Content-Type": "application/json"})
     r = json.load(urllib.request.urlopen(req, timeout=1800))
-    return json.loads(r["choices"][0]["message"]["content"]), r["usage"]["completion_tokens"]
+    return parse(r["choices"][0]["message"]["content"]), r["usage"]["completion_tokens"]
 
 
 def main() -> None:
@@ -142,6 +151,8 @@ def main() -> None:
     ap.add_argument("--hours", type=float, default=3.5)
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--parallel", type=int, default=12)
+    ap.add_argument("--servers", type=int, default=0, help="0 = as many copies of the model as fit on the GPU, at most 3")
+    ap.add_argument("--max-total", type=float, default=None, help="stop after 100 items if the whole job would take more hours than this")
     ap.add_argument("--server-args", default="")
     a = ap.parse_args()
     end = time.time() + a.hours * 3600
@@ -161,18 +172,36 @@ def main() -> None:
     print(f"{len(done)} done, {len(todo)} to do", flush=True)
     if not todo:
         return
-    p = start_server(server, gguf, a.parallel, a.server_args.split(), a.work / "server.log")
+    if not a.servers:
+        smi = subprocess.run("nvidia-smi --query-gpu=memory.free --format=csv,noheader,nounits", shell=True, capture_output=True, text=True)
+        free = int(smi.stdout.split()[0]) / 1024 if smi.returncode == 0 else 0
+        a.servers = max(1, min(3, int(free / (gguf.stat().st_size / 2**30 * 1.15 + 4))))
+    ports = [PORT + i for i in range(a.servers)]
+    procs = [start_server(server, gguf, a.parallel, a.server_args.split(), a.work / f"server{x}.log", x) for x in ports]
+    print(f"{a.servers} server(s) ready;", subprocess.run("nvidia-smi --query-gpu=memory.used --format=csv,noheader", shell=True, capture_output=True, text=True).stdout.strip(), "GPU memory", flush=True)
+    free_ports: queue.Queue = queue.Queue()
+    for _ in range(a.parallel):
+        for x in ports:
+            free_ports.put(x)
     lock, stats, t0, tokens, errors = threading.Lock(), Counter(), time.time(), [0], []
+    stop = threading.Event()
 
     def work(r: dict) -> None:
-        if time.time() > end or len(errors) > 20:
+        if time.time() > end or len(errors) > 20 or stop.is_set():
             return
+        port = free_ports.get()
+        try:
+            translate(r, port)
+        finally:
+            free_ports.put(port)
+
+    def translate(r: dict, port: int) -> None:
         s, res = split_answer(r["a"])
         got, why, n = {}, None, 0
         for n, temp in enumerate((0.0, 0.5, 0.8), 1):
             try:
-                got, k = ask(r["q"], s, temp, n)
-            except json.JSONDecodeError:
+                got, k = ask(r["q"], s, temp, n, port)
+            except ValueError:  # malformed JSON
                 why = "bad_json"
                 continue
             except OSError as e:  # server gone: leave the item for the next start
@@ -191,12 +220,16 @@ def main() -> None:
             if k % 25 == 0 or k == len(todo):
                 h = (time.time() - t0) / 3600
                 print(f"{len(done) + k}/{len(done) + len(todo)}  {tokens[0] / h / 3600:.0f} token/sn  kalan ~{(len(todo) - k) * h / k:.1f} saat  {dict(stats)}", flush=True)
+                if a.max_total and k == 100 and len(todo) * h / k > a.max_total and not stop.is_set():
+                    stop.set()
+                    print(f"DURDURULDU: bu hızla tamamı {len(todo) * h / k:.1f} saat sürer, sınır {a.max_total} saat", flush=True)
 
-    with ThreadPoolExecutor(a.parallel) as ex:
+    with ThreadPoolExecutor(a.parallel * a.servers) as ex:
         list(ex.map(work, todo))
-    p.kill()
+    for p in procs:
+        p.kill()
     if errors:
-        print("server errors:", errors[:3], (a.work / "server.log").read_text(errors="replace")[-1500:])
+        print("server errors:", errors[:3], (a.work / f"server{PORT}.log").read_text(errors="replace")[-1500:])
     left = len(todo) - sum(stats.values())
     print(f"BİTTİ: {dict(stats)}" if not left else f"SÜRE DOLDU, {left} soru kaldı; aynı hücreyi tekrar çalıştır: {dict(stats)}")
 
