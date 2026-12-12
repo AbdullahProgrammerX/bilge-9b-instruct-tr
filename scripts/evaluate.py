@@ -75,7 +75,8 @@ def main() -> None:
     ap.add_argument("--data", default="data/raw/eval", help="benchmark folder (plus tools_val.jsonl)")
     ap.add_argument("--out", default="results")
     ap.add_argument("--tasks", nargs="*", default=list(TASKS), choices=TASKS)
-    ap.add_argument("--limit", type=int, default=None, help="items per task (a prefix of a fixed shuffle)")
+    ap.add_argument("--limit", nargs="*", default=[], metavar="N|TASK=N",
+                    help="items per task (a prefix of a fixed shuffle), e.g. 8 or gsm8k=400")
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--no-quant", action="store_true", help="plain weights (CPU smoke tests)")
     ap.add_argument("--summary", action="store_true", help="only print the result table")
@@ -86,8 +87,14 @@ def main() -> None:
     if not (args.model and args.tag):
         ap.error("--model and --tag are required")
 
+    limit = {}
+    for x in args.limit:
+        task, _, n = x.rpartition("=")
+        limit.update({task: int(n)} if task else dict.fromkeys(TASKS, int(n)))
+    if set(limit) - set(TASKS):
+        ap.error(f"unknown task in --limit: {sorted(set(limit) - set(TASKS))}")
     d = out / args.tag
-    left = [t for t in args.tasks if {it["id"] for it in load_task(t, args.data, args.limit)}
+    left = [t for t in args.tasks if {it["id"] for it in load_task(t, args.data, limit.get(t))}
             - {r["id"] for r in read_jsonl(d / f"{t}.jsonl")}]
     if not left:
         return print(f"[{args.tag}] all items already done")
@@ -149,7 +156,7 @@ def main() -> None:
         letter_ids.append(ids[0])
 
     for task in left:
-        items = load_task(task, args.data, args.limit)
+        items = load_task(task, args.data, limit.get(task))
         path = d / f"{task}.jsonl"
         kept = read_jsonl(path)
         if kept:  # rewrite, so that a half-written last line cannot corrupt the next append

@@ -21,6 +21,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [015](#015--havuz-sezgi-için-yeniden-derlendi-d04-v01-tek-ve-zaman-bütçeli-oturum-olarak-planlandı) | 2026-12-12 | Veri / Eğitim | Havuz Sezgi için yeniden derlendi (110.650 eğitim); v0.1 = 10,25 sa zaman bütçeli, 640 adımlık tek oturum (≈12M token) |
 | [016](#016--v01-sonuçları-ayıklanacak-tekrar-yok-başka-bilge-9b-sohbet-modelleri-var) | 2026-12-12 | Eğitim / Veri / İlgili çalışmalar | v0.1: 11,9M token, doğrulama kaybı 1,3654, kayıp temel modelin %18 altında; Marul'da kopya yok; başka Bilge-9B sohbet modelleri var, "ilk" iddiası yok |
 | [017](#017--temel-model-sezgi-ve-diğer-bilge-9b-modelleri-için-değerlendirme-düzeneği) | 2026-12-12 | Değerlendirme | Kaldığı yerden sürebilen düzenek: 4 Türkçe benchmark + araç çağrısı, her modele aynı ayarlar; kısa Colab denemesi hazır |
+| [018](#018--kısa-colab-denemesi-düzenek-çalışıyor-tool10k-referanslarında-uydurma-argümanlar-var) | 2026-12-12 | Değerlendirme / Veri | Colab düzeneği üç modelde de çalışıyor; Tool10k referansları kullanıcının vermediği argümanlar içeriyor (sohbetlerin %74'ü, üst sınır) |
 
 ---
 
@@ -676,3 +677,38 @@ Zaman bütçesi eğitimi 584. adımda durdurdu; örneklenen 20.703 sohbetin yakl
 **Sonraki adım.** Sezgi v0.1, temel model ve Mert-Bilge için test başına 8 soruluk kısa bir Colab koşusu. Yalnızca bellek, hız ve çıktı biçimi denetlenecek; 8 soru kalite hakkında bir şey söylemez. Tam koşunun boyutu ölçülen hıza göre belirlenecek.
 
 **İlk Colab denemesi (aynı gün).** Yalnızca Mert-Bilge çalıştı. Sezgi ve temel model yüklenemeden `401 gated repo` hatasıyla durdu: Bilge-9B-base, giriş yapılmış bir Hugging Face hesabı istiyor ve not defterinde giriş adımı yoktu. Eğitim işlerimiz Kaggle'daki bir kopyayı okuduğu için bu sorunla hiç karşılaşmamıştı. İlk tahminimiz, yani tek parça 18 GB'lık dosya için belleğin yetmemesi, sebep olarak yanlıştı; bu dosyanın ücretsiz Colab'de yüklenip yüklenmediği henüz denenmedi. Düzeltmeler: token Colab'in gizli anahtarlarından okunuyor ve erişim baştan denetleniyor, bir model başarısız olursa not defteri duruyor, günlükler Drive'da tutuluyor, model sürümü sabitlenip kaydediliyor. Mert-Bilge ücretsiz T4'te yüklendi ve çalıştı (GSM8K-TR: 8 soru yaklaşık 14 sn). Araç testindeki 0/8 sonucu kısmen biçimden kaynaklanıyor: çoğu kez doğru aracı adlandırdı, ancak `<tool_call>` etiketleri yerine düz JSON bloğu kullandı. Tam koşu, araç seçimini ve çıktı biçimini ayrı puanlamalıdır.
+
+## 018 · Kısa Colab denemesi: düzenek çalışıyor; Tool10k referanslarında uydurma argümanlar var
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme / Veri
+
+**Koşu (E01).** Ücretsiz Colab T4, test başına 8 soru, 017 numaralı kayıttaki ayarlar. Ham çıktılar ve günlükler: `docs/runs/colab_smoke/`.
+| 8 soruda doğru | Temel | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|
+| ARC-TR | 5 | 6 | 4 |
+| HellaSwag-TR | 3 | 4 | 4 |
+| PIQA-TR | 8 | 8 | 7 |
+| GSM8K-TR | 6 | 6 | 5 |
+| araç (birebir) | 0 | 0 | 0 |
+
+Sekiz soru modelleri sıralayamaz; güven aralıkları neredeyse tamamen örtüşüyor. Koşunun gösterdikleri:
+- Tek parça 18 GB'lık dosya ücretsiz Colab'de yükleniyor (indirmeyle birlikte 639 sn, önbellekten 83 sn). En yüksek GPU belleği: temel model 9,2 GB, Sezgi 10,4 GB.
+- GSM8K-TR soru başına Sezgi'de 2,5 sn, temel modelde 8,3 sn sürüyor; çünkü durmayan tek bir cevap bütün grubu token sınırına kadar bekletiyor.
+
+**Bulgu: araç testi bu hâliyle geçerli değil.** Birebir eşleşme bütün modellerde 0/8 çıktığı için cevaplar okundu. Sezgi doğru biçimi kullandı ve 8 cevabın 7'sinde durdu; ancak referanslar çoğu kez kullanıcının hiç vermediği değerleri istiyor. Örneğin "JSON verisine kaçış karakterlerini ekleyin" isteğinde veri yok, referans ise uydurma bir kişi ("John, 30") kullanıyor. Kendi sistem istemimizin istediği gibi eksik bilgiyi soran bir model yanlış sayılırdı.
+
+`scripts/measure_ungrounded_args.py`, eğitim havuzundaki her referans argüman değerini önceki turlarda ve araç tanımlarında aradı (D06).
+| | Tool10k | Marul |
+|---|---|---|
+| En az bir değeri bulunamayan sohbet | **%74** (2.911/3.960) | %61 (7.410/12.195) |
+| Değerlerinin çoğu bulunamayan çağrı | **%54** | %26 |
+| Bulunamayan değer | %67 | %33 |
+
+Bu, sözcük düzeyinde bir yaklaşımdır ve üst sınır verir: çıkarımla bulunan değerler de "bulunamadı" sayılır. Rastgele 12 Marul örneğinde eksik değerler çoğunlukla meşruydu (arama sorguları, hesaplanan tarihler, sonuç sayıları). Rastgele 12 Tool10k örneğinde ise çoğu uydurma veriydi (listeler, dosya adları, URL'ler).
+
+**Sezgi'nin 8 araç cevabında görülen model hataları:** 3 cevapta fazladan çağrı, eğitim verisindeki tarza benzeyen uydurma argüman değerleri ve token sınırına kadar ülke listesi tekrarlayan bir cevap. Fazladan çağrılar 016 numaralı kayıttaki endişeyi destekliyor. Uydurma değerler Tool10k'nin öğrettiğiyle uyuşuyor; ancak diğer modeller de bu istemlerde değer uyduruyor, dolayısıyla neden kanıtlanmış değil.
+
+**Kararlar.**
+- Tool10k soruları model karşılaştırmasından çıkarıldı. Bağımsız bir Türkçe araç çağırma testi gerekiyor: cevaplanabilir istekler, bilgisi eksik istekler (doğru davranış sormak) ve araç gerektirmeyen istekler içermeli.
+- Sıradaki ana koşu: üç model için ARC-TR, HellaSwag-TR ve PIQA-TR'nin tamamı ve GSM8K-TR'den sabit 400 soru.
+
+**Açık soru (v0.2'den önce kullanıcının kararı gerekiyor).** Uydurma argümanlı Tool10k sohbetleri havuzda kalmalı mı? Bütün sohbetlerin %3,6'sını, ama bütün araç çağrılarının yaklaşık %29'unu oluşturuyorlar. Bu, 016 numaralı kayıttaki veriye dokunmama kararını yeniden gündeme getiriyor.

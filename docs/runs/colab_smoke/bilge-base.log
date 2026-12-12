@@ -1,0 +1,13 @@
+loaded in 83 s
+[bilge-base] arc: 8 items, 0 already done
+  8/8  0.66 s/item
+[bilge-base] hellaswag: 8 items, 0 already done
+  8/8  0.26 s/item
+[bilge-base] piqa: 8 items, 0 already done
+  8/8  0.16 s/item
+[bilge-base] gsm8k: 8 items, 0 already done
+  8/8  8.28 s/item
+[bilge-base] tools: 8 items, 0 already done
+  8/8  10.42 s/item
+peak GPU memory 9.2 GB
+exit code 0

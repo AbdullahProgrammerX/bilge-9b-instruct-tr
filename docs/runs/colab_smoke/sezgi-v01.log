@@ -1,0 +1,13 @@
+loaded in 639 s
+[sezgi-v01] arc: 8 items, 0 already done
+  8/8  0.81 s/item
+[sezgi-v01] hellaswag: 8 items, 0 already done
+  8/8  0.27 s/item
+[sezgi-v01] piqa: 8 items, 0 already done
+  8/8  0.16 s/item
+[sezgi-v01] gsm8k: 8 items, 0 already done
+  8/8  2.48 s/item
+[sezgi-v01] tools: 8 items, 0 already done
+  8/8  12.05 s/item
+peak GPU memory 10.4 GB
+exit code 0

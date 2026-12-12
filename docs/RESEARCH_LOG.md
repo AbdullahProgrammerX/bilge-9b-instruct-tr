@@ -21,6 +21,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [015](#015--pool-rebuilt-for-sezgi-d04-v01-planned-as-one-time-budgeted-session) | 2026-12-12 | Data / Training | Pool rebuilt for Sezgi (110,650 train); v0.1 = one 640-step session (≈12M tokens) with a 10.25 h time budget |
 | [016](#016--v01-results-no-duplicates-to-remove-other-bilge-9b-chat-models-exist) | 2026-12-12 | Training / Data / Related work | v0.1: 11.9M tokens, eval loss 1.3654, loss 18 % below base; no near-duplicates in Marul; other Bilge-9B chat models exist, so no "first" claim |
 | [017](#017--evaluation-harness-for-base-sezgi-and-other-bilge-9b-models) | 2026-12-12 | Evaluation | Resumable harness: 4 Turkish benchmarks + tool calls, same settings for every model; Colab smoke run prepared |
+| [018](#018--colab-smoke-run-the-setup-works-tool10k-references-contain-invented-arguments) | 2026-12-12 | Evaluation / Data | Colab setup works for all three models; Tool10k references contain arguments the user never gave (74 % of conversations, upper bound) |
 
 ---
 
@@ -676,3 +677,38 @@ Consequences for our claims:
 **Next.** A short Colab run with 8 items per task for Sezgi v0.1, the base model and Mert-Bilge. It checks memory, speed and the output format only; 8 items say nothing about quality. The size of the full run is set from the measured speed.
 
 **First Colab attempt (same day).** Only Mert-Bilge ran. Sezgi and the base model stopped before loading with `401 gated repo`: Bilge-9B-base needs an authenticated Hugging Face account, and the notebook had no login step. Our training jobs never met this, because they read a mirror on Kaggle. Our first guess, too little RAM for the single 18 GB file, was wrong as the cause; whether that file loads on free Colab is still untested. Fixes: the token is read from Colab's secrets and access is checked first, a failed model now stops the notebook, logs are kept on Drive, and the model revision is pinned and recorded. Mert-Bilge loaded and ran on the free T4 (GSM8K-TR: 8 items in about 14 s). Its 0/8 on tools is partly format: it often named the right tool, but in a plain JSON block without the `<tool_call>` tags. The full run must score tool choice and output format separately.
+
+## 018 · Colab smoke run: the setup works; Tool10k references contain invented arguments
+**Date:** 2026-12-12 · **Stage:** Evaluation / Data
+
+**Run (E01).** Free Colab T4, 8 items per task, settings of log 017. Raw outputs and logs: `docs/runs/colab_smoke/`.
+| Correct of 8 | Base | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|
+| ARC-TR | 5 | 6 | 4 |
+| HellaSwag-TR | 3 | 4 | 4 |
+| PIQA-TR | 8 | 8 | 7 |
+| GSM8K-TR | 6 | 6 | 5 |
+| tools (exact) | 0 | 0 | 0 |
+
+Eight items cannot rank models; the confidence intervals overlap almost fully. What the run does show:
+- The single 18 GB file loads on free Colab (639 s with the download, 83 s from cache). Peak GPU memory: 9.2 GB base, 10.4 GB Sezgi.
+- GSM8K-TR takes 2.5 s per item for Sezgi and 8.3 s for the base model, because one answer that does not stop holds the whole batch until the token limit.
+
+**Finding: the tools test is not valid as built.** Exact match was 0/8 for every model, so we read the outputs. Sezgi used the right format and stopped in 7 of 8, but the references often require values the user never gave: e.g. the request "add escape characters to the JSON data" contains no data, while the reference uses a made-up person "John, 30". A model that asks for the missing data, as our own system prompt demands, would be marked wrong.
+
+`scripts/measure_ungrounded_args.py` searched each reference argument value in the earlier turns and the tool definitions of the training pool (D06).
+| | Tool10k | Marul |
+|---|---|---|
+| Conversations with at least one value not found | **74 %** (2,911/3,960) | 61 % (7,410/12,195) |
+| Calls where most values are not found | **54 %** | 26 % |
+| Values not found | 67 % | 33 % |
+
+This is a lexical proxy and an upper bound: inferred values count as not found. In 12 random Marul examples the missing values were mostly legitimate (search queries, resolved dates, result counts). In 12 random Tool10k examples most were invented data (lists, file names, URLs).
+
+**Model errors seen in Sezgi's 8 tool answers:** extra calls in 3, invented argument values similar to the training style, and one answer that repeated a country list until the token limit. The extra calls support the concern of log 016. The invented values match what Tool10k teaches, but the other models also invent values on these prompts, so the cause is not proven.
+
+**Decisions.**
+- The Tool10k items are dropped from model comparison. An independent Turkish tool-calling test is needed, with answerable requests, requests with missing information (the right action is to ask) and requests that need no tool.
+- Main run next: all ARC-TR, HellaSwag-TR and PIQA-TR items, and a fixed 400-item subset of GSM8K-TR, for the three models.
+
+**Open question (needs the user's decision before v0.2).** Should the Tool10k conversations with invented arguments stay in the pool? They are 3.6 % of all conversations but about 29 % of all tool calls. This revisits the decision of log 016 to leave the data unchanged.
