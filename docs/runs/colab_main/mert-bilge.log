@@ -1,0 +1,76 @@
+[mert-bilge] all items already done
+exit code 0
+loaded in 274 s
+[mert-bilge] arc: 1172 items, 8 already done
+  8/1164  0.57 s/item
+  88/1164  0.21 s/item
+  168/1164  0.20 s/item
+  248/1164  0.19 s/item
+  328/1164  0.19 s/item
+  408/1164  0.20 s/item
+  488/1164  0.20 s/item
+  568/1164  0.20 s/item
+  648/1164  0.20 s/item
+  728/1164  0.20 s/item
+  808/1164  0.20 s/item
+  888/1164  0.20 s/item
+  968/1164  0.20 s/item
+  1048/1164  0.20 s/item
+  1128/1164  0.20 s/item
+  1164/1164  0.20 s/item
+[mert-bilge] hellaswag: 1554 items, 8 already done
+  8/1546  0.31 s/item
+  88/1546  0.34 s/item
+  168/1546  0.34 s/item
+  248/1546  0.34 s/item
+  328/1546  0.34 s/item
+  408/1546  0.33 s/item
+  488/1546  0.33 s/item
+  568/1546  0.33 s/item
+  648/1546  0.33 s/item
+  728/1546  0.33 s/item
+  808/1546  0.33 s/item
+  888/1546  0.33 s/item
+  968/1546  0.33 s/item
+  1048/1546  0.33 s/item
+  1128/1546  0.33 s/item
+  1208/1546  0.33 s/item
+  1288/1546  0.33 s/item
+  1368/1546  0.33 s/item
+  1448/1546  0.33 s/item
+  1528/1546  0.33 s/item
+  1546/1546  0.33 s/item
+[mert-bilge] piqa: 1838 items, 8 already done
+  8/1830  0.24 s/item
+  88/1830  0.21 s/item
+  168/1830  0.22 s/item
+  248/1830  0.22 s/item
+  328/1830  0.23 s/item
+  408/1830  0.23 s/item
+  488/1830  0.23 s/item
+  568/1830  0.23 s/item
+  648/1830  0.22 s/item
+  728/1830  0.22 s/item
+  808/1830  0.23 s/item
+  888/1830  0.22 s/item
+  968/1830  0.23 s/item
+  1048/1830  0.23 s/item
+  1128/1830  0.23 s/item
+  1208/1830  0.23 s/item
+  1288/1830  0.23 s/item
+  1368/1830  0.23 s/item
+  1448/1830  0.23 s/item
+  1528/1830  0.23 s/item
+  1608/1830  0.23 s/item
+  1688/1830  0.23 s/item
+  1768/1830  0.23 s/item
+  1830/1830  0.23 s/item
+[mert-bilge] gsm8k: 400 items, 8 already done
+  8/392  2.21 s/item
+  88/392  2.08 s/item
+  168/392  2.57 s/item
+  248/392  2.63 s/item
+  328/392  2.88 s/item
+  392/392  2.74 s/item
+peak GPU memory 7.7 GB
+exit code 0

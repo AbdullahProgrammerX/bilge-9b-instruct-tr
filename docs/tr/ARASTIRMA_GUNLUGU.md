@@ -23,6 +23,8 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [017](#017--temel-model-sezgi-ve-diğer-bilge-9b-modelleri-için-değerlendirme-düzeneği) | 2026-12-12 | Değerlendirme | Kaldığı yerden sürebilen düzenek: 4 Türkçe benchmark + araç çağrısı, her modele aynı ayarlar; kısa Colab denemesi hazır |
 | [018](#018--kısa-colab-denemesi-düzenek-çalışıyor-tool10k-referanslarında-uydurma-argümanlar-var) | 2026-12-12 | Değerlendirme / Veri | Colab düzeneği üç modelde de çalışıyor; Tool10k referansları kullanıcının vermediği argümanlar içeriyor (sohbetlerin %74'ü, üst sınır) |
 | [019](#019--eksik-bilgili-eş-istekler-içeren-bağımsız-türkçe-araç-çağırma-testi) | 2026-12-12 | Değerlendirme | Kendi Türkçe araç çağırma testimiz: 160 soru, 50 tam/eksik istek eşi, eğitim havuzuyla ortak araç adı veya istek yok; henüz çalıştırılmadı |
+| [020](#020--v02-hazırlığı-oturumlar-arasında-süren-eğitim-kesin-token-sayısı-kaliteyi-etkilemeyen-hızlandırma) | 2026-12-12 | Eğitim | Bölünmüş ve kesintisiz eğitim CPU'da birebir aynı ağırlıkları veriyor; havuzun tamamı 70,5M token (v0.1 hızıyla ≈61 sa); GPU denetimi ve hız ölçümü bekliyor |
+| [021](#021--ana-ölçüm-sezgi-v01-temel-model-ve-mert-bilge) | 2026-12-12 | Değerlendirme | 4.964 soru × 3 model: Sezgi v0.1 bizim düzenekte temel modelin üstünde, üç testte Mert-Bilge ile başa baş, HellaSwag'da 8 puan geride; temel modele göre kazancın bir kısmı biçim ve durma |
 
 ---
 
@@ -750,3 +752,66 @@ Bu yüzden "ilk Türkçe araç testi" iddiasında bulunmuyoruz. Bizimkinin fark�
 **Denetimler.** 9 yeni birim testi (toplam 31'i geçiyor); 160 sorunun hepsine verilen kusursuz cevaplar ve 50 eşin 0'ını geçen, hiç çağırmayan bir model de bunların içinde. Üretilen not defterinin kodu çıkarılıp CPU'da küçük, rastgele bir modelle çalıştırıldı. Colab'de ve gerçek bir modelle henüz çalıştırılmadı.
 
 **Sonraki adım.** Ana ölçüm bitince `outputs/colab/colab_tools.ipynb` üç model için çalıştırılacak. Sonuç, 018 numaralı kayıttaki Tool10k kararına ışık tutacak.
+
+## 020 · v0.2 hazırlığı: oturumlar arasında süren eğitim, kesin token sayısı, kaliteyi etkilemeyen hızlandırma
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim
+
+**Soru.** Havuzun tamamı tek bir Kaggle oturumuna sığmıyor. Durdurulup sürdürülen bir eğitim, kesintisiz eğitimle aynı modeli veriyor mu, v0.2 ne kadar sürer ve sonuç değişmeden hızlandırılabilir mi?
+
+**CPU'da sürdürme denetimi.** `scripts/check_resume.py`, küçük bir modeli iki süreçle 24 adım boyunca iki kez eğitiyor: bir kez kesintisiz, bir kez 9. ve 17. adımda durdurulup yeni süreçlerde sürdürülerek.
+| | Sonuç |
+|---|---|
+| Her adımda görülen örnekler | aynı; 192 mikro grubun 192'si farklı, atlanan veya tekrarlanan yok |
+| Son ağırlıklar, bölünmüş ve kesintisiz | aynı (göreli fark 0,0) |
+| Kontrol: sürdürmeden önce optimizer ve rastgelelik durumu silindi | göreli fark 0,62; yani denetim bozuk sürdürmeyi yakalıyor |
+| Değiştirilmiş öğrenme oranıyla sürdürme | reddedildi |
+
+**Eğitim koduna eklenen korumalar.** Eğitim sürmeden önce veri, ayarlar, süreç sayısı ve ana kütüphane sürümlerinden oluşan parmak izinin aynı olması gerekiyor. Her adımda hangi örneklerin kullanıldığı kaydediliyor. Kaggle işlerinde kütüphane sürümleri sabit; v0.1'de sabit değildi ve kullandığı `accelerate` sürümü bilinmiyor. `scripts/kaggle_chain.py` oturumları art arda başlatıyor.
+
+**Havuzun kesin boyutu.** 110.650 sohbet, **70,47M token** (2.048 sınırıyla): Marul 60,66M, EuroMultiSynth 6,26M, Tool10k 3,23M, Aya 0,30M, kimlik 0,02M. v0.1'in saniyede 323 tokenlık hızıyla yaklaşık 61 saat, yani Kaggle'ın 30 saatlik haftalık kotasının iki katından fazla.
+
+**Hızlandırma adayı.** Gradient checkpointing, ara değerleri yeniden hesaplayarak bellek kazandırır. Kısa dizilerde kapatmak yalnızca bellek ve süreyi değiştirir: CPU'da gradyanlar birebir aynı çıktı. Bütün tokenların %77'si en fazla 1.024 tokenlık sohbetlerde. GPU'daki süre ve bellek henüz ölçülmedi (`scripts/bench_speed.py`).
+
+**Durum.** Aynı sürdürme denetiminin iki GPU'da ve iki gerçek Kaggle oturumundaki hâli (`resume_a`, `resume_b`) Kaggle'ın sırasında bekliyor; ardından hız ölçümü yapılacak. İki sonuç da sonraki bir kayda eklenecek. Yukarıdaki eşitlik yalnızca CPU'da, küçük bir modelle gösterildi.
+
+## 021 · Ana ölçüm: Sezgi v0.1, temel model ve Mert-Bilge
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme
+
+**Soru.** v0.1, temel modele ve aynı temel üzerine kurulmuş başka bir sohbet modeline göre nasıl?
+
+**Koşu (E02).** Ücretsiz Colab T4, 017 numaralı kayıttaki ayarlar; her model için 4.964 sorunun hepsi tamamlandı. Bütün modeller aynı soruları cevapladığı için farklar, iki modelin ayrıştığı sorular üzerinden sınandı (kesin McNemar testi, `scripts/compare_evals.py`). Ham cevaplar ve bütün sayılar: `docs/runs/colab_main/`.
+| Doğruluk, % | Soru | Temel | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|---|
+| ARC-TR | 1.172 | 52,4 | **60,1** | 59,9 |
+| HellaSwag-TR | 1.554 | 47,4 | 60,5 | **68,7** |
+| PIQA-TR | 1.838 | 62,2 | 70,3 | **70,8** |
+| GSM8K-TR | 400 | 55,5 | 65,0 | **66,0** |
+| Dördünün ortalaması | | 54,4 | 64,0 | 66,4 |
+
+| Puan farkı [%95 aralık] | Sezgi − temel | Sezgi − Mert-Bilge |
+|---|---|---|
+| ARC-TR | +7,7 [+4,4, +10,9], p < 0,001 | +0,2 [−2,4, +2,7], p = 0,95 |
+| HellaSwag-TR | +13,1 [+10,4, +15,9], p < 0,001 | **−8,2 [−10,3, −6,0], p < 0,001** |
+| PIQA-TR | +8,2 [+5,9, +10,5], p < 0,001 | −0,4 [−2,4, +1,5], p = 0,70 |
+| GSM8K-TR | +9,5 [+3,8, +15,2], p = 0,002 | −1,0 [−5,7, +3,7], p = 0,76 |
+
+Burada anlamlı denen farkların hepsi, 12 karşılaştırma için yapılan Bonferroni düzeltmesinden sonra da anlamlı.
+
+**Bulgular.**
+1. **ARC, PIQA ve GSM8K'de Mert-Bilge ile ölçülebilir bir fark yok, HellaSwag'da Sezgi açıkça geride.** Fark bulunmaması eşitliğin kanıtı değil: aralıklar ARC ve PIQA'da yaklaşık ±2,5, GSM8K'de ±5 puana izin veriyor. Mert-Bilge kartına göre ≈53M token ile, v0.1 ise 11,9M token ile eğitildi.
+2. **Bu düzenekte temel modele göre kazancın tamamı bilgi değil.** BİLGEM temel model için HellaSwag-TR'de 58,40, PIQA-TR'de 72,91 bildiriyor; bizim örneksiz sohbet istemimizde 47,4 ve 62,2 alıyor. Yayımlanan PIQA puanı Sezgi'nin 70,3'ünün üstünde. BİLGEM'in ölçüm yöntemini bilmediğimiz için sayılar doğrudan karşılaştırılamaz; ancak kazancın bir kısmı büyük olasılıkla bu biçimde cevap vermeyi öğrenmekten geliyor.
+3. **GSM8K'deki kazanç büyük ölçüde durmakla ilgili.** Temel model cevaplarının %66'sında, Sezgi %99'unda duruyor. Temel model sık sık soruyu tekrarlıyor veya cevabından sonra yazmayı sürdürüyor. Son cevap yerine yazılan ilk cevap puanlanınca temel model %61,3'e çıkıyor ve fark +3,8 puana iniyor [−1,6, +9,1], p = 0,20.
+4. **Harf tercihleri.** Sezgi 1.554 HellaSwag sorusunun 657'sinde C diyor (doğrusu 422), 1.172 ARC sorusunun 444'ünde D diyor (doğrusu 285). Mert-Bilge de ARC'ta D'yi fazla seçiyor (450). Bu, doğruluğu düşürüyor olabilir; ne kadar olduğu ölçülmedi.
+
+**HellaSwag farkının sebebi bilinmiyor.** Adaylar: eğitim miktarı (4,4 kat fazla token), farklı veri (kökeni yüzünden bizim almadığımız 59.715 Atlas sohbeti), Sezgi'nin C tercihi ve Mert-Bilge'nin eğitim verisinin testle örtüşmesi; kartında bundan söz edilmiyor, biz de denetlemedik. Hiçbiri hakkında iddiada bulunmuyoruz.
+
+**Sınırlar.** 4-bit, örneksiz istem, test başına tek istem ve GSM8K-TR'den 400 soruluk alt küme. Mert-Bilge kendi şablonu ve varsayılan sistem istemiyle, diğer ikisi düz ChatML ile çalıştı. Bizim verimiz bu testlerle birebir örtüşmeye karşı denetlenmişti (007 numaralı kayıt). Bu koşudan sohbet kalitesi veya araç çağırma hakkında sonuç çıkmaz.
+
+**Kararlar.**
+- v0.1, en iyi Bilge-9B sohbet modeli olarak sunulmayacak.
+- Temel modele göre kazanç iddia edilmeden önce çoktan seçmeli testler, temel modele uygun bir biçimde (örnekli istemle) de ölçülecek.
+- v0.2 için aynı 4.964 soru kullanılacak; böylece daha fazla eğitimin etkisi soru soru sınanabilecek.
+
+**Açık sorular.**
+- Havuzun tamamıyla eğitim HellaSwag farkını kapatır mı?
+- Üç model kendi araç çağırma testimizde (019 numaralı kayıt) nasıl? Sıradaki koşu bu.

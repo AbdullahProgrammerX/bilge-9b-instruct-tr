@@ -23,6 +23,8 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [017](#017--evaluation-harness-for-base-sezgi-and-other-bilge-9b-models) | 2026-12-12 | Evaluation | Resumable harness: 4 Turkish benchmarks + tool calls, same settings for every model; Colab smoke run prepared |
 | [018](#018--colab-smoke-run-the-setup-works-tool10k-references-contain-invented-arguments) | 2026-12-12 | Evaluation / Data | Colab setup works for all three models; Tool10k references contain arguments the user never gave (74 % of conversations, upper bound) |
 | [019](#019--an-independent-turkish-tool-calling-test-with-paired-incomplete-requests) | 2026-12-12 | Evaluation | Own Turkish tool-calling test: 160 items, 50 complete/incomplete request pairs, no tool name or request shared with the training pool; not run yet |
+| [020](#020--v02-preparation-continuing-a-run-across-sessions-exact-token-count-a-quality-neutral-speed-up) | 2026-12-12 | Training | Split and uninterrupted training give identical weights on CPU; the full pool is 70.5M tokens (≈61 h at v0.1 speed); GPU check and speed benchmark pending |
+| [021](#021--main-benchmark-run-sezgi-v01-the-base-model-and-mert-bilge) | 2026-12-12 | Evaluation | 4,964 items × 3 models: Sezgi v0.1 above the base model in our setup, level with Mert-Bilge on three tests, 8 points behind on HellaSwag; part of the gain over the base is format and stopping |
 
 ---
 
@@ -750,3 +752,66 @@ So we make no "first Turkish tool benchmark" claim. Ours differs by being writte
 **Checks.** 9 new unit tests (31 in total pass), including perfect answers for all 160 items and a never-calling model that passes 0 of 50 pairs. The generated notebook's code was unpacked and run on CPU with a tiny random model. Not yet run on Colab or with a real model.
 
 **Next.** Run `outputs/colab/colab_tools.ipynb` for the three models after the main benchmark run. The result informs the Tool10k decision of log 018.
+
+## 020 · v0.2 preparation: continuing a run across sessions, exact token count, a quality-neutral speed-up
+**Date:** 2026-12-12 · **Stage:** Training
+
+**Question.** The full pool does not fit into one Kaggle session. Does a run that is stopped and resumed give the same model as an uninterrupted one, how long will v0.2 take, and can it be made faster without changing the result?
+
+**Resume check on CPU.** `scripts/check_resume.py` trains a tiny model twice with two processes for 24 steps: once without a break, once stopped at steps 9 and 17 and continued in new processes.
+| | Result |
+|---|---|
+| Examples seen at each step | identical; 192 of 192 micro-batches distinct, none skipped or repeated |
+| Final weights, split vs uninterrupted | identical (relative difference 0.0) |
+| Control: optimizer and random state deleted before resuming | relative difference 0.62, so the check detects a broken resume |
+| Resuming with a changed learning rate | refused |
+
+**Safeguards added to the training code.** A fingerprint of data, settings, world size and main library versions must match before a run continues. Each step records which examples it used. Kaggle jobs use pinned library versions; v0.1 did not, and its `accelerate` version is unknown. `scripts/kaggle_chain.py` starts one session after the other.
+
+**Exact size of the pool.** 110,650 conversations, **70.47M tokens** (2,048 limit): Marul 60.66M, EuroMultiSynth 6.26M, Tool10k 3.23M, Aya 0.30M, identity 0.02M. At v0.1's 323 tokens/s this is about 61 hours, more than two weekly Kaggle quotas of 30 hours.
+
+**Speed-up candidate.** Gradient checkpointing saves memory by recomputing activations. Switching it off for short sequences changes only memory and time: on CPU the gradients were exactly equal. 77 % of all tokens are in conversations of at most 1,024 tokens. GPU time and memory are not measured yet (`scripts/bench_speed.py`).
+
+**Status.** The same resume check on two GPUs and two real Kaggle sessions (`resume_a`, `resume_b`) is waiting in Kaggle's queue; the speed benchmark follows. Both results will be added in a later entry. The equality above was shown on CPU with a tiny model only.
+
+## 021 · Main benchmark run: Sezgi v0.1, the base model and Mert-Bilge
+**Date:** 2026-12-12 · **Stage:** Evaluation
+
+**Question.** How does v0.1 compare with the base model and with another chat model built on the same base?
+
+**Run (E02).** Free Colab T4, settings of log 017, all 4,964 items finished for each model. Because all models answered the same items, differences are tested on the items where two models disagree (exact McNemar test, `scripts/compare_evals.py`). Raw answers and full numbers: `docs/runs/colab_main/`.
+| Accuracy, % | Items | Base | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|---|
+| ARC-TR | 1,172 | 52.4 | **60.1** | 59.9 |
+| HellaSwag-TR | 1,554 | 47.4 | 60.5 | **68.7** |
+| PIQA-TR | 1,838 | 62.2 | 70.3 | **70.8** |
+| GSM8K-TR | 400 | 55.5 | 65.0 | **66.0** |
+| Mean of the four | | 54.4 | 64.0 | 66.4 |
+
+| Difference in points [95 % interval] | Sezgi − base | Sezgi − Mert-Bilge |
+|---|---|---|
+| ARC-TR | +7.7 [+4.4, +10.9], p < 0.001 | +0.2 [−2.4, +2.7], p = 0.95 |
+| HellaSwag-TR | +13.1 [+10.4, +15.9], p < 0.001 | **−8.2 [−10.3, −6.0], p < 0.001** |
+| PIQA-TR | +8.2 [+5.9, +10.5], p < 0.001 | −0.4 [−2.4, +1.5], p = 0.70 |
+| GSM8K-TR | +9.5 [+3.8, +15.2], p = 0.002 | −1.0 [−5.7, +3.7], p = 0.76 |
+
+All differences called significant here stay significant after a Bonferroni correction for the 12 comparisons.
+
+**Findings.**
+1. **No measurable difference from Mert-Bilge on ARC, PIQA and GSM8K, and clearly worse on HellaSwag.** An undetected difference is not proof of equality: the intervals allow about ±2.5 points on ARC and PIQA and ±5 on GSM8K. Mert-Bilge was trained on ≈53M tokens according to its card, v0.1 on 11.9M.
+2. **The gain over the base model in this setup is not all knowledge.** BİLGEM reports 58.40 on HellaSwag-TR and 72.91 on PIQA-TR for the base model; our zero-shot chat prompt gives it 47.4 and 62.2. The published PIQA score is above Sezgi's 70.3. BİLGEM's protocol is not known to us, so the numbers cannot be compared directly, but part of the gain is probably learning to answer in this format.
+3. **On GSM8K the gain is largely about stopping.** The base model stops in 66 % of its answers, Sezgi in 99 %. Often the base model repeats the question or continues after its answer. If the first stated answer is scored instead of the last, the base model reaches 61.3 % and the difference shrinks to +3.8 points [−1.6, +9.1], p = 0.20.
+4. **Letter preferences.** Sezgi answers C in 657 of 1,554 HellaSwag items (correct: 422) and D in 444 of 1,172 ARC items (correct: 285). Mert-Bilge also overuses D on ARC (450). This may cost accuracy; how much is not measured.
+
+**Why HellaSwag differs: not known.** Candidates are the amount of training (4.4 times more tokens), different data (59,715 Atlas conversations, which we excluded because of their origin), Sezgi's preference for C, and overlap of Mert-Bilge's training data with the benchmark, which its card does not discuss and which we have not checked. We make no claim about any of them.
+
+**Limits.** 4-bit, zero-shot, one prompt per task, and a 400-item subset of GSM8K-TR. Mert-Bilge ran with its own template and default system prompt, the other two with plain ChatML. Our data was checked for verbatim overlap with these benchmarks (log 007). No conclusion about chat quality or tool calling follows from this run.
+
+**Decisions.**
+- v0.1 is not presented as the best Bilge-9B chat model.
+- Before claiming a gain over the base model, the multiple-choice tasks are also measured in a way that suits a base model (few-shot prompts).
+- The same 4,964 items are used for v0.2, so the effect of more training can be tested item by item.
+
+**Open questions.**
+- Does training on the full pool close the HellaSwag gap?
+- How do the three models compare on our tool-calling test (log 019)? That run is next.

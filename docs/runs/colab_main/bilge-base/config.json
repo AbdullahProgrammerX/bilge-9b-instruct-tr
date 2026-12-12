@@ -1,0 +1,19 @@
+{
+ "settings": {
+  "model": "BILGEM-AI/Bilge-9B-base",
+  "revision": "80a1afcddd45b33cebad7924d3233316d33dde88",
+  "adapter_sha256": null,
+  "template": "chatml",
+  "quant": "nf4-double",
+  "compute_dtype": "torch.float16",
+  "decoding": "greedy, repetition_penalty 1.0",
+  "max_new": {
+   "gsm8k": 512,
+   "tools": 512
+  },
+  "batch": 8
+ },
+ "gpu": "Tesla T4",
+ "transformers": "5.27.1",
+ "torch": "2.14.1+cu130"
+}
