@@ -1,0 +1,47 @@
+{
+  "unused_ems_rows": 215907,
+  "gsm8k_revision": "7c5a4d00d3d5aa0da19971b5f8d9c254397d49f8",
+  "gsm8k": {
+    "raw": 7473,
+    "kept": 5874,
+    "calculation_wrong_or_changed": 1224,
+    "question_numbers_differ": 366,
+    "near_test_item": 5,
+    "benchmark_overlap": 4,
+    "characters": 2762640
+  },
+  "math": {
+    "unused": 9904,
+    "volume_weight_formula": 112,
+    "wrong_calculation": 16,
+    "topic_cap": 5643,
+    "kept": 4133,
+    "topics": {
+      "e-ticaret": 700,
+      "finans": 819,
+      "gezi": 700,
+      "diğer": 1914
+    },
+    "characters": 7997984
+  },
+  "rules": {
+    "kept": 2925,
+    "kinds": {
+      "keyword": 600,
+      "forbidden": 600,
+      "max_words": 600,
+      "min_words": 600,
+      "bullets": 600,
+      "paragraphs": 600,
+      "numbered": 600,
+      "plain": 600,
+      "no_exclamation": 15
+    },
+    "rules_per_row": {
+      "1": 1550,
+      "2": 860,
+      "3": 515
+    },
+    "characters": 7259483
+  }
+}
