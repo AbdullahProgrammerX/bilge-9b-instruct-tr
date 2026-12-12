@@ -86,6 +86,12 @@ def main() -> None:
     if not (args.model and args.tag):
         ap.error("--model and --tag are required")
 
+    d = out / args.tag
+    left = [t for t in args.tasks if {it["id"] for it in load_task(t, args.data, args.limit)}
+            - {r["id"] for r in read_jsonl(d / f"{t}.jsonl")}]
+    if not left:
+        return print(f"[{args.tag}] all items already done")
+
     import torch
     import transformers
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
@@ -96,13 +102,16 @@ def main() -> None:
     device = "cuda:0" if cuda else "cpu"
     dtype = torch.float16 if cuda else torch.float32
     t0 = time.time()
-    tok = AutoTokenizer.from_pretrained(args.model)
+    revision = None
+    if not Path(args.model).exists():  # pin and record the exact Hub version
+        from huggingface_hub import HfApi
+        revision = HfApi().model_info(args.model).sha
+    tok = AutoTokenizer.from_pretrained(args.model, revision=revision)
     tok.padding_side = "left"
     kw = {} if args.no_quant else {"quantization_config": BitsAndBytesConfig(
         load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)}
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dtype, device_map={"": device},
+    model = AutoModelForCausalLM.from_pretrained(args.model, revision=revision, dtype=dtype, device_map={"": device},
                                                  attn_implementation="sdpa", **kw)
-    revision = getattr(model.config, "_commit_hash", None)
     adapter_sha = None
     if args.adapter:
         from peft import PeftModel
@@ -119,11 +128,12 @@ def main() -> None:
     config = {"model": args.model, "revision": revision, "adapter_sha256": adapter_sha, "template": template,
               "quant": "none" if args.no_quant else "nf4-double", "compute_dtype": str(dtype),
               "decoding": "greedy, repetition_penalty 1.0", "max_new": MAX_NEW, "batch": args.batch}
-    d = out / args.tag
     d.mkdir(parents=True, exist_ok=True)
     cf = d / "config.json"
     if cf.exists():
         old = json.loads(cf.read_text(encoding="utf-8"))["settings"]
+        if old["revision"] is None:  # written before revisions were recorded
+            old["revision"] = revision
         if old != config:
             sys.exit(f"{d} was produced with other settings; use another --tag.\nold: {old}\nnew: {config}")
     cf.write_text(json.dumps({"settings": config, "gpu": torch.cuda.get_device_name(0) if cuda else "cpu",
@@ -138,7 +148,7 @@ def main() -> None:
         assert len(ids) == 1, f"{c!r} is not a single token"
         letter_ids.append(ids[0])
 
-    for task in args.tasks:
+    for task in left:
         items = load_task(task, args.data, args.limit)
         path = d / f"{task}.jsonl"
         kept = read_jsonl(path)
