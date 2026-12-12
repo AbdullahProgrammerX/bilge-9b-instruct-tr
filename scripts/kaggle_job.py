@@ -119,6 +119,16 @@ JOBS = {
         "steps": ["nproc; free -g | head -2; df -h /tmp | tail -1\n"
                   + "\n".join(f"python scripts/translate_gsm8k.py --model {m} --limit 30 --parallel 4 --hours 2 --out /kaggle/working/{m}.jsonl" for m in ("26b", "12b"))],
     },
+    "translate": {
+        "title": "sezgi-ceviri",
+        "about": ("Turkish translation of the GSM8K training split (MIT) with Gemma 4 26B, 8-bit, split over two T4s (log 028). "
+                  "If the 8-bit model does not fit, the 4-bit one is used."),
+        "light": True,
+        "inline": ["scripts/translate_gsm8k.py"],
+        "steps": ["nvidia-smi -L; df -h /tmp | tail -1\n"
+                  "RUN='python scripts/translate_gsm8k.py --servers 1 --parallel 12 --hours 10 --max-total 9.5'\n"
+                  "$RUN --model 26b-q8 --out /kaggle/working/gsm8k_tr.jsonl || $RUN --model 26b --out /kaggle/working/gsm8k_tr_q4.jsonl"],
+    },
     "gguf": {
         "title": "sezgi-v01-gguf",
         "about": ("Merge the v0.1 adapter into Bilge-9B-base and convert it to GGUF for llama.cpp. CPU session: no GPU quota. "
