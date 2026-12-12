@@ -1,0 +1,19 @@
+{
+  "id": "doganabdullah/sezgi-resume-b",
+  "title": "sezgi-resume-b",
+  "code_file": "job.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "doganabdullah/bilge-9b-instruct-tr-code"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "doganabdullah/bilge-9b-mirror",
+    "doganabdullah/sezgi-resume-a"
+  ]
+}

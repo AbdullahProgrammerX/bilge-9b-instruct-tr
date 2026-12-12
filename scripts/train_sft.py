@@ -15,6 +15,7 @@ T4 notes: no bf16 support -> fp16 autocast with fp32 LoRA weights; gradient chec
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import math
 import os
@@ -22,6 +23,7 @@ import random
 import subprocess
 import sys
 import time
+import zlib
 from pathlib import Path
 
 import torch
@@ -120,8 +122,14 @@ class SFTTrainer(Trainer):
     DDP wrapper. Loss normalization follows Trainer.compute_loss: a sum divided by the global number
     of target tokens in the accumulated batch, rescaled by the number of processes."""
 
+    def __init__(self, *args, **kw):
+        super().__init__(*args, **kw)
+        self.seen: list[int] = []  # checksums of this step's micro-batches, see BatchTraceCallback
+
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         labels = inputs.pop("labels")
+        if model.training:
+            self.seen.append(zlib.crc32(inputs["input_ids"].cpu().numpy().tobytes()))
         shift = labels[:, 1:]
         keep = (shift != -100).any(dim=0).nonzero().squeeze(-1)
         if keep.numel() == 0:  # cannot happen after SFTDataset filtering; keep the graph valid anyway
@@ -151,6 +159,39 @@ class ToolTokenSaveCallback(TrainerCallback):
             tool_tokens.save(self.model, Path(args.output_dir) / f"checkpoint-{state.global_step}")
 
 
+class BatchTraceCallback(TrainerCallback):
+    """Writes which examples every optimizer step used, one file per rank, so that a run split over several sessions can
+    be checked: no example skipped and none seen twice. Steps repeated after a resume are appended; the last line wins."""
+
+    def __init__(self, trainer):
+        self.trainer = trainer
+
+    def on_step_end(self, args, state, control, **kw):
+        with open(Path(args.output_dir) / f"trace_rank{args.process_index}.jsonl", "a", encoding="utf-8") as f:
+            f.write(json.dumps({"step": state.global_step, "seen": self.trainer.seen}) + "\n")
+        self.trainer.seen.clear()
+
+
+def check_same_run(out: Path, config: dict, resuming: bool) -> None:
+    """A resumed session must continue the same run: same data, settings and library versions."""
+    f = out / "run_config.json"
+    if resuming:
+        old = json.loads(f.read_text(encoding="utf-8"))
+        diff = {k: (old.get(k), config.get(k)) for k in sorted(old.keys() | config.keys()) if old.get(k) != config.get(k)}
+        if diff:
+            sys.exit(f"refusing to resume, the run has changed (old, new): {diff}")
+    else:
+        f.write_text(json.dumps(config, indent=1), encoding="utf-8")
+
+
+def data_fingerprint(ds: SFTDataset) -> str:
+    """Hash of the exact token ids and labels, in order."""
+    h = hashlib.sha256()
+    for ex in ds.items:
+        h.update(json.dumps([ex["input_ids"], ex["labels"]]).encode())
+    return h.hexdigest()[:16]
+
+
 class ThroughputCallback(TrainerCallback):
     """Logs real throughput from Trainer's own count of non-padding input tokens (all processes)."""
 
@@ -175,13 +216,14 @@ class TimeBudgetCallback(TrainerCallback):
     (12 h hard limit) never kills the job before the adapter is written. The decision is
     all-reduced so every DDP rank stops on the same step (one rank stopping alone would hang)."""
 
-    def __init__(self, hours: float):
-        self.budget = hours * 3600
+    def __init__(self, hours: float | None, stop_at_step: int | None = None):
+        self.budget = hours * 3600 if hours else math.inf
+        self.stop_at_step = stop_at_step or math.inf
         self.t0 = time.time()
         self.triggered_at_step = None
 
     def on_step_end(self, args, state, control, **kw):
-        flag = torch.tensor([float(time.time() - self.t0 > self.budget)],
+        flag = torch.tensor([float(time.time() - self.t0 > self.budget or state.global_step >= self.stop_at_step)],
                             device="cuda" if torch.cuda.is_available() else "cpu")
         if torch.distributed.is_available() and torch.distributed.is_initialized():
             torch.distributed.all_reduce(flag, op=torch.distributed.ReduceOp.MAX)
@@ -231,6 +273,57 @@ def relaunch_ddp(model_id: str) -> None:
     sys.exit(subprocess.call(cmd))
 
 
+def training_args(args, **over) -> TrainingArguments:
+    """The one definition of the training settings (scripts/check_resume.py overrides only the GPU-specific ones)."""
+    return TrainingArguments(**{**dict(
+        output_dir=args.out, num_train_epochs=args.epochs, max_steps=args.max_steps,
+        per_device_train_batch_size=args.batch, per_device_eval_batch_size=1,
+        gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
+        lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, max_grad_norm=1.0,
+        fp16=True, optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
+        logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
+        save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
+        report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False,
+        include_num_input_tokens_seen="non_padding", ddp_find_unused_parameters=False), **over})
+
+
+def fit(trainer: SFTTrainer, model, args, train_ds: SFTDataset, world: int) -> tuple[float, TimeBudgetCallback | None]:
+    """Train from the start or from the last checkpoint. Returns (training seconds of this session, budget callback)."""
+    import peft
+    import transformers
+    from transformers.trainer_utils import get_last_checkpoint
+    out = Path(args.out)
+    last = get_last_checkpoint(args.out) if out.exists() else None
+    if args.resume and not last:
+        sys.exit(f"--resume: no checkpoint in {args.out}")
+    if not args.resume and last:
+        sys.exit(f"{args.out} already holds {last}: use --resume or another --out")
+    if trainer.is_world_process_zero():
+        out.mkdir(parents=True, exist_ok=True)
+        per_run = ("model", "data", "out", "resume", "time_budget_hours", "stop_at_step", "max_val", "save_steps", "eval_steps")
+        config = {k: v for k, v in vars(args).items() if k not in per_run}
+        config |= {"data_sha256": data_fingerprint(train_ds), "train_examples": len(train_ds), "world_size": world,
+                   "torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__}
+        check_same_run(out, config, args.resume)
+    trainer.add_callback(BatchTraceCallback(trainer))
+    if args.tool_token_init == "mean":
+        trainer.add_callback(ToolTokenSaveCallback(model))
+    budget = None
+    if args.time_budget_hours or args.stop_at_step:
+        budget = TimeBudgetCallback(args.time_budget_hours, args.stop_at_step)
+        trainer.add_callback(budget)
+    if args.resume and args.tool_token_init == "mean":
+        if not tool_tokens.load_into(model, last, trainable=True):
+            sys.exit(f"{last} has no {tool_tokens.FILENAME}")
+        if trainer.is_world_process_zero():
+            print("tool-token rows restored from", last)
+    t0 = time.time()
+    if budget:
+        budget.t0 = t0
+    trainer.train(resume_from_checkpoint=last if args.resume else None)
+    return time.time() - t0, budget
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
@@ -255,6 +348,7 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--time-budget-hours", type=float, default=None,
                     help="stop training (and save) after this many hours of training wall time")
+    ap.add_argument("--stop-at-step", type=int, default=None, help="end this session (and save) at this step; the LR schedule still covers the whole run")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
     if "LOCAL_RANK" not in os.environ and torch.cuda.device_count() > 1:
@@ -299,33 +393,10 @@ def main() -> None:
     if is_main:
         model.print_trainable_parameters()
 
-    targs = TrainingArguments(
-        output_dir=args.out, num_train_epochs=args.epochs, max_steps=args.max_steps,
-        per_device_train_batch_size=args.batch, per_device_eval_batch_size=1,
-        gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
-        lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, max_grad_norm=1.0,
-        fp16=True, optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
-        logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
-        save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
-        report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False,
-        include_num_input_tokens_seen="non_padding", ddp_find_unused_parameters=False)
-    trainer = SFTTrainer(model=model, args=targs, train_dataset=train_ds, eval_dataset=val_ds,
-                         data_collator=collate(tok.pad_token_id), callbacks=[ThroughputCallback()])
-    if args.tool_token_init == "mean":
-        trainer.add_callback(ToolTokenSaveCallback(model))
-    budget = TimeBudgetCallback(args.time_budget_hours) if args.time_budget_hours else None
-    if budget:
-        trainer.add_callback(budget)
-    if args.resume and args.tool_token_init == "mean":
-        from transformers.trainer_utils import get_last_checkpoint
-        last = get_last_checkpoint(args.out)
-        if last and tool_tokens.load_into(model, last, trainable=True) and is_main:
-            print("tool-token rows restored from", last)
-    t0 = time.time()
-    if budget:
-        budget.t0 = t0
-    trainer.train(resume_from_checkpoint=args.resume or None)
-    train_time = time.time() - t0
+    throughput = ThroughputCallback()
+    trainer = SFTTrainer(model=model, args=training_args(args), train_dataset=train_ds, eval_dataset=val_ds,
+                         data_collator=collate(tok.pad_token_id), callbacks=[throughput])
+    train_time, budget = fit(trainer, model, args, train_ds, world)
     trainer.save_model(f"{args.out}/adapter")
     if args.tool_token_init == "mean" and is_main:
         tool_tokens.save(model, f"{args.out}/adapter")
@@ -338,13 +409,14 @@ def main() -> None:
     samples = generate_samples(model, tok)
 
     tokens_seen = int(trainer.state.num_input_tokens_seen)
+    session_tokens = tokens_seen - int(throughput.tokens0)  # a resumed run starts with the earlier sessions' count
     summary = {"args": vars(args), "world_size": world, "train_examples": len(train_ds), "avg_tokens": avg_tokens,
                "train_hours": round(train_time / 3600, 3), "steps": trainer.state.global_step,
-               "tokens_seen": tokens_seen,
+               "tokens_seen": tokens_seen, "session_tokens": session_tokens,
                "stopped_by_time_budget_at_step": budget.triggered_at_step if budget else None,
                "max_gpu_mem_gb": round(mem.item(), 2),
                "eval": metrics, "log_history": trainer.state.log_history, "samples": samples}
-    summary["tokens_per_sec"] = round(tokens_seen / train_time, 1)
+    summary["tokens_per_sec"] = round(session_tokens / train_time, 1)
     summary["hours_per_10M_tokens"] = round(1e7 / summary["tokens_per_sec"] / 3600, 2)
     Path(args.out).mkdir(parents=True, exist_ok=True)
     Path(f"{args.out}/summary.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
