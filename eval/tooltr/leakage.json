@@ -1,0 +1,14 @@
+{
+ "tool_names": 33,
+ "tool_names_in_pool": {},
+ "requests": 168,
+ "whole_requests_in_pool": {},
+ "word_5grams": 569,
+ "word_5grams_in_pool": {
+  "izmir de hava nasıl olacak": 11,
+  "var mı bir de yarın": 3,
+  "20 ekim saat 15 00": 1,
+  "sabah 06 45 e alarm": 1,
+  "bu akşam 20 00 ye": 1
+ }
+}

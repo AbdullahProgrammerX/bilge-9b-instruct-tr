@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bilgetr import tooltr  # noqa: E402
 from bilgetr.chat_format import render_text  # noqa: E402
 from bilgetr.evalsuite import LETTERS, MAX_NEW, MC_TASKS, TASKS, load_task, score_generation  # noqa: E402
 
@@ -58,6 +59,14 @@ def summarize(out: Path) -> None:
                 if task == "tools":
                     note += (f", right tools {sum(r['names_match'] for r in rows) / n:.0%}, "
                              f"extra calls in {sum(r['extra_calls'] > 0 for r in rows)}/{n}")
+            if task == "tooltr":
+                good, pairs = tooltr.pair_accuracy(rows)
+                cats = [(c, [r for r in rows if r["cat"] == c]) for c in tooltr.CATEGORIES]
+                note += f", pairs {good}/{pairs}, " + ", ".join(
+                    f"{c} {sum(r['correct'] for r in rs)}/{len(rs)}" for c, rs in cats if rs)
+                called = [r for r in rows if "format_ok" in r and r["tried_call"]]
+                if called:
+                    note += f", format ok in {sum(r['format_ok'] for r in called)}/{len(called)} calls"
             print(f"{d.name:<14}{task:<11}{n:>5}{k / n:>9.1%}  {f'{lo:.0%}-{hi:.0%}':<15}{note}")
 
 
@@ -141,6 +150,7 @@ def main() -> None:
         old = json.loads(cf.read_text(encoding="utf-8"))["settings"]
         if old["revision"] is None:  # written before revisions were recorded
             old["revision"] = revision
+        old["max_new"] = {**config["max_new"], **old["max_new"]}  # tasks added to the suite later
         if old != config:
             sys.exit(f"{d} was produced with other settings; use another --tag.\nold: {old}\nnew: {config}")
     cf.write_text(json.dumps({"settings": config, "gpu": torch.cuda.get_device_name(0) if cuda else "cpu",

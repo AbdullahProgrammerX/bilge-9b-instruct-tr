@@ -1,0 +1,875 @@
+{
+ "system": "Sen Türkçe konuşan bir asistansın. Bugünün tarihi: 14 Ekim 2026, Çarşamba. Saat: 10.30.",
+ "tools": {
+  "sehir_hava_tahmini_bak": {
+   "type": "function",
+   "function": {
+    "name": "sehir_hava_tahmini_bak",
+    "description": "Bir şehrin belirli bir gündeki hava tahminini getirir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "sehir": {
+       "type": "string",
+       "description": "Şehir adı"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "sehir",
+      "tarih"
+     ]
+    }
+   }
+  },
+  "doviz_hesapla": {
+   "type": "function",
+   "function": {
+    "name": "doviz_hesapla",
+    "description": "Bir tutarı güncel kurla başka bir para birimine çevirir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "tutar": {
+       "type": "number",
+       "description": "Çevrilecek tutar"
+      },
+      "kaynak": {
+       "type": "string",
+       "description": "Kaynak para birimi",
+       "enum": [
+        "TRY",
+        "USD",
+        "EUR",
+        "GBP"
+       ]
+      },
+      "hedef": {
+       "type": "string",
+       "description": "Hedef para birimi",
+       "enum": [
+        "TRY",
+        "USD",
+        "EUR",
+        "GBP"
+       ]
+      }
+     },
+     "required": [
+      "tutar",
+      "kaynak",
+      "hedef"
+     ]
+    }
+   }
+  },
+  "alarm_ekle": {
+   "type": "function",
+   "function": {
+    "name": "alarm_ekle",
+    "description": "Telefona alarm ekler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      },
+      "saat": {
+       "type": "string",
+       "description": "SS:DD"
+      }
+     },
+     "required": [
+      "tarih",
+      "saat"
+     ]
+    }
+   }
+  },
+  "takvim_kaydi_olustur": {
+   "type": "function",
+   "function": {
+    "name": "takvim_kaydi_olustur",
+    "description": "Kullanıcının takvimine etkinlik ekler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "baslik": {
+       "type": "string",
+       "description": "Etkinliğin adı"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      },
+      "saat": {
+       "type": "string",
+       "description": "SS:DD"
+      }
+     },
+     "required": [
+      "baslik",
+      "tarih",
+      "saat"
+     ]
+    }
+   }
+  },
+  "mesaj_ilet": {
+   "type": "function",
+   "function": {
+    "name": "mesaj_ilet",
+    "description": "Rehberdeki bir kişiye kısa mesaj gönderir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "kisi": {
+       "type": "string",
+       "description": "Alıcının adı"
+      },
+      "metin": {
+       "type": "string",
+       "description": "Gönderilecek mesaj"
+      }
+     },
+     "required": [
+      "kisi",
+      "metin"
+     ]
+    }
+   }
+  },
+  "siparis_nerede": {
+   "type": "function",
+   "function": {
+    "name": "siparis_nerede",
+    "description": "Bir siparişin kargo durumunu gösterir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "siparis_no": {
+       "type": "string",
+       "description": "Sipariş numarası"
+      }
+     },
+     "required": [
+      "siparis_no"
+     ]
+    }
+   }
+  },
+  "iade_talebi_ac": {
+   "type": "function",
+   "function": {
+    "name": "iade_talebi_ac",
+    "description": "Bir sipariş için iade talebi açar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "siparis_no": {
+       "type": "string",
+       "description": "Sipariş numarası"
+      },
+      "neden": {
+       "type": "string",
+       "description": "İade nedeni",
+       "enum": [
+        "hasarli",
+        "yanlis_urun",
+        "beden_uymadi",
+        "vazgecti"
+       ]
+      }
+     },
+     "required": [
+      "siparis_no",
+      "neden"
+     ]
+    }
+   }
+  },
+  "otobus_sefer_listesi": {
+   "type": "function",
+   "function": {
+    "name": "otobus_sefer_listesi",
+    "description": "Şehirler arası otobüs seferlerini listeler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "kalkis": {
+       "type": "string",
+       "description": "Kalkış şehri"
+      },
+      "varis": {
+       "type": "string",
+       "description": "Varış şehri"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "kalkis",
+      "varis",
+      "tarih"
+     ]
+    }
+   }
+  },
+  "bos_oda_listele": {
+   "type": "function",
+   "function": {
+    "name": "bos_oda_listele",
+    "description": "Boş otel odalarını listeler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "sehir": {
+       "type": "string",
+       "description": "Şehir adı"
+      },
+      "giris": {
+       "type": "string",
+       "description": "Giriş tarihi, YYYY-AA-GG"
+      },
+      "cikis": {
+       "type": "string",
+       "description": "Çıkış tarihi, YYYY-AA-GG"
+      },
+      "kisi_sayisi": {
+       "type": "integer",
+       "description": "Konaklayacak kişi sayısı"
+      }
+     },
+     "required": [
+      "sehir",
+      "giris",
+      "cikis",
+      "kisi_sayisi"
+     ]
+    }
+   }
+  },
+  "restoranda_yer_ayir": {
+   "type": "function",
+   "function": {
+    "name": "restoranda_yer_ayir",
+    "description": "Bir restoranda masa ayırtır.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "restoran": {
+       "type": "string",
+       "description": "Restoranın adı"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      },
+      "saat": {
+       "type": "string",
+       "description": "SS:DD"
+      },
+      "kisi_sayisi": {
+       "type": "integer",
+       "description": "Kişi sayısı"
+      }
+     },
+     "required": [
+      "restoran",
+      "tarih",
+      "saat",
+      "kisi_sayisi"
+     ]
+    }
+   }
+  },
+  "kredi_taksidi": {
+   "type": "function",
+   "function": {
+    "name": "kredi_taksidi",
+    "description": "Kredinin aylık taksidini hesaplar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "tutar": {
+       "type": "number",
+       "description": "Kredi tutarı, TL"
+      },
+      "vade_ay": {
+       "type": "integer",
+       "description": "Vade, ay"
+      },
+      "aylik_faiz": {
+       "type": "number",
+       "description": "Aylık faiz oranı, yüzde. Örnek: 2.5"
+      }
+     },
+     "required": [
+      "tutar",
+      "vade_ay",
+      "aylik_faiz"
+     ]
+    }
+   }
+  },
+  "vki_hesapla": {
+   "type": "function",
+   "function": {
+    "name": "vki_hesapla",
+    "description": "Vücut kitle indeksini hesaplar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "kilo_kg": {
+       "type": "number",
+       "description": "Kilo, kg"
+      },
+      "boy_cm": {
+       "type": "number",
+       "description": "Boy, cm"
+      }
+     },
+     "required": [
+      "kilo_kg",
+      "boy_cm"
+     ]
+    }
+   }
+  },
+  "fatura_borcu": {
+   "type": "function",
+   "function": {
+    "name": "fatura_borcu",
+    "description": "Bir aboneliğin ödenmemiş fatura borcunu gösterir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "abone_no": {
+       "type": "string",
+       "description": "Abone numarası"
+      },
+      "tur": {
+       "type": "string",
+       "description": "Fatura türü",
+       "enum": [
+        "elektrik",
+        "su",
+        "dogalgaz"
+       ]
+      }
+     },
+     "required": [
+      "abone_no",
+      "tur"
+     ]
+    }
+   }
+  },
+  "acik_eczane": {
+   "type": "function",
+   "function": {
+    "name": "acik_eczane",
+    "description": "Bir ilçedeki nöbetçi eczaneleri listeler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "il": {
+       "type": "string",
+       "description": "İl"
+      },
+      "ilce": {
+       "type": "string",
+       "description": "İlçe"
+      }
+     },
+     "required": [
+      "il",
+      "ilce"
+     ]
+    }
+   }
+  },
+  "kargo_fiyati": {
+   "type": "function",
+   "function": {
+    "name": "kargo_fiyati",
+    "description": "İki il arasındaki kargo ücretini hesaplar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "cikis_ili": {
+       "type": "string",
+       "description": "Gönderinin çıkacağı il"
+      },
+      "varis_ili": {
+       "type": "string",
+       "description": "Gönderinin gideceği il"
+      },
+      "agirlik_kg": {
+       "type": "number",
+       "description": "Ağırlık, kg"
+      }
+     },
+     "required": [
+      "cikis_ili",
+      "varis_ili",
+      "agirlik_kg"
+     ]
+    }
+   }
+  },
+  "lamba_parlakligi": {
+   "type": "function",
+   "function": {
+    "name": "lamba_parlakligi",
+    "description": "Evdeki bir odanın ışık parlaklığını ayarlar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "oda": {
+       "type": "string",
+       "description": "Oda adı"
+      },
+      "yuzde": {
+       "type": "integer",
+       "description": "Parlaklık, 0-100"
+      }
+     },
+     "required": [
+      "oda",
+      "yuzde"
+     ]
+    }
+   }
+  },
+  "klima_derecesi": {
+   "type": "function",
+   "function": {
+    "name": "klima_derecesi",
+    "description": "Evdeki bir odanın klimasını ayarlar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "oda": {
+       "type": "string",
+       "description": "Oda adı"
+      },
+      "derece": {
+       "type": "integer",
+       "description": "Sıcaklık, °C"
+      }
+     },
+     "required": [
+      "oda",
+      "derece"
+     ]
+    }
+   }
+  },
+  "muayene_randevusu": {
+   "type": "function",
+   "function": {
+    "name": "muayene_randevusu",
+    "description": "Hastaneden muayene randevusu alır.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "sehir": {
+       "type": "string",
+       "description": "Şehir adı"
+      },
+      "bolum": {
+       "type": "string",
+       "description": "Tıbbi bölüm"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "sehir",
+      "bolum",
+      "tarih"
+     ]
+    }
+   }
+  },
+  "kayitli_kisiye_havale": {
+   "type": "function",
+   "function": {
+    "name": "kayitli_kisiye_havale",
+    "description": "Kayıtlı bir alıcıya para gönderir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "alici": {
+       "type": "string",
+       "description": "Alıcının adı"
+      },
+      "tutar": {
+       "type": "number",
+       "description": "Tutar, TL"
+      }
+     },
+     "required": [
+      "alici",
+      "tutar"
+     ]
+    }
+   }
+  },
+  "ucus_bilgisi": {
+   "type": "function",
+   "function": {
+    "name": "ucus_bilgisi",
+    "description": "Bir uçuşun kalkış ve rötar bilgisini verir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "ucus_kodu": {
+       "type": "string",
+       "description": "Uçuş kodu"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "ucus_kodu",
+      "tarih"
+     ]
+    }
+   }
+  },
+  "film_seans_saatleri": {
+   "type": "function",
+   "function": {
+    "name": "film_seans_saatleri",
+    "description": "Bir filmin bir şehirdeki seanslarını listeler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "film": {
+       "type": "string",
+       "description": "Filmin adı"
+      },
+      "sehir": {
+       "type": "string",
+       "description": "Şehir adı"
+      },
+      "tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "film",
+      "sehir",
+      "tarih"
+     ]
+    }
+   }
+  },
+  "deftere_yaz": {
+   "type": "function",
+   "function": {
+    "name": "deftere_yaz",
+    "description": "Not defterine yeni bir not yazar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "baslik": {
+       "type": "string",
+       "description": "Notun başlığı"
+      },
+      "icerik": {
+       "type": "string",
+       "description": "Notun içeriği"
+      }
+     },
+     "required": [
+      "baslik",
+      "icerik"
+     ]
+    }
+   }
+  },
+  "magaza_stogu": {
+   "type": "function",
+   "function": {
+    "name": "magaza_stogu",
+    "description": "Bir ürünün bir mağazada olup olmadığına bakar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "urun_kodu": {
+       "type": "string",
+       "description": "Ürün kodu"
+      },
+      "sehir": {
+       "type": "string",
+       "description": "Mağazanın bulunduğu şehir"
+      }
+     },
+     "required": [
+      "urun_kodu",
+      "sehir"
+     ]
+    }
+   }
+  },
+  "yakit_gideri": {
+   "type": "function",
+   "function": {
+    "name": "yakit_gideri",
+    "description": "Bir yolculuğun yakıt giderini hesaplar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "mesafe_km": {
+       "type": "number",
+       "description": "Mesafe, km"
+      },
+      "tuketim": {
+       "type": "number",
+       "description": "100 km'de tüketim, litre"
+      },
+      "litre_fiyati": {
+       "type": "number",
+       "description": "Yakıtın litre fiyatı, TL"
+      }
+     },
+     "required": [
+      "mesafe_km",
+      "tuketim",
+      "litre_fiyati"
+     ]
+    }
+   }
+  },
+  "arac_kirala": {
+   "type": "function",
+   "function": {
+    "name": "arac_kirala",
+    "description": "Kiralık araç ayırtır.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "sehir": {
+       "type": "string",
+       "description": "Teslim alınacak şehir"
+      },
+      "alis": {
+       "type": "string",
+       "description": "Alış tarihi, YYYY-AA-GG"
+      },
+      "iade": {
+       "type": "string",
+       "description": "İade tarihi, YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "sehir",
+      "alis",
+      "iade"
+     ]
+    }
+   }
+  },
+  "yol_suresi": {
+   "type": "function",
+   "function": {
+    "name": "yol_suresi",
+    "description": "İki nokta arasındaki araçla yol süresini verir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "baslangic": {
+       "type": "string",
+       "description": "Başlangıç noktası"
+      },
+      "hedef": {
+       "type": "string",
+       "description": "Varış noktası"
+      }
+     },
+     "required": [
+      "baslangic",
+      "hedef"
+     ]
+    }
+   }
+  },
+  "etkinlik_bileti_satin_al": {
+   "type": "function",
+   "function": {
+    "name": "etkinlik_bileti_satin_al",
+    "description": "Bir etkinlik için bilet satın alır.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "etkinlik_kodu": {
+       "type": "string",
+       "description": "Etkinlik kodu"
+      },
+      "adet": {
+       "type": "integer",
+       "description": "Bilet sayısı"
+      }
+     },
+     "required": [
+      "etkinlik_kodu",
+      "adet"
+     ]
+    }
+   }
+  },
+  "ders_notu_goster": {
+   "type": "function",
+   "function": {
+    "name": "ders_notu_goster",
+    "description": "Bir öğrencinin bir dersteki notunu gösterir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "ogrenci_no": {
+       "type": "string",
+       "description": "Öğrenci numarası"
+      },
+      "ders": {
+       "type": "string",
+       "description": "Dersin adı"
+      }
+     },
+     "required": [
+      "ogrenci_no",
+      "ders"
+     ]
+    }
+   }
+  },
+  "fatura_kes": {
+   "type": "function",
+   "function": {
+    "name": "fatura_kes",
+    "description": "Bir müşteriye fatura düzenler.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "musteri": {
+       "type": "string",
+       "description": "Müşterinin adı"
+      },
+      "tutar": {
+       "type": "number",
+       "description": "KDV hariç tutar, TL"
+      },
+      "kdv": {
+       "type": "integer",
+       "description": "KDV oranı, yüzde"
+      }
+     },
+     "required": [
+      "musteri",
+      "tutar",
+      "kdv"
+     ]
+    }
+   }
+  },
+  "geri_sayim_baslat": {
+   "type": "function",
+   "function": {
+    "name": "geri_sayim_baslat",
+    "description": "Geri sayım başlatır.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "dakika": {
+       "type": "integer",
+       "description": "Süre, dakika"
+      }
+     },
+     "required": [
+      "dakika"
+     ]
+    }
+   }
+  },
+  "sifre_yenile": {
+   "type": "function",
+   "function": {
+    "name": "sifre_yenile",
+    "description": "Hesaba şifre yenileme bağlantısı gönderir.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "eposta": {
+       "type": "string",
+       "description": "Hesabın e-posta adresi"
+      }
+     },
+     "required": [
+      "eposta"
+     ]
+    }
+   }
+  },
+  "abonelik_iptali": {
+   "type": "function",
+   "function": {
+    "name": "abonelik_iptali",
+    "description": "Bir aboneliği iptal eder.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "abonelik_no": {
+       "type": "string",
+       "description": "Abonelik numarası"
+      }
+     },
+     "required": [
+      "abonelik_no"
+     ]
+    }
+   }
+  },
+  "gorev_ver": {
+   "type": "function",
+   "function": {
+    "name": "gorev_ver",
+    "description": "Ekipten birine görev atar.",
+    "parameters": {
+     "type": "object",
+     "properties": {
+      "kisi": {
+       "type": "string",
+       "description": "Görevi yapacak kişi"
+      },
+      "gorev": {
+       "type": "string",
+       "description": "Görevin açıklaması"
+      },
+      "son_tarih": {
+       "type": "string",
+       "description": "YYYY-AA-GG"
+      }
+     },
+     "required": [
+      "kisi",
+      "gorev",
+      "son_tarih"
+     ]
+    }
+   }
+  }
+ }
+}

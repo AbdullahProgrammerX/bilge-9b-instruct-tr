@@ -48,3 +48,4 @@ Thumbs.db
 .vscode/
 .idea/
 !docs/runs/**/*.jsonl
+!eval/tooltr/*.jsonl

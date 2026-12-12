@@ -7,6 +7,7 @@ Tasks
   tools                 greedy generation against reference calls. The items come from the validation
                         split of a set Sezgi was trained on: IN-DISTRIBUTION for Sezgi, so this task
                         must not be used to claim an advantage over other models.
+  tooltr                our own Turkish tool-calling test (eval/tooltr), scored in bilgetr/tooltr.py.
 """
 from __future__ import annotations
 
@@ -15,12 +16,13 @@ import random
 import re
 from pathlib import Path
 
+from . import tooltr
 from .chat_format import parse_tool_calls, render_system
 
 LETTERS = "ABCDEFGH"
 MC_TASKS = ("arc", "hellaswag", "piqa")
-TASKS = MC_TASKS + ("gsm8k", "tools")
-MAX_NEW = {"gsm8k": 512, "tools": 512}
+TASKS = MC_TASKS + ("gsm8k", "tools", "tooltr")
+MAX_NEW = {"gsm8k": 512, "tools": 512, "tooltr": 512}
 
 
 def _mc_prompt(intro: str, question: str, choices: list[str]) -> str:
@@ -65,6 +67,8 @@ def load_task(task: str, root: Path, n: int | None = None, seed: int = 0) -> lis
                 # the tool section goes into an ordinary system turn: the same text for every model
                 items.append({"id": r["id"], "gold": msgs[k].get("tool_calls") or [],
                               "messages": [{"role": "system", "content": render_system(system, r["tools"])}, *turns]})
+    elif task == "tooltr":
+        items = tooltr.load(root / "tooltr")
     else:
         raise ValueError(task)
     for it in items:
@@ -120,6 +124,8 @@ def score_generation(task: str, gold, text: str) -> dict:
     if task == "gsm8k":
         pred, g = extract_answer(text), to_number(gold)
         return {"pred": pred, "correct": pred is not None and g is not None and abs(pred - g) < 1e-6}
+    if task == "tooltr":
+        return tooltr.score(gold, text)
     calls = parse_tool_calls(text)
     names, want = [c["name"] for c in calls], [c["name"] for c in gold]
     return {"n_calls": len(calls), "n_gold": len(gold), "valid_json": bool(calls) and None not in names,

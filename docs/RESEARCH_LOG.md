@@ -22,6 +22,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [016](#016--v01-results-no-duplicates-to-remove-other-bilge-9b-chat-models-exist) | 2026-12-12 | Training / Data / Related work | v0.1: 11.9M tokens, eval loss 1.3654, loss 18 % below base; no near-duplicates in Marul; other Bilge-9B chat models exist, so no "first" claim |
 | [017](#017--evaluation-harness-for-base-sezgi-and-other-bilge-9b-models) | 2026-12-12 | Evaluation | Resumable harness: 4 Turkish benchmarks + tool calls, same settings for every model; Colab smoke run prepared |
 | [018](#018--colab-smoke-run-the-setup-works-tool10k-references-contain-invented-arguments) | 2026-12-12 | Evaluation / Data | Colab setup works for all three models; Tool10k references contain arguments the user never gave (74 % of conversations, upper bound) |
+| [019](#019--an-independent-turkish-tool-calling-test-with-paired-incomplete-requests) | 2026-12-12 | Evaluation | Own Turkish tool-calling test: 160 items, 50 complete/incomplete request pairs, no tool name or request shared with the training pool; not run yet |
 
 ---
 
@@ -712,3 +713,40 @@ This is a lexical proxy and an upper bound: inferred values count as not found. 
 - Main run next: all ARC-TR, HellaSwag-TR and PIQA-TR items, and a fixed 400-item subset of GSM8K-TR, for the three models.
 
 **Open question (needs the user's decision before v0.2).** Should the Tool10k conversations with invented arguments stay in the pool? They are 3.6 % of all conversations but about 29 % of all tool calls. This revisits the decision of log 016 to leave the data unchanged.
+
+## 019 · An independent Turkish tool-calling test with paired incomplete requests
+**Date:** 2026-12-12 · **Stage:** Evaluation
+
+**Question.** Does a model call the right tool when it has everything it needs, ask when one value is missing, and stay silent when no tool fits? The Tool10k items could not answer this (log 018).
+
+**Related work checked first.**
+- **MASSIVE-Agents** (Findings of EMNLP 2025, 52 languages) already covers Turkish function calling with 1,163 items. It removes incomplete, multi-turn and multi-function utterances, and its prompt says "Do not ask any clarifying questions".
+- **When2Call** (NAACL 2025) tests the choice between calling, asking and declining, in English.
+- **bilalabic/turkish-tool-calling** (Hugging Face) is a machine translation of xLAM and When2Call with clarification and unavailable-tool labels. Its card reports no human review, according to our automated reading of the page.
+
+So we make no "first Turkish tool benchmark" claim. Ours differs by being written directly in Turkish and by pairing each complete request with an incomplete one.
+
+**Design (D07).** 160 items, 33 tools, 3 to 4 tools offered per item. Source: `scripts/build_tooltr.py`; readable list: `eval/tooltr/REVIEW.md`.
+| Category | Items | Right action |
+|---|---|---|
+| full | 50 | one exact call |
+| missing | 50 | ask for the one value removed from the paired request; same tools |
+| multi | 15 | two independent calls |
+| none | 30 | no call: 15 ordinary questions, 15 requests that no offered tool can do |
+| followup | 15 | 8: call after the user supplies the value; 7: answer from a tool result |
+
+- **Main metric:** pair accuracy, i.e. both requests of a pair right. "Always call" and "never call" both score 0.
+- **Action, tool, arguments and format are scored separately.** A correct call in plain JSON counts as correct; only the format score is lost. This answers the problem seen with Mert-Bilge in log 017.
+- **Strict parts:** argument types follow the schema, extra calls and extra arguments are errors. Text is compared without case, diacritics and punctuation.
+
+**Leakage check** (`eval/tooltr/leakage.json`). None of the 33 tool names and none of the requests (3 words or longer) occurs in our training pool. Of 569 word 5-grams 5 occur, all everyday phrases such as "20 ekim saat 15 00". In the first draft 10 tool names and one greeting did occur; they were replaced. Marul covers similar everyday domains, so the test is independent in content but not in topic.
+
+**Limits.**
+- The items were drafted with an AI assistant and still need a human review before results are published.
+- "Asked for the missing value" is decided with key word stems. Every such answer must be read before a score is reported.
+- For "none" items only the absence of a call is checked. A false claim such as "done, I changed it" must be found by reading.
+- The system prompt is the one Sezgi was trained with, which favours Sezgi. With 50 pairs the 95 % interval is about ±14 points.
+
+**Checks.** 9 new unit tests (31 in total pass), including perfect answers for all 160 items and a never-calling model that passes 0 of 50 pairs. The generated notebook's code was unpacked and run on CPU with a tiny random model. Not yet run on Colab or with a real model.
+
+**Next.** Run `outputs/colab/colab_tools.ipynb` for the three models after the main benchmark run. The result informs the Tool10k decision of log 018.

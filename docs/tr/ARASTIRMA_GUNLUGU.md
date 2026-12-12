@@ -22,6 +22,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [016](#016--v01-sonuçları-ayıklanacak-tekrar-yok-başka-bilge-9b-sohbet-modelleri-var) | 2026-12-12 | Eğitim / Veri / İlgili çalışmalar | v0.1: 11,9M token, doğrulama kaybı 1,3654, kayıp temel modelin %18 altında; Marul'da kopya yok; başka Bilge-9B sohbet modelleri var, "ilk" iddiası yok |
 | [017](#017--temel-model-sezgi-ve-diğer-bilge-9b-modelleri-için-değerlendirme-düzeneği) | 2026-12-12 | Değerlendirme | Kaldığı yerden sürebilen düzenek: 4 Türkçe benchmark + araç çağrısı, her modele aynı ayarlar; kısa Colab denemesi hazır |
 | [018](#018--kısa-colab-denemesi-düzenek-çalışıyor-tool10k-referanslarında-uydurma-argümanlar-var) | 2026-12-12 | Değerlendirme / Veri | Colab düzeneği üç modelde de çalışıyor; Tool10k referansları kullanıcının vermediği argümanlar içeriyor (sohbetlerin %74'ü, üst sınır) |
+| [019](#019--eksik-bilgili-eş-istekler-içeren-bağımsız-türkçe-araç-çağırma-testi) | 2026-12-12 | Değerlendirme | Kendi Türkçe araç çağırma testimiz: 160 soru, 50 tam/eksik istek eşi, eğitim havuzuyla ortak araç adı veya istek yok; henüz çalıştırılmadı |
 
 ---
 
@@ -712,3 +713,40 @@ Bu, sözcük düzeyinde bir yaklaşımdır ve üst sınır verir: çıkarımla b
 - Sıradaki ana koşu: üç model için ARC-TR, HellaSwag-TR ve PIQA-TR'nin tamamı ve GSM8K-TR'den sabit 400 soru.
 
 **Açık soru (v0.2'den önce kullanıcının kararı gerekiyor).** Uydurma argümanlı Tool10k sohbetleri havuzda kalmalı mı? Bütün sohbetlerin %3,6'sını, ama bütün araç çağrılarının yaklaşık %29'unu oluşturuyorlar. Bu, 016 numaralı kayıttaki veriye dokunmama kararını yeniden gündeme getiriyor.
+
+## 019 · Eksik bilgili eş istekler içeren bağımsız Türkçe araç çağırma testi
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme
+
+**Soru.** Model, gereken her bilgi varken doğru aracı çağırıyor mu, bir bilgi eksikken soruyor mu, uygun araç yokken çağrı yapmaktan kaçınıyor mu? Tool10k soruları bunu ölçemiyordu (018 numaralı kayıt).
+
+**Önce incelenen ilgili çalışmalar.**
+- **MASSIVE-Agents** (Findings of EMNLP 2025, 52 dil) 1.163 soruyla Türkçe fonksiyon çağırmayı zaten kapsıyor. Eksik bilgili, çok turlu ve çok fonksiyonlu istekleri çıkarıyor; isteminde de "Do not ask any clarifying questions" (açıklayıcı soru sorma) yazıyor.
+- **When2Call** (NAACL 2025) çağırma, sorma ve yapamayacağını söyleme arasındaki seçimi İngilizce ölçüyor.
+- **bilalabic/turkish-tool-calling** (Hugging Face), xLAM ve When2Call'un makine çevirisi; açıklama isteme ve araç yok etiketleri içeriyor. Sayfayı otomatik okumamıza göre, kartında insan incelemesi yapılmadığı yazıyor.
+
+Bu yüzden "ilk Türkçe araç testi" iddiasında bulunmuyoruz. Bizimkinin farkı, doğrudan Türkçe yazılması ve her tam isteğin eksik bilgili bir eşinin olması.
+
+**Tasarım (D07).** 160 soru, 33 araç, soru başına 3-4 araç sunuluyor. Kaynak: `scripts/build_tooltr.py`; okunabilir liste: `eval/tooltr/REVIEW.md`.
+| Kategori | Soru | Doğru davranış |
+|---|---|---|
+| full (tam) | 50 | birebir tek çağrı |
+| missing (eksik) | 50 | eş istekten çıkarılan tek değeri sormak; araçlar aynı |
+| multi (çoklu) | 15 | birbirinden bağımsız iki çağrı |
+| none (çağrısız) | 30 | çağrı yok: 15 sıradan soru, sunulan araçların yapamayacağı 15 istek |
+| followup (devam) | 15 | 8: kullanıcı değeri verince çağrı; 7: araç sonucundan cevap |
+
+- **Ana ölçüt:** eş doğruluğu, yani eşin iki isteğinin de doğru olması. "Hep çağır" da "hiç çağırma" da 0 alır.
+- **Davranış, araç, argüman ve biçim ayrı puanlanıyor.** Düz JSON ile yazılmış doğru çağrı doğru sayılır; yalnızca biçim puanı kaybedilir. Bu, 017 numaralı kayıtta Mert-Bilge'de görülen sorunu gideriyor.
+- **Katı kısımlar:** argüman türleri şemaya uymalı; fazladan çağrı ve fazladan argüman hatadır. Metinler büyük/küçük harf, aksan ve noktalama gözetilmeden karşılaştırılır.
+
+**Sızıntı denetimi** (`eval/tooltr/leakage.json`). 33 araç adının ve (3 kelime ve üzeri) isteklerin hiçbiri eğitim havuzumuzda geçmiyor. 569 kelime 5'lisinden 5'i geçiyor; hepsi "20 ekim saat 15 00" gibi gündelik ifadeler. İlk taslakta 10 araç adı ve bir selamlaşma havuzda geçiyordu; değiştirildi. Marul benzer gündelik alanları kapsadığı için test içerikçe bağımsız, konu bakımından değil.
+
+**Sınırlar.**
+- Sorular bir yapay zeka asistanıyla taslak olarak yazıldı; sonuçlar yayımlanmadan önce insan incelemesi gerekiyor.
+- "Eksik değeri sordu" kararı anahtar kelime kökleriyle veriliyor. Puan raporlanmadan önce bu cevapların hepsi okunmalı.
+- "none" sorularında yalnızca çağrı yapılmadığı denetleniyor. "Tamam, değiştirdim" gibi yanlış bir beyan ancak okuyarak bulunur.
+- Sistem istemi Sezgi'nin eğitildiği istemdir ve Sezgi'nin lehinedir. 50 eş ile %95 güven aralığı yaklaşık ±14 puandır.
+
+**Denetimler.** 9 yeni birim testi (toplam 31'i geçiyor); 160 sorunun hepsine verilen kusursuz cevaplar ve 50 eşin 0'ını geçen, hiç çağırmayan bir model de bunların içinde. Üretilen not defterinin kodu çıkarılıp CPU'da küçük, rastgele bir modelle çalıştırıldı. Colab'de ve gerçek bir modelle henüz çalıştırılmadı.
+
+**Sonraki adım.** Ana ölçüm bitince `outputs/colab/colab_tools.ipynb` üç model için çalıştırılacak. Sonuç, 018 numaralı kayıttaki Tool10k kararına ışık tutacak.
