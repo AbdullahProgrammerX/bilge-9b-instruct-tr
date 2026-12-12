@@ -25,7 +25,9 @@ from pathlib import Path
 
 LLAMA = "b13171"
 MODELS = {"12b": ("google/gemma-4-12B-it-qat-q4_0-gguf", "gemma-4-12b-it-qat-q4_0.gguf", "29d097773436b69ff9feafd636ab4cf873786537"),
-          "26b": ("google/gemma-4-26B-A4B-it-qat-q4_0-gguf", "gemma-4-26B_q4_0-it.gguf", "d1c082be9cf3c8a514acf63b8761f4b41935842e")}
+          "26b": ("google/gemma-4-26B-A4B-it-qat-q4_0-gguf", "gemma-4-26B_q4_0-it.gguf", "d1c082be9cf3c8a514acf63b8761f4b41935842e"),
+          # the same model with 8 bits per weight: 27 GB, for A100/G4
+          "26b-q8": ("unsloth/gemma-4-26B-A4B-it-GGUF", "gemma-4-26B-A4B-it-Q8_0.gguf", "c099eb48e663fd284577b04978a94ffccb261841")}
 DATA = ("openai/gsm8k", "main/train-00000-of-00001.parquet", "740312add88f781978c0658806c59bc2815b9866")
 PORT = 8097
 
@@ -76,6 +78,8 @@ def problem_of(en_q: str, en_s: str, soru: str, cozum: str) -> str | None:
         return "english_words"
     if re.search(r"[^\x00-ɏ -⋿]", soru + cozum):
         return "foreign_script"
+    if re.search(r"\b(toplamde|kasede|kasedin|yarımı|iki katını kadar)\b", soru + " " + cozum, re.I):  # seen in the trial
+        return "typo"
     for en, tr in ((en_q, soru), (en_s, cozum)):
         if not 0.4 <= len(tr) / len(en) <= 2.2:
             return "length"

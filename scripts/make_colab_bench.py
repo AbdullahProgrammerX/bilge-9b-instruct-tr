@@ -1,6 +1,6 @@
 """Write the Colab notebooks for v0.2 (log 028). Everything they need is inside; results go to the user's Drive.
 
-outputs/colab/1_deneme.ipynb   which training setting is fastest on this GPU, and 40 trial translations with Gemma 4 26B
+outputs/colab/1_deneme.ipynb   which training setting is fastest on this GPU, and 40 trial translations with Gemma 4 26B (Q8)
 outputs/colab/2_ceviri.ipynb   the whole GSM8K training split, continues after a lost session
 """
 import ast
@@ -27,9 +27,9 @@ for d in ('bilgetr', 'scripts'): os.makedirs(f'/content/sezgi/{d}', exist_ok=Tru
 ACCESS = "from huggingface_hub import hf_hub_download\nhf_hub_download('BILGEM-AI/Bilge-9B-base', 'config.json'); print('model erişimi tamam')"
 BENCH = """GPU = subprocess.check_output("nvidia-smi --query-gpu=name --format=csv,noheader", shell=True, text=True).strip().replace(' ', '_')
 !USE_HUB_KERNELS=0 python scripts/bench_config.py --model BILGEM-AI/Bilge-9B-base --out {OUT}/hiz_{GPU}.json 2>&1 | grep --line-buffered -v Warning | tee {OUT}/hiz_{GPU}.log"""
-TRANSLATE = "!python scripts/translate_gsm8k.py --model 26b --parallel 12 {extra} --out {{OUT}}/26b.jsonl 2>&1 | tee -a {{OUT}}/ceviri.log"
+TRANSLATE = "!python scripts/translate_gsm8k.py --model 26b-q8 --parallel 16 {extra} --out {{OUT}}/26b_q8.jsonl 2>&1 | tee -a {{OUT}}/ceviri.log"
 SHOW = """import json, random
-rows = [json.loads(x) for x in open(f'{{OUT}}/26b.jsonl', encoding='utf-8') if x.strip()] if os.path.exists(f'{{OUT}}/26b.jsonl') else []
+rows = [json.loads(x) for x in open(f'{{OUT}}/26b_q8.jsonl', encoding='utf-8') if x.strip()] if os.path.exists(f'{{OUT}}/26b_q8.jsonl') else []
 ok = [r for r in rows if not r['problem']]
 print(len(rows), 'soru çevrildi,', len(ok), 'tanesi denetimden geçti')
 for r in random.sample(ok, min({n}, len(ok))):
@@ -60,7 +60,7 @@ def main() -> None:
     tr = "scripts/translate_gsm8k.py"
     write("1_deneme.ipynb", "Sezgi 1: hız ve çeviri denemesi", "G4 GPU (verilmezse A100)", TRAIN + [tr],
           [code_cell(PIP), code_cell(ACCESS), code_cell(BENCH), code_cell(TRANSLATE.format(extra="--limit 40 --hours 0.5")), code_cell(SHOW.format(n=12))])
-    write("2_ceviri.ipynb", "Sezgi 2: GSM8K çevirisi", "L4 GPU", [tr],
+    write("2_ceviri.ipynb", "Sezgi 2: GSM8K çevirisi", "1. not defterinde kullandığın GPU (G4 veya A100)", [tr],
           [code_cell(TRANSLATE.format(extra="--hours 8")), code_cell(SHOW.format(n=10))])
 
 
