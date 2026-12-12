@@ -19,6 +19,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [013](#013--geliştirici-adı-abdullah-doğan-ve-marul-kurum-bağlamları) | 2026-12-11 | Veri / Adlandırma | Geliştirici = Abdullah Doğan; Marul şirket/ürün bağlamları atıldı (1.817 satır), kurum ifadeleri yeniden yazıldı |
 | [014](#014--pilot-2-araç-etiketleri-kimlik-ve-durma-düzeldi) | 2026-12-12 | Eğitim / Değerlendirme | Pilot 2: `<tool_call>` top-1 %25 → %92, kimlik doğru, 6/6 örnek duruyor; bir kimlik şablonundaki anlatıcı hatası düzeltildi |
 | [015](#015--havuz-sezgi-için-yeniden-derlendi-d04-v01-tek-ve-zaman-bütçeli-oturum-olarak-planlandı) | 2026-12-12 | Veri / Eğitim | Havuz Sezgi için yeniden derlendi (110.650 eğitim); v0.1 = 10,25 sa zaman bütçeli, 640 adımlık tek oturum (≈12M token) |
+| [016](#016--v01-sonuçları-ayıklanacak-tekrar-yok-başka-bilge-9b-sohbet-modelleri-var) | 2026-12-12 | Eğitim / Veri / İlgili çalışmalar | v0.1: 11,9M token, doğrulama kaybı 1,3654, kayıp temel modelin %18 altında; Marul'da kopya yok; başka Bilge-9B sohbet modelleri var, "ilk" iddiası yok |
 
 ---
 
@@ -586,3 +587,60 @@ Bu yüzden v0.1 tek oturum olacak: 20.480 örneklem ve 226 kimlik sohbetinin tam
 **Açık sorular.**
 - ≈12M token v0.1 kalitesi için yeterli mi, yoksa v0.2 kayıt noktasından devam mı edecek?
 - 330 tok/sn hızı 10 kat uzun bir koşuda korunuyor mu?
+
+## 016 · v0.1 sonuçları; ayıklanacak tekrar yok; başka Bilge-9B sohbet modelleri var
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim / Veri / İlgili çalışmalar
+
+**Soru.** v0.1 pilot 2'ye göre ilerledi mi, v0.2'yi kısaltmak için havuz küçültülebilir mi ve Sezgi diğer Bilge-9B türevleri arasında nerede duruyor?
+
+**Koşu (V01).** Kaggle 2×T4, kod `65228ff`, iş `sezgi-v01`. Ham çıktılar: `docs/runs/v01/`.
+| | Pilot 2 (P02) | **v0.1 (V01)** |
+|---|---|---|
+| Optimizasyon adımı | 120 | 640 adımın **584**'ü (zaman bütçesi) |
+| Görülen token | 2,25M | **11,93M** |
+| Eğitim süresi | 1,9 sa | 10,27 sa |
+| Hız / en yüksek GPU belleği | 330 tok/sn / 10,8 GB | 323 tok/sn / 10,88 GB |
+
+Zaman bütçesi eğitimi 584. adımda durdurdu; örneklenen 20.703 sohbetin yaklaşık %90'ı (≈18.700) görüldü. 015 numaralı kayıttaki plan fazla iyimserdi: pilot 2'nin sohbet başına 588 token ortalaması kullanılmıştı, oysa D04 örnekleminin ortalaması 633 ve bu nedenle bir adım daha uzun sürüyor. Öğrenme oranı durma anında 4,7e-6'ya (tepe değerin %2,4'ü) inmişti. Adaptör ve optimizer durumunu içeren kayıt noktası kaydedildi.
+
+**Doğrulama kaybı (200 doğrulama sohbeti).** 1,4745 (80. adım), 1,4398, 1,4133, 1,3906, 1,3771, 1,3693, 1,3661 (560. adım), **1,3654** (son). Her ölçümde düştü. Sondaki yataylaşma, öğrenme oranının sönümlendiği ana denk geliyor; dolayısıyla daha çok verinin işe yaramayacağını göstermez.
+
+**Doğru cevap verilerek yapılan teşhis (teacher forcing).** D04'ün doğrulama bölümü yeni olduğu için iki koşu farklı sohbetlerde ölçüldü. Mutlak değerler koşular arasında karşılaştırılamaz; referans, aynı sohbetlerdeki temel modeldir.
+| Küme | Ölçüt | P02 temel → adaptör | **V01 temel → adaptör** |
+|---|---|---|---|
+| genel (64) | kayıp | 1,7746 → 1,6066 (−%9,5) | **1,6164 → 1,3251 (−%18,0)** |
+| genel (64) | `<|im_end|>` top-1 | %39,6 → %92,9 | %44,3 → %92,2 (n=167) |
+| genel (64) | `<tool_call>` top-1 | %25,0 → %91,7 (n=12) | %65,0 → %95,0 (n=20) |
+| tool10k (40) | `<tool_call>` top-1, adaptör | %92,2 (n=103) | **%100** (n=88) |
+| tool10k (40) | `<|im_end|>` top-1, adaptör | %97,5 (n=40) | **%80,0** (n=40) |
+
+**Üretimler (açgözlü, ceza 1,0, 6 istem).** 6/6 duruyor. Araç çağrısı birebir doğru, kimlik Sezgi / Abdullah Doğan, geliştirici cevabı doğru ağızdan (014 numaralı kayıttaki düzeltme işe yaradı); matematik, kontrol listesi ve nehir cevapları doğru. Altı istem yalnızca bir duman testidir, kalite ölçümü değildir.
+
+**Olumsuz bulgu.** tool10k üzerinde tur sonu tokenı 40 durumun 32'sinde ilk tahmin; pilot 2'de bu 39'du. Kümeler farklı ve küçük olduğu için bu fark gürültü olabilir ya da model son çağrıdan sonra bir çağrı daha eklemeye eğilimli olabilir. Araç çağırma değerlendirmesi fazladan çağrıları saymalıdır.
+
+**Tekrarlar: varsayımımız yanlıştı.** Marul'da neredeyse kopya sohbetler olduğunu ve bunları atmanın v0.2'yi kısaltacağını varsaymıştık. `scripts/measure_duplicates.py` 110.650 sohbetin tamamını karşılaştırdı (sistem turları hariç; 5'li kelime dizileri, MinHash LSH, adaylarda kesin Jaccard). **Önceki bir satıra benzerliği ≥ 0,7 olan hiçbir Marul, EuroMultiSynth ya da Tool10k satırı bulunmadı.** ≥ 0,8 düzeyinde 203 satır var: 72 Aya ve 131 kimlik (bilerek tekrarlı). Ölçüm, farklı sözcüklerle yazılmış aynı kalıpları yakalamaz. Karar: veriye dokunulmuyor.
+
+**İlgili çalışmalar (Hugging Face, 2026-12-12'de bakıldı; yalnızca model kartları, hiçbir model çalıştırılmadı).**
+| Model | Eğitim (kendi kartına göre) | Araç çağırma |
+|---|---|---|
+| merterbak/Mert-Bilge-9B-Instruct-TR | 122.094 sohbet, ≈53M token, 44.629'u Marul | araçlı sohbetler çıkarılmış |
+| OrkhonAI/Tigin-9B-Instruct | tüm parametreler, 64.149 sohbet | okunan kısımda görülmedi |
+| AlperKTS/KTS-Bilge-9B-Sohbet | QLoRA ≈28 bin örnek + DPO ≈3,4 bin çift | belirtilmemiş |
+| tekneenes/RaceOfTech-Bilge-9B-Instruct-v1 | QLoRA r=64, 29.164 örnek, 13,9M token, kod ağırlıklı | okunan kısımda görülmedi |
+| aydndglr/aydn-Bilge-9B-Instruct-TR | QLoRA, 13.726 örnek | eğitilmediği belirtilmiş |
+| salihyesil59/Kagan-Bilge-9B | LoRA r=64, 7.466 sohbet, Türkçe akıl yürütme | var |
+
+İddialarımız açısından sonuçları:
+- Sezgi, Bilge-9B üzerindeki ilk açık sohbet modeli **değildir**.
+- `repetition_penalty: 1.1` sorununu (F07) Tigin, KTS, RaceOfTech ve Kağan da yayımlamış. Biz bağımsız bulduk, ancak öncelik iddia etmiyoruz.
+- Tigin'in kartı da kimlik cevaplarında yabancı adlardan söz ediyor. F06, temel model üzerindeki kendi ölçümümüz olarak kalıyor.
+- Okunan kartların hiçbirinde bu modellerin yan yana, geniş bir karşılaştırması yok. Türkçe araç çağırma benchmark'ı da görülmedi; "ilk" iddiasından önce düzgün bir literatür taraması gerekiyor.
+
+**Kararlar.**
+- Sezgi v0.1 ve v0.2 düşünmeyen model olarak kalacak. Düşünen sürüm ileride ayrı bir model olabilir.
+- Eğitim Kaggle'da kalıyor. Değerlendirme Colab'de yapılacak, yedek seçenek Kaggle; karşılaştırılan bütün modeller aynı ortamda ve aynı ayarlarla çalıştırılacak.
+- Kaliteyi etkilemeyen hızlandırmalara bu sonuçlardan sonra karar verilecek. Oturumlar arası devam etme test edilmeden v0.2 başlatılmayacak.
+
+**Açık sorular.**
+- v0.1, Türkçe benchmark'larda ve araç çağırmada temel modele ve yukarıdaki modellere göre nasıl?
+- tool10k üzerindeki daha düşük tur sonu oranı gerçek mi?

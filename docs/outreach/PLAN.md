@@ -28,7 +28,7 @@ Proje işin yarısıdır; diğer yarısı onu yayımlamak, katkısını gösterm
 | arXiv | technical report | 1–3 weeks after release |
 
 ## TÜBİTAK BİLGEM contact · BİLGEM ile iletişim
-1. After v0.1 and benchmark results: HF discussion on Bilge-9B-base reporting the `repetition_penalty: 1.1` greedy-decoding issue with measurements (log 011).
+1. After v0.1 and benchmark results: HF discussion on Bilge-9B-base reporting the `repetition_penalty: 1.1` greedy-decoding issue with measurements (log 011). Others have already published it (log 016): check existing discussions first, credit them, claim no priority.
 2. Note on the HellaSwag-TR ↔ Aya overlap (log 007).
 3. DeepSeek-identity finding (logs 010–011): shared privately a few days before the public report, in neutral technical language.
 4. Short introduction message (bilge.gov.tr contact, LinkedIn) with links. Never imply endorsement; "Built with Bilge", "not affiliated with TÜBİTAK or BİLGEM".

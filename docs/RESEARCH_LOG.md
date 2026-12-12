@@ -19,6 +19,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [013](#013--developer-name-abdullah-doğan-and-marul-org-contexts) | 2026-12-11 | Data / Naming | Developer = Abdullah Doğan; Marul company/product contexts dropped (1,817 rows), org phrasings rewritten |
 | [014](#014--pilot-2-tool-tags-identity-and-stopping-fixed) | 2026-12-12 | Training / Evaluation | Pilot 2: `<tool_call>` top-1 25 % → 92 %, identity correct, 6/6 samples stop; a voice bug in one identity template fixed |
 | [015](#015--pool-rebuilt-for-sezgi-d04-v01-planned-as-one-time-budgeted-session) | 2026-12-12 | Data / Training | Pool rebuilt for Sezgi (110,650 train); v0.1 = one 640-step session (≈12M tokens) with a 10.25 h time budget |
+| [016](#016--v01-results-no-duplicates-to-remove-other-bilge-9b-chat-models-exist) | 2026-12-12 | Training / Data / Related work | v0.1: 11.9M tokens, eval loss 1.3654, loss 18 % below base; no near-duplicates in Marul; other Bilge-9B chat models exist, so no "first" claim |
 
 ---
 
@@ -586,3 +587,60 @@ v0.1 is therefore one session: 20,480 sampled examples plus all 226 identity con
 **Open questions.**
 - Is ≈12M tokens enough for v0.1 quality, or does v0.2 continue from the checkpoint?
 - Does the 330 tok/s rate hold on a 10× longer run?
+
+## 016 · v0.1 results; no duplicates to remove; other Bilge-9B chat models exist
+**Date:** 2026-12-12 · **Stage:** Training / Data / Related work
+
+**Question.** Did v0.1 improve on pilot 2, can the pool be trimmed to shorten v0.2, and where does Sezgi stand among other Bilge-9B derivatives?
+
+**Run (V01).** Kaggle 2×T4, code `65228ff`, job `sezgi-v01`. Raw outputs: `docs/runs/v01/`.
+| | Pilot 2 (P02) | **v0.1 (V01)** |
+|---|---|---|
+| Optimizer steps | 120 | **584** of 640 (time budget) |
+| Tokens seen | 2.25M | **11.93M** |
+| Training time | 1.9 h | 10.27 h |
+| Throughput / peak GPU memory | 330 tok/s / 10.8 GB | 323 tok/s / 10.88 GB |
+
+The time budget stopped training at step 584, so about 90 % of the sampled 20,703 conversations were seen (≈18,700). The plan of log 015 was too optimistic: it used pilot 2's 588 tokens per conversation, while the D04 sample averages 633, so a step takes longer. The learning rate had already decayed to 4.7e-6 (2.4 % of its peak). The adapter and the checkpoint with optimizer state were saved.
+
+**Eval loss (200 val conversations).** 1.4745 (step 80), 1.4398, 1.4133, 1.3906, 1.3771, 1.3693, 1.3661 (step 560), **1.3654** (final). It fell at every evaluation. The flat end coincides with the decayed learning rate, so it does not show that more data would not help.
+
+**Teacher-forced diagnosis.** D04 has a new val split, so the two runs were measured on different conversations. Absolute values are not comparable across runs; the base model on the same conversations is the reference.
+| Set | Measure | P02 base → adapter | **V01 base → adapter** |
+|---|---|---|---|
+| general (64) | loss | 1.7746 → 1.6066 (−9.5 %) | **1.6164 → 1.3251 (−18.0 %)** |
+| general (64) | `<|im_end|>` top-1 | 39.6 % → 92.9 % | 44.3 % → 92.2 % (n=167) |
+| general (64) | `<tool_call>` top-1 | 25.0 % → 91.7 % (n=12) | 65.0 % → 95.0 % (n=20) |
+| tool10k (40) | `<tool_call>` top-1, adapter | 92.2 % (n=103) | **100 %** (n=88) |
+| tool10k (40) | `<|im_end|>` top-1, adapter | 97.5 % (n=40) | **80.0 %** (n=40) |
+
+**Generations (greedy, penalty 1.0, 6 prompts).** 6/6 stop. The tool call is exact, the identity is Sezgi / Abdullah Doğan, the developer answer uses the correct voice (the log 014 fix works), and the math, checklist and river answers are correct. Six prompts are a smoke test, not a quality measurement.
+
+**Negative finding.** On tool10k the end-of-turn token is the top prediction in 32 of 40 cases, against 39 of 40 in pilot 2. The sets differ and are small, so this may be noise, or the model may tend to add another call after the last one. The tool-calling evaluation must count extra calls.
+
+**Duplicates: our assumption was wrong.** We had assumed that Marul contains near-copies whose removal would shorten v0.2. `scripts/measure_duplicates.py` compared all 110,650 conversations (without system turns; word 5-grams, MinHash LSH, exact Jaccard on the candidates). It found **no Marul, EuroMultiSynth or Tool10k row with similarity ≥ 0.7** to an earlier row. At ≥ 0.8 there are 203 rows: 72 Aya and 131 identity (repeated on purpose). The measure does not detect paraphrased templates. Decision: the data stays as it is.
+
+**Related work (Hugging Face, checked 2026-12-12; model cards only, no model was run).**
+| Model | Training (from its card) | Tool calling |
+|---|---|---|
+| merterbak/Mert-Bilge-9B-Instruct-TR | 122,094 conversations, ≈53M tokens, incl. 44,629 Marul | tool conversations removed |
+| OrkhonAI/Tigin-9B-Instruct | full-parameter, 64,149 conversations | not seen in the part read |
+| AlperKTS/KTS-Bilge-9B-Sohbet | QLoRA ≈28k examples + DPO ≈3.4k pairs | not stated |
+| tekneenes/RaceOfTech-Bilge-9B-Instruct-v1 | QLoRA r=64, 29,164 examples, 13.9M tokens, code-heavy | not seen in the part read |
+| aydndglr/aydn-Bilge-9B-Instruct-TR | QLoRA, 13,726 examples | stated as not trained |
+| salihyesil59/Kagan-Bilge-9B | LoRA r=64, 7,466 conversations, Turkish reasoning | yes |
+
+Consequences for our claims:
+- Sezgi is **not** the first open chat model on Bilge-9B.
+- The `repetition_penalty: 1.1` problem (F07) was also published by Tigin, KTS, RaceOfTech and Kağan. We found it independently, but claim no priority.
+- Tigin's card also mentions foreign names in self-identification. F06 stays as our own measurement on the base model.
+- None of the cards read shows a broad side-by-side comparison of these models. A Turkish tool-calling benchmark was not seen in them either; a proper literature search is needed before any claim of being first.
+
+**Decisions.**
+- Sezgi v0.1 and v0.2 stay non-thinking models. A thinking variant may follow as a separate model.
+- Training stays on Kaggle. Evaluation runs on Colab, with Kaggle as the fallback, and every compared model runs in the same environment and settings.
+- Quality-neutral speed-ups are decided after these results. v0.2 does not start before checkpoint resume across sessions is tested.
+
+**Open questions.**
+- How does v0.1 compare with the base model and the models above on the Turkish benchmarks and on tool calling?
+- Is the lower end-of-turn rate on tool10k real?
