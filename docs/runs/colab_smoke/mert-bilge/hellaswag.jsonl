@@ -1,0 +1,8 @@
+{"id": "tr_hellaswag-validation-1099", "gold": 3, "pred": 1, "correct": false, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0293", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "tr_hellaswag-validation-1534", "gold": 3, "pred": 2, "correct": false, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0225", "gold": 3, "pred": 2, "correct": false, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0728", "gold": 2, "pred": 2, "correct": true, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0729", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0321", "gold": 0, "pred": 3, "correct": false, "letter_top1": true}
+{"id": "tr_hellaswag-validation-0015", "gold": 3, "pred": 3, "correct": true, "letter_top1": true}

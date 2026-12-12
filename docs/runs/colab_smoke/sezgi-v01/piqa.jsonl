@@ -1,0 +1,8 @@
+{"id": "piqa-val-52", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "piqa-val-991", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "piqa-val-443", "gold": 1, "pred": 1, "correct": true, "letter_top1": true}
+{"id": "piqa-val-1350", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "piqa-val-1341", "gold": 1, "pred": 1, "correct": true, "letter_top1": true}
+{"id": "piqa-val-477", "gold": 1, "pred": 1, "correct": true, "letter_top1": true}
+{"id": "piqa-val-1345", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}
+{"id": "piqa-val-1557", "gold": 0, "pred": 0, "correct": true, "letter_top1": true}

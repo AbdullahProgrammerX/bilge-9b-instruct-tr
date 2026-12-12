@@ -47,3 +47,4 @@ venv/
 Thumbs.db
 .vscode/
 .idea/
+!docs/runs/**/*.jsonl
