@@ -78,6 +78,11 @@ JOBS = {
             "rm -rf data/raw data/processed /kaggle/working/full",
         ],
     },
+    "bench": {
+        "title": "sezgi-bench",
+        "about": "Time and memory per sequence length with and without gradient checkpointing (log 020).",
+        "steps": ["python scripts/bench_speed.py --model $MODEL --out /kaggle/working/bench.json"],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"

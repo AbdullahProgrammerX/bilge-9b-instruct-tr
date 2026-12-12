@@ -124,10 +124,13 @@ class SFTTrainer(Trainer):
 
     def __init__(self, *args, **kw):
         super().__init__(*args, **kw)
+        self.no_ckpt_below = 0  # sequences up to this length run without gradient checkpointing (faster, more memory)
         self.seen: list[int] = []  # checksums of this step's micro-batches, see BatchTraceCallback
 
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         labels = inputs.pop("labels")
+        if self.no_ckpt_below and model.training:
+            set_checkpointing(model, inputs["input_ids"].shape[1] > self.no_ckpt_below)
         if model.training:
             self.seen.append(zlib.crc32(inputs["input_ids"].cpu().numpy().tobytes()))
         shift = labels[:, 1:]
@@ -273,6 +276,37 @@ def relaunch_ddp(model_id: str) -> None:
     sys.exit(subprocess.call(cmd))
 
 
+def build_model(args, local_rank: int):
+    """4-bit base model with fp32 LoRA weights and trainable tool-token rows."""
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model,
+        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
+                                               bnb_4bit_use_double_quant=True,
+                                               bnb_4bit_compute_dtype=torch.float16),
+        dtype=torch.float16, device_map={"": local_rank}, attn_implementation="sdpa")
+    if args.tool_token_init == "frozen-mean":  # pilot behaviour (log 009): rows never learn
+        mean_init_tool_tokens(model)
+    model.config.use_cache = False
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    model.enable_input_require_grads()
+    model = get_peft_model(model, LoraConfig(
+        r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
+        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
+    if args.tool_token_init == "mean":  # trainable <tool_call> rows (log 011)
+        tool_tokens.attach(model, init="mean", trainable=True)
+    for p in model.parameters():  # LoRA weights in fp32 for stable fp16 mixed precision
+        if p.requires_grad:
+            p.data = p.data.float()
+    return model
+
+
+def set_checkpointing(model, on: bool) -> None:
+    """Switch gradient checkpointing per layer. It only trades memory for recomputation: the gradients stay the same."""
+    for m in model.modules():
+        if "gradient_checkpointing" in m.__dict__:
+            m.gradient_checkpointing = on
+
+
 def training_args(args, **over) -> TrainingArguments:
     """The one definition of the training settings (scripts/check_resume.py overrides only the GPU-specific ones)."""
     return TrainingArguments(**{**dict(
@@ -300,7 +334,8 @@ def fit(trainer: SFTTrainer, model, args, train_ds: SFTDataset, world: int) -> t
         sys.exit(f"{args.out} already holds {last}: use --resume or another --out")
     if trainer.is_world_process_zero():
         out.mkdir(parents=True, exist_ok=True)
-        per_run = ("model", "data", "out", "resume", "time_budget_hours", "stop_at_step", "max_val", "save_steps", "eval_steps")
+        per_run = ("model", "data", "out", "resume", "time_budget_hours", "stop_at_step", "max_val", "save_steps", "eval_steps",
+                   "no_ckpt_below")
         config = {k: v for k, v in vars(args).items() if k not in per_run}
         config |= {"data_sha256": data_fingerprint(train_ds), "train_examples": len(train_ds), "world_size": world,
                    "torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__}
@@ -348,6 +383,7 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--time-budget-hours", type=float, default=None,
                     help="stop training (and save) after this many hours of training wall time")
+    ap.add_argument("--no-ckpt-below", type=int, default=0, help="no gradient checkpointing up to this sequence length (log 020)")
     ap.add_argument("--stop-at-step", type=int, default=None, help="end this session (and save) at this step; the LR schedule still covers the whole run")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -371,31 +407,14 @@ def main() -> None:
     if is_main:
         print(f"train {len(train_ds)} / val {len(val_ds)} examples, avg {avg_tokens:.0f} tokens, {world} GPU(s)")
 
-    model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                               bnb_4bit_use_double_quant=True,
-                                               bnb_4bit_compute_dtype=torch.float16),
-        dtype=torch.float16, device_map={"": local_rank}, attn_implementation="sdpa")
-    if args.tool_token_init == "frozen-mean":  # pilot behaviour (log 009): rows never learn
-        mean_init_tool_tokens(model)
-    model.config.use_cache = False
-    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    model.enable_input_require_grads()
-    model = get_peft_model(model, LoraConfig(
-        r=args.lora_r, lora_alpha=args.lora_alpha, lora_dropout=0.05, bias="none", task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]))
-    if args.tool_token_init == "mean":  # trainable <tool_call> rows (log 011)
-        tool_tokens.attach(model, init="mean", trainable=True)
-    for p in model.parameters():  # LoRA weights in fp32 for stable fp16 mixed precision
-        if p.requires_grad:
-            p.data = p.data.float()
+    model = build_model(args, local_rank)
     if is_main:
         model.print_trainable_parameters()
 
     throughput = ThroughputCallback()
     trainer = SFTTrainer(model=model, args=training_args(args), train_dataset=train_ds, eval_dataset=val_ds,
                          data_collator=collate(tok.pad_token_id), callbacks=[throughput])
+    trainer.no_ckpt_below = args.no_ckpt_below
     train_time, budget = fit(trainer, model, args, train_ds, world)
     trainer.save_model(f"{args.out}/adapter")
     if args.tool_token_init == "mean" and is_main:
