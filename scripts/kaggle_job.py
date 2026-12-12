@@ -35,6 +35,9 @@ DIAG = ("python scripts/diagnose_precision.py --model $MODEL --adapter {adapter}
 RESUME_RUN = ("python scripts/train_sft.py --model $MODEL --data data/processed --max-train 2000 --max-steps 12 --max-val 40 "
               "--save-steps 100 --eval-steps 100 --out /kaggle/working/{out} {extra}")
 
+TOOLTR = ("python scripts/evaluate.py --model {model} --tag {tag} --tasks tooltr --data eval "
+          "--out /kaggle/working/tooltr > /kaggle/working/tooltr/{tag}.log 2>&1")
+
 JOBS = {
     "pilot2": {
         "title": "bilge-9b-pilot2",
@@ -82,6 +85,27 @@ JOBS = {
         "title": "sezgi-bench",
         "about": "Time and memory per sequence length with and without gradient checkpointing (log 020).",
         "steps": ["python scripts/bench_speed.py --model $MODEL --out /kaggle/working/bench.json"],
+    },
+    "tooltr": {
+        "title": "sezgi-tooltr",
+        "about": ("Turkish tool-calling test (log 019) for Sezgi v0.1, the base model and Mert-Bilge, 160 items each. "
+                  "Moved here from Colab, whose free GPU limit was reached."),
+        "inputs": ["sezgi-v01"],
+        "steps": [
+            # the items are rebuilt from their source and must be identical to the committed files
+            "python scripts/build_tooltr.py\n"
+            "echo 'a9c610bbc1d040b32c7bddd89339e8e2cd95fd99efceafbb3eaa12e3a00994f0  eval/tooltr/tools.json\nbfdcbf066014cb79fb83080242198aa092c088530556927275a8ea75d044722b  eval/tooltr/items.jsonl' | sha256sum -c",
+            "mkdir -p /kaggle/working/tooltr; df -h /tmp /kaggle/working\n"
+            "ADAPTER=$(find /kaggle/input -type d -path '*sezgi-v01*/v01/adapter' | head -1); ls -l $ADAPTER\n"
+            "CUDA_VISIBLE_DEVICES=0 " + TOOLTR.format(model="$MODEL --adapter $ADAPTER", tag="sezgi-v01") + " & A=$!\n"
+            "CUDA_VISIBLE_DEVICES=1 " + TOOLTR.format(model="$MODEL", tag="bilge-base") + " & B=$!\n"
+            "wait $A || { tail -40 /kaggle/working/tooltr/sezgi-v01.log; exit 1; }\n"
+            "wait $B || { tail -40 /kaggle/working/tooltr/bilge-base.log; exit 1; }",
+            "rm -rf /tmp/bilge-9b-base  # room for the next model\n"
+            + TOOLTR.format(model="merterbak/Mert-Bilge-9B-Instruct-TR", tag="mert-bilge")
+            + " || { tail -40 /kaggle/working/tooltr/mert-bilge.log; exit 1; }",
+            "python scripts/evaluate.py --out /kaggle/working/tooltr --summary",
+        ],
     },
     "v01": {
         "title": "sezgi-v01",
@@ -151,7 +175,7 @@ def main() -> None:
     meta = {"id": f"{USER}/{job['title']}", "title": job["title"], "code_file": "job.ipynb", "language": "python",
             "kernel_type": "notebook", "is_private": True, "enable_gpu": True, "enable_internet": True,
             "machine_shape": "NvidiaTeslaT4", "dataset_sources": [CODE_DATASET], "competition_sources": [],
-            "kernel_sources": [MIRROR] + ([f"{USER}/{job['after']}"] if "after" in job else [])}
+            "kernel_sources": [MIRROR] + [f"{USER}/{k}" for k in [*job.get("inputs", []), *([job["after"]] if "after" in job else [])]]}
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("wrote", d)
     if args.push:
