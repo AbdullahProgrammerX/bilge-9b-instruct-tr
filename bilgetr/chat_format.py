@@ -136,8 +136,10 @@ def parse_tool_calls(text: str) -> list[dict]:
         body = text[i + len(TOOL_CALL_OPEN):j].strip()
         try:
             obj = json.loads(body)
+            if not isinstance(obj, dict):
+                raise ValueError("tool call is not a JSON object")
             calls.append({"name": obj.get("name"), "arguments": obj.get("arguments", {})})
-        except json.JSONDecodeError:
+        except ValueError:  # includes JSONDecodeError
             calls.append({"name": None, "arguments": None, "raw": body})
         start = j + len(TOOL_CALL_CLOSE)
     return calls

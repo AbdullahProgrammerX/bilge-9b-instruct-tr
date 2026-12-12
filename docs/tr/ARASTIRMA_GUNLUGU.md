@@ -20,6 +20,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [014](#014--pilot-2-araç-etiketleri-kimlik-ve-durma-düzeldi) | 2026-12-12 | Eğitim / Değerlendirme | Pilot 2: `<tool_call>` top-1 %25 → %92, kimlik doğru, 6/6 örnek duruyor; bir kimlik şablonundaki anlatıcı hatası düzeltildi |
 | [015](#015--havuz-sezgi-için-yeniden-derlendi-d04-v01-tek-ve-zaman-bütçeli-oturum-olarak-planlandı) | 2026-12-12 | Veri / Eğitim | Havuz Sezgi için yeniden derlendi (110.650 eğitim); v0.1 = 10,25 sa zaman bütçeli, 640 adımlık tek oturum (≈12M token) |
 | [016](#016--v01-sonuçları-ayıklanacak-tekrar-yok-başka-bilge-9b-sohbet-modelleri-var) | 2026-12-12 | Eğitim / Veri / İlgili çalışmalar | v0.1: 11,9M token, doğrulama kaybı 1,3654, kayıp temel modelin %18 altında; Marul'da kopya yok; başka Bilge-9B sohbet modelleri var, "ilk" iddiası yok |
+| [017](#017--temel-model-sezgi-ve-diğer-bilge-9b-modelleri-için-değerlendirme-düzeneği) | 2026-12-12 | Değerlendirme | Kaldığı yerden sürebilen düzenek: 4 Türkçe benchmark + araç çağrısı, her modele aynı ayarlar; kısa Colab denemesi hazır |
 
 ---
 
@@ -644,3 +645,32 @@ Zaman bütçesi eğitimi 584. adımda durdurdu; örneklenen 20.703 sohbetin yakl
 **Açık sorular.**
 - v0.1, Türkçe benchmark'larda ve araç çağırmada temel modele ve yukarıdaki modellere göre nasıl?
 - tool10k üzerindeki daha düşük tur sonu oranı gerçek mi?
+
+## 017 · Temel model, Sezgi ve diğer Bilge-9B modelleri için değerlendirme düzeneği
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme
+
+**Soru.** Her an kapanabilecek oturumlarda Sezgi'yi temel modelle ve diğer türevlerle nasıl adil karşılaştırırız?
+
+**Yöntem.** `bilgetr/evalsuite.py` (testler ve puanlama), `scripts/evaluate.py` (çalıştırıcı), `notebooks/colab_eval.ipynb` (Colab), `scripts/make_colab_bundle.py` (kod, adaptör ve veriyi içeren özel yükleme paketi).
+| Test | Soru | Puanlama |
+|---|---|---|
+| ARC-Challenge-TR | 1.172 | seçenek harfleri arasında en yüksek sonraki token logiti |
+| HellaSwag-TR | 1.554 | aynı |
+| PIQA-TR (doğrulama) | 1.838 | aynı |
+| GSM8K-TR (test) | 1.319 | açgözlü üretim, "Cevap:" sonrasındaki sayı, yoksa son sayı |
+| tools (Tool10k doğrulama) | 40 | birebir ad ve argüman, fazladan çağrı, geçerli JSON, durma |
+
+- **Aynı koşullar:** çift kuantizasyonlu 4-bit NF4, fp16 hesaplama, açgözlü çözümleme, tekrar cezası 1,0, örneksiz (zero-shot) istem, aynı sorular ve sabit kütüphane sürümleri. Sohbet şablonu yayımlayan model, varsayılan sistem istemi dahil kendi şablonuyla çalıştırılır; temel model ve Sezgi bizim sade ChatML biçimimizi kullanır.
+- **Kaldığı yerden sürme:** cevaplar her grupta dosyaya eklenir, biten sorular atlanır. Farklı ayarlarla yeniden başlatma reddedilir.
+- **Kayıt:** model sürümü, adaptör özeti (hash), GPU ve kütüphane sürümleri sonuçlarla birlikte saklanır; %95 Wilson aralıkları verilir.
+
+**Sınırlar.**
+- Araç soruları, Sezgi'nin eğitildiği bir setten geliyor. Sezgi için dağılım içidir ve diğer modellere karşı bir iddiayı desteklemez; bağımsız bir Türkçe araç çağırma seti hâlâ gerekli.
+- İstemler örneksiz sohbet istemleri olduğu için puanlar, başka yerlerde yayımlanan örnekli (few-shot) puanlarla karşılaştırılamaz. Bu biçim temel modelin aleyhinedir.
+- 4-bit puanlar BF16 puanlarından farklı olabilir.
+
+**Denetimler.** Sayı ayrıştırma ve araç puanlaması için 11 birim testi. Küçük, rastgele bir modelle CPU'da yapılan uçtan uca koşu şunları kapsadı: bütün testler, araç tokenı satırları olan bir adaptör, yayımlanmış bir şablon, yarım yazılmış satırdan sonra sürdürme ve değişen ayarların reddi.
+
+**Bulunan ve düzeltilen hata.** Model `<tool_call>` içine geçerli ama nesne olmayan bir JSON (örneğin liste) yazdığında `parse_tool_calls` çöküyordu. Artık geçersiz çağrı sayılıyor.
+
+**Sonraki adım.** Sezgi v0.1, temel model ve Mert-Bilge için test başına 8 soruluk kısa bir Colab koşusu. Yalnızca bellek, hız ve çıktı biçimi denetlenecek; 8 soru kalite hakkında bir şey söylemez. Tam koşunun boyutu ölçülen hıza göre belirlenecek.

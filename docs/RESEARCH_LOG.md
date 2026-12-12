@@ -20,6 +20,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [014](#014--pilot-2-tool-tags-identity-and-stopping-fixed) | 2026-12-12 | Training / Evaluation | Pilot 2: `<tool_call>` top-1 25 % → 92 %, identity correct, 6/6 samples stop; a voice bug in one identity template fixed |
 | [015](#015--pool-rebuilt-for-sezgi-d04-v01-planned-as-one-time-budgeted-session) | 2026-12-12 | Data / Training | Pool rebuilt for Sezgi (110,650 train); v0.1 = one 640-step session (≈12M tokens) with a 10.25 h time budget |
 | [016](#016--v01-results-no-duplicates-to-remove-other-bilge-9b-chat-models-exist) | 2026-12-12 | Training / Data / Related work | v0.1: 11.9M tokens, eval loss 1.3654, loss 18 % below base; no near-duplicates in Marul; other Bilge-9B chat models exist, so no "first" claim |
+| [017](#017--evaluation-harness-for-base-sezgi-and-other-bilge-9b-models) | 2026-12-12 | Evaluation | Resumable harness: 4 Turkish benchmarks + tool calls, same settings for every model; Colab smoke run prepared |
 
 ---
 
@@ -644,3 +645,32 @@ Consequences for our claims:
 **Open questions.**
 - How does v0.1 compare with the base model and the models above on the Turkish benchmarks and on tool calling?
 - Is the lower end-of-turn rate on tool10k real?
+
+## 017 · Evaluation harness for base, Sezgi and other Bilge-9B models
+**Date:** 2026-12-12 · **Stage:** Evaluation
+
+**Question.** How do we compare Sezgi with the base model and other derivatives fairly, on sessions that may be lost at any time?
+
+**Method.** `bilgetr/evalsuite.py` (tasks and scoring), `scripts/evaluate.py` (runner), `notebooks/colab_eval.ipynb` (Colab), `scripts/make_colab_bundle.py` (private upload with code, adapter and data).
+| Task | Items | Scoring |
+|---|---|---|
+| ARC-Challenge-TR | 1,172 | highest next-token logit among the choice letters |
+| HellaSwag-TR | 1,554 | same |
+| PIQA-TR (validation) | 1,838 | same |
+| GSM8K-TR (test) | 1,319 | greedy generation, number after "Cevap:", else the last number |
+| tools (Tool10k validation) | 40 | exact names and arguments, extra calls, valid JSON, stop |
+
+- **Same conditions:** 4-bit NF4 with double quantization, fp16 compute, greedy decoding, repetition penalty 1.0, zero-shot, the same prompts, and fixed library versions. A model that publishes a chat template is run with it, including its default system prompt; the base model and Sezgi use our plain ChatML.
+- **Resume:** answers are appended per batch and finished items are skipped. A restart with other settings is refused.
+- **Record:** model revision, adapter hash, GPU and library versions are stored with the results, and 95 % Wilson intervals are reported.
+
+**Limits.**
+- The tools items come from a set Sezgi was trained on. They are in-distribution for Sezgi and will not support a claim against other models; an independent Turkish tool-calling set is still needed.
+- The prompts are zero-shot chat prompts, so scores are not comparable with few-shot scores published elsewhere. The base model is at a disadvantage in this format.
+- 4-bit scores can differ from BF16 scores.
+
+**Checks.** 11 unit tests for number parsing and tool scoring. An end-to-end CPU run with a tiny random model covered all tasks, an adapter with tool-token rows, a published template, resume after a half-written line, and refusal of changed settings.
+
+**Error found and fixed.** `parse_tool_calls` crashed when a model wrote valid JSON that is not an object (e.g. a list) inside `<tool_call>`. It now counts as an invalid call.
+
+**Next.** A short Colab run with 8 items per task for Sezgi v0.1, the base model and Mert-Bilge. It checks memory, speed and the output format only; 8 items say nothing about quality. The size of the full run is set from the measured speed.
