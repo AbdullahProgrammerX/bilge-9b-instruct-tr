@@ -1,0 +1,18 @@
+{
+  "id": "doganabdullah/sezgi-v01-gguf",
+  "title": "sezgi-v01-gguf",
+  "code_file": "job.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": true,
+  "dataset_sources": [
+    "doganabdullah/bilge-9b-instruct-tr-code"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "doganabdullah/bilge-9b-mirror",
+    "doganabdullah/sezgi-v01"
+  ]
+}

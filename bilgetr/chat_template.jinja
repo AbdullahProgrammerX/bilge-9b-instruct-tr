@@ -1,0 +1,23 @@
+{%- set sys = messages[0]['content'] if messages and messages[0]['role'] == 'system' else '' %}
+{%- if tools %}
+    {{- '<|im_start|>system\n' + (sys or 'Sen yardımsever bir Türkçe yapay zeka asistanısın.') + '\n\n' + '# Araçlar\n\nKullanıcıya yardım etmek için aşağıdaki fonksiyonları çağırabilirsin. Fonksiyon imzaları <tools></tools> etiketleri arasında JSON şeması olarak verilmiştir.\n\n<tools>\n' }}
+    {%- for tool in tools %}{{- (tool | tojson(ensure_ascii=False)) + ('' if loop.last else '\n') }}{%- endfor %}
+    {{- '\n</tools>\n\nBir fonksiyon çağırmak için her çağrıyı ayrı bir <tool_call></tool_call> bloğu içinde, şu biçimde bir JSON nesnesi olarak yaz:\n<tool_call>\n{"name": <fonksiyon-adı>, "arguments": <argümanlar>}\n</tool_call>\nGerekli bir bilgi eksikse çağrı yapmadan önce kullanıcıya sor. Uygun bir fonksiyon yoksa ya da çağrı gerekmiyorsa doğrudan yanıt ver.' + '<|im_end|>\n' }}
+{%- elif sys %}
+    {{- '<|im_start|>system\n' + sys + '<|im_end|>\n' }}
+{%- endif %}
+{%- for m in messages %}
+    {%- if m['role'] == 'assistant' %}
+        {%- set text = (m['content'] or '') | trim %}
+        {{- '<|im_start|>assistant\n' + text }}
+        {%- for c in m['tool_calls'] or [] %}
+            {%- set f = c['function'] if c['function'] else c %}
+            {{- ('\n' if text or not loop.first else '') + '<tool_call>\n{"name": ' + (f['name'] | tojson(ensure_ascii=False)) + ', "arguments": ' }}
+            {{- (f['arguments'] if f['arguments'] is string else (f['arguments'] | tojson(ensure_ascii=False))) + '}\n</tool_call>' }}
+        {%- endfor %}
+        {{- '<|im_end|>\n' }}
+    {%- elif m['role'] != 'system' %}
+        {{- '<|im_start|>' + m['role'] + '\n' + m['content'] + '<|im_end|>\n' }}
+    {%- endif %}
+{%- endfor %}
+{%- if add_generation_prompt %}{{- '<|im_start|>assistant\n' }}{%- endif %}
