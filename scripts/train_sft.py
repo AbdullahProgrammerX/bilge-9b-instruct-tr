@@ -10,7 +10,8 @@ and relaunches itself under torchrun with one process per GPU. Each process hold
 copy of the model, and DDP syncs the LoRA gradients. Without this, Trainer puts n_gpu examples in
 every micro-batch on GPU 0, which ran out of memory in the first pilot (research log 008).
 
-T4 notes: no bf16 support -> fp16 autocast with fp32 LoRA weights; gradient checkpointing on.
+T4: no bf16 support -> --precision fp16 (default) with fp32 LoRA weights; gradient checkpointing on.
+A100/L4 (Colab): --precision bf16, larger --batch with the same --batch x --grad-accum = 32, optionally --base full.
 """
 from __future__ import annotations
 
@@ -126,13 +127,13 @@ class SFTTrainer(Trainer):
 
     def __init__(self, *args, **kw):
         super().__init__(*args, **kw)
-        self.no_ckpt_below = 0  # sequences up to this length run without gradient checkpointing (faster, more memory)
+        self.no_ckpt_below = 0  # micro-batches of up to this many tokens (with padding) run without gradient checkpointing
         self.seen: list[int] = []  # checksums of this step's micro-batches, see BatchTraceCallback
 
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         labels = inputs.pop("labels")
         if self.no_ckpt_below and model.training:
-            set_checkpointing(model, inputs["input_ids"].shape[1] > self.no_ckpt_below)
+            set_checkpointing(model, inputs["input_ids"].numel() > self.no_ckpt_below)
         if model.training:
             self.seen.append(zlib.crc32(inputs["input_ids"].cpu().numpy().tobytes()))
         shift = labels[:, 1:]
@@ -284,7 +285,7 @@ def generate_samples(model, tok, max_new_tokens=256) -> list[dict]:
     for msgs, tools in SAMPLE_PROMPTS:
         prompt = render_text(msgs, tools, add_generation_prompt=True)
         enc = tok(prompt, return_tensors="pt", add_special_tokens=False).to(model.device)
-        with torch.no_grad(), torch.autocast("cuda", dtype=torch.float16):
+        with torch.no_grad(), torch.autocast("cuda", dtype=next(p.dtype for n, p in model.named_parameters() if n.endswith("norm.weight"))):
             # override Bilge's generation_config defaults (repetition_penalty=1.1, sampling): log 010
             gen = model.generate(**enc, max_new_tokens=max_new_tokens, do_sample=False,
                                  repetition_penalty=1.0, temperature=None, top_p=None,
@@ -308,13 +309,12 @@ def relaunch_ddp(model_id: str) -> None:
 
 
 def build_model(args, local_rank: int):
-    """4-bit base model with fp32 LoRA weights and trainable tool-token rows."""
+    """Frozen base model (4-bit, or unquantized with --base full) with fp32 LoRA weights and trainable tool-token rows."""
+    dtype = torch.bfloat16 if getattr(args, "precision", "fp16") == "bf16" else torch.float16
+    quant = None if getattr(args, "base", "4bit") == "full" else BitsAndBytesConfig(
+        load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)
     model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        quantization_config=BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type="nf4",
-                                               bnb_4bit_use_double_quant=True,
-                                               bnb_4bit_compute_dtype=torch.float16),
-        dtype=torch.float16, device_map={"": local_rank}, attn_implementation="sdpa")
+        args.model, quantization_config=quant, dtype=dtype, device_map={"": local_rank}, attn_implementation="sdpa")
     if args.tool_token_init == "frozen-mean":  # pilot behaviour (log 009): rows never learn
         mean_init_tool_tokens(model)
     model.config.use_cache = False
@@ -345,7 +345,7 @@ def training_args(args, **over) -> TrainingArguments:
         per_device_train_batch_size=args.batch, per_device_eval_batch_size=1,
         gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
         lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, max_grad_norm=1.0,
-        fp16=True, optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
+        fp16=getattr(args, "precision", "fp16") == "fp16", bf16=getattr(args, "precision", "fp16") == "bf16", optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
         logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
         save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
         report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False,
@@ -417,7 +417,9 @@ def main() -> None:
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--time-budget-hours", type=float, default=None,
                     help="stop training (and save) after this many hours of training wall time")
-    ap.add_argument("--no-ckpt-below", type=int, default=0, help="no gradient checkpointing up to this sequence length (log 020)")
+    ap.add_argument("--no-ckpt-below", type=int, default=0, help="no gradient checkpointing for micro-batches of up to this many tokens, padding included (log 020)")
+    ap.add_argument("--precision", choices=["fp16", "bf16"], default="fp16")
+    ap.add_argument("--base", choices=["4bit", "full"], default="4bit", help="full: unquantized base weights, needs about 18 GB more than the activations")
     ap.add_argument("--stop-at-step", type=int, default=None, help="end this session (and save) at this step; the LR schedule still covers the whole run")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
