@@ -119,18 +119,18 @@ JOBS = {
         "inline": ["bilgetr/chat_template.jinja", "scripts/export_merged.py", "scripts/check_gguf_tokenizer.py"],
         "steps": [
             "ADAPTER=$(find /kaggle/input -type d -path '*sezgi-v01*/v01/adapter' | head -1)\n"
-            "USE_HUB_KERNELS=0 python scripts/export_merged.py --model $MODEL --adapter $ADAPTER --out /tmp/sezgi\n"
+            "USE_HUB_KERNELS=0 python scripts/export_merged.py --model $MODEL --adapter $ADAPTER --out /tmp/sezgi --dtype float16\n"
             "mkdir -p /tmp/base_tok && cp $MODEL/*.json /tmp/base_tok/ && rm -rf $MODEL",
             "cd /tmp && git clone -q --depth 1 https://github.com/ggml-org/llama.cpp && cd llama.cpp && git log -1 --oneline\n"
             "pip install -q ./gguf-py\n"
             "cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF > /tmp/cmake.log || { tail -30 /tmp/cmake.log; exit 1; }\n"
             "cmake --build build -j 4 --target llama-quantize llama-tokenize llama-completion > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }",
             "cd /tmp/llama.cpp\n"
-            "python convert_hf_to_gguf.py /tmp/sezgi --outtype bf16 --outfile /tmp/sezgi-bf16.gguf 2>&1 | grep -v 'blk\\.' | tail -40\n"
+            "python convert_hf_to_gguf.py /tmp/sezgi --outtype f16 --outfile /tmp/sezgi-f16.gguf 2>&1 | grep -v 'blk\\.' | tail -40\n"
             "rm -rf /tmp/sezgi\n"
             "# the chat template already writes the first <|im_start|>\n"
-            "python gguf-py/gguf/scripts/gguf_set_metadata.py /tmp/sezgi-bf16.gguf tokenizer.ggml.add_bos_token false --force\n"
-            "build/bin/llama-quantize /tmp/sezgi-bf16.gguf /kaggle/working/Sezgi-Bilge-9B-v0.1-Q4_K_M.gguf Q4_K_M 2>&1 | tail -5",
+            "python gguf-py/gguf/scripts/gguf_set_metadata.py /tmp/sezgi-f16.gguf tokenizer.ggml.add_bos_token false --force\n"
+            "build/bin/llama-quantize /tmp/sezgi-f16.gguf /kaggle/working/Sezgi-Bilge-9B-v0.1-Q4_K_M.gguf Q4_K_M 2>&1 | tail -5",
             "python scripts/check_gguf_tokenizer.py --gguf /kaggle/working/Sezgi-Bilge-9B-v0.1-Q4_K_M.gguf --model /tmp/base_tok "
             "--llama-tokenize /tmp/llama.cpp/build/bin/llama-tokenize",
             "printf '<|im_start|>user\\nSen kimsin? Seni kim geliştirdi?<|im_end|>\\n<|im_start|>assistant\\n' > /tmp/p.txt\n"
