@@ -27,6 +27,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [021](#021--ana-ölçüm-sezgi-v01-temel-model-ve-mert-bilge) | 2026-12-12 | Değerlendirme | 4.964 soru × 3 model: Sezgi v0.1 bizim düzenekte temel modelin üstünde, üç testte Mert-Bilge ile başa baş, HellaSwag'da 8 puan geride; temel modele göre kazancın bir kısmı biçim ve durma |
 | [022](#022--v02-ve-yayın-öncesi-yakalanan-iki-hata-sürdürme-çöküyordu-birleştirme-denetimi-yanlış-şeyi-ölçüyordu) | 2026-12-12 | Eğitim / Yayın | Sürdürme GPU'da çöküyordu (sayfalı optimizer durumu); düzeltildi, bölünmüş ve kesintisiz eğitim 2×T4'te birebir aynı. Birleştirme denetimi float32'ye geçti: birleştirme birebir doğru; ilk GGUF üretildi |
 | [023](#023--türkçe-araç-çağırma-testi-sezgi-v01-araçları-iyi-çağırıyor-ama-çağırmamayı-bilmiyor) | 2026-12-12 | Değerlendirme | Kendi araç testimiz, 160 soru × 3 model: Sezgi v0.1 bilgisi tam çağrıların 43/50'sini tam doğru yazıyor (Mert-Bilge 7, temel 2), ama eksik değeri yalnızca 1/50 soruyor; üç model de çift ölçütünde başarısız |
+| [024](#024--v02nin-araç-verisi-tool10k-uydurmayı-öğretiyor-yalnızca-doğrulanabilen-kısmı-kalıyor) | 2026-12-12 | Veri | Tool10k hiç soru sormuyor ve sohbetlerinin kabaca %60'ında değer uyduruyor (tahmin); v0.2'de yalnızca doğrulanabilen kısmı kalıyor: 3.960 → 1.049, havuz 107.739 |
 
 ---
 
@@ -891,3 +892,35 @@ Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin
 
 **Açık sorular.**
 - Hangi veri değişikliği, 50'de 43'ü kaybetmeden sormayı ve reddetmeyi öğretir?
+
+## 024 · v0.2'nin araç verisi: Tool10k uydurmayı öğretiyor, yalnızca doğrulanabilen kısmı kalıyor
+**Tarih:** 2026-12-12 · **Aşama:** Veri
+
+**Soru.** 023 numaralı kayıtta ölçülen gereksiz çağırmayı eğitim verisi mi öğretiyor, v0.2 için ne değişmeli?
+
+**İnceleme (D08).** `scripts/audit_tool_args.py`, veriyi değiştirmeden, v0.1 eğitim havuzundaki bütün araçlı sohbetlerde:
+| | Marul | Tool10k |
+|---|---|---|
+| Araçlı sohbet | 15.915 | 3.960 |
+| Hemen çağıran | 10.192 | **3.960 (hepsi)** |
+| Önce yazı yazan, sonra çağıran | 2.003 (1.562'si soru soruyor) | 0 |
+| Hiç çağırmayan | 3.720 | 0 |
+| Hemen yapılan ilk çağrının zorunlu bir değeri sohbette bulunmuyor | 501 (%4,9) | 1.567 (%39,6) |
+
+**Bulgular.**
+1. **İki kaynak birbirinin tersini öğretiyor.** Tool10k'den örnek: kullanıcı "elimdeki DNA dizisini" ters çevirmesini istiyor ama diziyi vermiyor; referans cevap aracı `ATCGATCG` ile çağırıyor. Marul ise kart bakiyesine bakmadan önce kart numarasını soruyor.
+2. **Tool10k sohbetlerinin kabaca %60'ında uydurulmuş değer var.** Bu, rastgele örnekler okunarak yapılan bir tahmin: işaretlenen 25 sohbetin yaklaşık 22'si, emin olunamayan 15'in 10'u, temiz görünen 24'ün 4'ü. Değerlendirmeyi tek bir okuyucu yaptı. Marul'da işaretlenip okunan 16 satırın çoğu meşruydu (tarihler, havaalanı kodları, yazıyla sayılar).
+3. **023 numaralı kayda düzeltme.** Orada ikinci olası sebep olarak sorma veya reddetme örneklerinin azlığı yazılmıştı. Bu artık daha az olası: Marul'da çağrıdan önce yazı yazan yaklaşık 2.000, hiç çağırmayan 3.720 sohbet var. v0.1 havuzun yaklaşık beşte birini gördü.
+
+**Geliştiriciye, rastgele seçilmiş 55 örnekle birlikte sunulan seçenekler.** Hepsini tutmak; yalnızca bütün argüman değerleri bulunabilen sohbetleri tutmak; yalnızca açıkça işaretlenenleri çıkarmak; Tool10k'nin tamamını çıkarmak.
+
+**Karar (geliştirici).** Yalnızca doğrulanabilen kısım kalıyor. `scripts/filter_tool10k.py`: Tool10k 3.960 → **1.049**, havuz 110.650 → **107.739** (−%2,6). Diğer bütün kaynaklar bayt bayt aynı ve aynı sırada geçiyor; doğrulama dosyası değişmedi, böylece kaybı v0.1 ile karşılaştırılabilir kalıyor. Rapor: `docs/data_filter_v02.json`.
+
+**Bedeli.** Kural sözcük eşleştirmeye dayanıyor ve katı. Yukarıdaki tahmine göre yaklaşık 600 iyi sohbet de gidiyor, az sayıda uydurma kalıyor. Aynı anda birden çok çağrı içeren sohbetler Tool10k'de 2.810'dan 437'ye iniyor; Marul'da 1.229 tane daha var. Araç testinin "multi" puanı (15'te 11) izlenmeli.
+
+**Sınırlar.** Gereksiz çağırmanın bu veriden geldiği makul ama kanıtlanmadı. v0.2, v0.1'den çok daha fazla veri de görecek; bu yüzden bir iyileşme yalnızca bu ayıklamaya bağlanamaz. İkisini ayırmak için ayrı bir eğitim gerekir.
+
+**Ayrıca görüldü.** llama.cpp'nin (b13171) yerleşik sohbet sayfası, her mesajla birlikte kendi tarayıcı araçlarının tanımlarını gönderiyor. "merhaba" 2.286 token'lık bir isteme dönüştü ve sohbet, 4.096 token'lık bağlam dolana kadar büyüdü. Araçları yok sayan bir sohbet şablonuyla aynı mesaj 9 token. GGUF'un yayın notlarında bu belirtilmeli.
+
+**Açık sorular.**
+- v0.2, tam doğru çağrıları (50'de 43) ve çoklu çağrıları (15'te 11) korurken eksik değerleri soracak mı?

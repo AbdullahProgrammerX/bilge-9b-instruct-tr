@@ -27,6 +27,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [021](#021--main-benchmark-run-sezgi-v01-the-base-model-and-mert-bilge) | 2026-12-12 | Evaluation | 4,964 items × 3 models: Sezgi v0.1 above the base model in our setup, level with Mert-Bilge on three tests, 8 points behind on HellaSwag; part of the gain over the base is format and stopping |
 | [022](#022--two-errors-caught-before-v02-and-the-release-resuming-crashed-and-the-merge-check-measured-the-wrong-thing) | 2026-12-12 | Training / Release | Resuming crashed on GPU (paged optimizer state); fixed, split and uninterrupted runs now identical on 2×T4. Merge check moved to float32: the merge is exact; first GGUF built |
 | [023](#023--turkish-tool-calling-test-sezgi-v01-calls-tools-well-but-cannot-refrain-from-calling) | 2026-12-12 | Evaluation | Own tool test, 160 items × 3 models: Sezgi v0.1 writes 43/50 complete calls exactly (Mert-Bilge 7, base 2), but asks for a missing value in only 1/50; all models fail the pair metric |
+| [024](#024--tool-data-for-v02-tool10k-teaches-inventing-so-only-its-verifiable-part-stays) | 2026-12-12 | Data | Tool10k never asks and invents values in roughly 60 % of its conversations (estimate); v0.2 keeps only its verifiable part: 3,960 → 1,049, pool 107,739 |
 
 ---
 
@@ -891,3 +892,35 @@ Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exa
 
 **Open questions.**
 - Which data change teaches asking and declining without losing the 43 of 50?
+
+## 024 · Tool data for v0.2: Tool10k teaches inventing, so only its verifiable part stays
+**Date:** 2026-12-12 · **Stage:** Data
+
+**Question.** Does the training data teach the over-calling measured in log 023, and what should change for v0.2?
+
+**Audit (D08).** `scripts/audit_tool_args.py`, read-only, over all tool conversations of the v0.1 training pool:
+| | Marul | Tool10k |
+|---|---|---|
+| Tool conversations | 15,915 | 3,960 |
+| Calls at once | 10,192 | **3,960 (all)** |
+| Text first, calls later | 2,003 (1,562 with a question) | 0 |
+| Never calls | 3,720 | 0 |
+| Required value of an immediate first call not found in the conversation | 501 (4.9 %) | 1,567 (39.6 %) |
+
+**Findings.**
+1. **The two sources teach opposite behaviour.** Example from Tool10k: the user asks to reverse "a DNA sequence I have" without giving it, and the reference calls the tool with `ATCGATCG`. Marul asks for the card number before it looks up a card balance.
+2. **Roughly 60 % of the Tool10k conversations contain invented values.** This is an estimate from reading random samples: about 22 of 25 flagged conversations, 10 of 15 unsure ones and 4 of 24 clean-looking ones. One reader judged them. The 16 flagged Marul rows that were read were mostly legitimate (dates, airport codes, number words).
+3. **Correction to log 023.** It named too few examples of asking or refusing as the second candidate cause. That is now less likely: Marul has about 2,000 conversations with text before the call and 3,720 without any call. v0.1 saw about a fifth of the pool.
+
+**Options shown to the author, with 55 randomly chosen examples.** Keep everything; keep only the conversations in which every argument value can be found; drop only the clearly flagged ones; drop all of Tool10k.
+
+**Decision (author).** Keep only the verifiable part. `scripts/filter_tool10k.py`: Tool10k 3,960 → **1,049**, pool 110,650 → **107,739** (−2.6 %). All other sources pass through byte for byte and in the same order; the validation file is unchanged, so its loss stays comparable with v0.1. Report: `docs/data_filter_v02.json`.
+
+**Cost.** The rule is lexical and strict. By the estimate above, about 600 good conversations are dropped too, and a few invented ones stay. Conversations with parallel calls fall from 2,810 to 437 in Tool10k; Marul adds 1,229. The "multi" score of the tool test (11 of 15) has to be watched.
+
+**Limits.** That this data causes the over-calling is plausible, not proven. v0.2 also sees far more data than v0.1, so an improvement could not be credited to this filter alone; separating the two needs its own training run.
+
+**Also found.** The built-in chat page of llama.cpp (b13171) sends the definitions of its own browser tools with every message. "merhaba" became a prompt of 2,286 tokens, and the conversation grew until the 4,096-token context was full. With a chat template that ignores tools, the same message is 9 tokens. The release notes for the GGUF must mention this.
+
+**Open questions.**
+- Does v0.2 ask for missing values while keeping exact calls (43 of 50) and parallel calls (11 of 15)?

@@ -1,0 +1,21 @@
+{
+  "rule": "tool10k: keep if every argument value occurs in the earlier turns or the tool definitions",
+  "before": {
+    "marul": 90904,
+    "euromultisynth": 11880,
+    "aya": 3682,
+    "tool10k": 3960,
+    "identity": 224
+  },
+  "after": {
+    "marul": 90904,
+    "euromultisynth": 11880,
+    "aya": 3682,
+    "identity": 224,
+    "tool10k": 1049
+  },
+  "removed": 2911,
+  "train_before": 110650,
+  "train_after": 107739,
+  "sha256_removed_ids_sorted": "7d3056a4549c8e7eaec23e4ac31091401aaf9fb85bdafb22b74f03d2f85f5736"
+}
