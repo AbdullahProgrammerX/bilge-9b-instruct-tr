@@ -30,6 +30,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [024](#024--tool-data-for-v02-tool10k-teaches-inventing-so-only-its-verifiable-part-stays) | 2026-12-12 | Data | Tool10k never asks and invents values in roughly 60 % of its conversations (estimate); v0.2 keeps only its verifiable part: 3,960 → 1,049, pool 107,739 |
 | [025](#025--the-authors-chat-trial-of-v01-fluent-but-thin-weak-at-multi-step-arithmetic-and-poor-at-taking-corrections) | 2026-12-12 | Evaluation | 23 chat questions from the author: 6 good, 10 partly, 7 bad; repetition is not in the data; only 537 of 10,448 available maths conversations were in the pool |
 | [026](#026--v02-data-checked-maths-and-verifiable-instructions-added-a-gsm8k-translation-rejected-for-its-unknown-translator) | 2026-12-12 | Data | 4,133 maths and 2,925 verifiable-instruction rows added: 114,797 conversations, 71.4M tokens; GSM8K translation rejected (unknown translator) |
+| [027](#027--v02-training-plan-one-run-over-several-sessions-that-measures-its-own-speed-first) | 2026-12-12 | Training | Prepared, not started: session 1 measures the speed and fixes the run size; about 75 % of the pool without a speed-up, all of it from about 1.34x; small sets are always kept in full |
 
 ---
 

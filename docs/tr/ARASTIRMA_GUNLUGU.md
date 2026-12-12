@@ -30,6 +30,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [024](#024--v02nin-araç-verisi-tool10k-uydurmayı-öğretiyor-yalnızca-doğrulanabilen-kısmı-kalıyor) | 2026-12-12 | Veri | Tool10k hiç soru sormuyor ve sohbetlerinin kabaca %60'ında değer uyduruyor (tahmin); v0.2'de yalnızca doğrulanabilen kısmı kalıyor: 3.960 → 1.049, havuz 107.739 |
 | [025](#025--geliştiricinin-v01-sohbet-denemesi-akıcı-ama-yüzeysel-çok-adımlı-hesapta-ve-düzeltilmekte-zayıf) | 2026-12-12 | Değerlendirme | Geliştiriciden 23 sohbet sorusu: 6 iyi, 10 kısmen, 7 kötü; tekrar huyu veride yok; eldeki 10.448 matematik sohbetinin yalnızca 537'si havuzdaydı |
 | [026](#026--v02-verisi-denetlenmiş-matematik-ve-doğrulanabilir-talimatlar-eklendi-çevirmeni-bilinmeyen-gsm8k-çevirisi-reddedildi) | 2026-12-12 | Veri | 4.133 matematik ve 2.925 doğrulanabilir talimat satırı eklendi: 114.797 sohbet, 71,4M token; GSM8K çevirisi reddedildi (çevirmeni bilinmiyor) |
+| [027](#027--v02-eğitim-planı-birkaç-oturuma-bölünen-ve-önce-kendi-hızını-ölçen-tek-bir-eğitim) | 2026-12-12 | Eğitim | Hazır, başlatılmadı: ilk oturum hızı ölçüp eğitimin boyunu belirler; hızlanma olmazsa havuzun yaklaşık %75'i, yaklaşık 1,34 kat hızlanmayla tamamı; küçük setler hep tam kalır |
 
 ---
 
