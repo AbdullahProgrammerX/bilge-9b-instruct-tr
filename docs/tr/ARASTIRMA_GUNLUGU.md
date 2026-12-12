@@ -29,6 +29,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [023](#023--türkçe-araç-çağırma-testi-sezgi-v01-araçları-iyi-çağırıyor-ama-çağırmamayı-bilmiyor) | 2026-12-12 | Değerlendirme | Kendi araç testimiz, 160 soru × 3 model: Sezgi v0.1 bilgisi tam çağrıların 43/50'sini tam doğru yazıyor (Mert-Bilge 7, temel 2), ama eksik değeri yalnızca 1/50 soruyor; üç model de çift ölçütünde başarısız |
 | [024](#024--v02nin-araç-verisi-tool10k-uydurmayı-öğretiyor-yalnızca-doğrulanabilen-kısmı-kalıyor) | 2026-12-12 | Veri | Tool10k hiç soru sormuyor ve sohbetlerinin kabaca %60'ında değer uyduruyor (tahmin); v0.2'de yalnızca doğrulanabilen kısmı kalıyor: 3.960 → 1.049, havuz 107.739 |
 | [025](#025--geliştiricinin-v01-sohbet-denemesi-akıcı-ama-yüzeysel-çok-adımlı-hesapta-ve-düzeltilmekte-zayıf) | 2026-12-12 | Değerlendirme | Geliştiriciden 23 sohbet sorusu: 6 iyi, 10 kısmen, 7 kötü; tekrar huyu veride yok; eldeki 10.448 matematik sohbetinin yalnızca 537'si havuzdaydı |
+| [026](#026--v02-verisi-denetlenmiş-matematik-ve-doğrulanabilir-talimatlar-eklendi-çevirmeni-bilinmeyen-gsm8k-çevirisi-reddedildi) | 2026-12-12 | Veri | 4.133 matematik ve 2.925 doğrulanabilir talimat satırı eklendi: 114.797 sohbet, 71,4M token; GSM8K çevirisi reddedildi (çevirmeni bilinmiyor) |
 
 ---
 
@@ -954,3 +955,28 @@ Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin
 **Açık sorular.**
 - Tekrarın sebebi nicemleme mi, kısa eğitim mi, örnekleme ayarları mı?
 - v0.1 ön sürüm olarak yayınlansın mı, v0.2 mi beklensin? Kararı geliştirici verecek.
+
+## 026 · v0.2 verisi: denetlenmiş matematik ve doğrulanabilir talimatlar eklendi; çevirmeni bilinmeyen GSM8K çevirisi reddedildi
+**Tarih:** 2026-12-12 · **Aşama:** Veri
+
+**Soru.** 025 numaralı kayıttaki zayıflıkları (hesap, göz ardı edilen kısıtlar) hata, test sorusu veya kaynağı belirsiz içerik eklemeden hangi veri giderebilir?
+
+**Hazırlanan setler (D09), `scripts/build_extra_v02.py`, sayılar `docs/data_extra_v02.json` içinde.**
+| Set | Satır | Nasıl hazırlandı | Kullanıldı mı |
+|---|---|---|---|
+| math | 4.133 | EuroMultiSynth'in kullanılmamış, en yüksek hakem puanlı matematik satırları; basit bir işlemi yanlış olan 16 ve desi formülü şüpheli olan 112 satır çıkarıldı; e-ticaret ve gezi konuları 700'er satırla sınırlandı | evet |
+| rules | 2.925 | Denetlenebilir bir kurala zaten uyan, kullanılmamış EuroMultiSynth cevapları (kelime sınırı, madde veya paragraf sayısı, yasak veya zorunlu kelime, düz metin); kural soruya eklendi, böylece cevap kurala baştan uyuyor | evet |
+| gsm8k | 5.874 | GSM8K'nin eğitim bölümü, NovusResearch çevirisi (MIT); sayılar ve işlemler İngilizce aslıyla karşılaştırıldı | **hayır** |
+
+**Bulgular.**
+1. **Matematik verisi ham haliyle bir formül hatası öğretecekti.** Kullanılmamış 9.904 matematik satırının %71'i e-ticaret veya gezi bütçesi üzerine ve kargo çözümlerinin birkaçında aynı hata var ("24.000 / 30 = 80", doğrusu 800).
+2. **GSM8K çevirisi önce onaylandı, sonra geri çekildi.** Geliştirici üç seti de onaylamıştı. Bu kayıt yazılırken, veri setinde çeviriyi kimin veya hangi modelin yaptığının belirtilmediği fark edildi. Kaynak kuralımız (`docs/DATA_LICENSES.md`) üreticisi açıklanmamış veriyi dışlıyor, bu yüzden kullanılmadı. Bu denetim öneriden önce yapılmalıydı.
+3. **BİLGEM'in kendi GSM8K çevirisi de eğitimde kullanılmıyor.** Lisansı (MIT) izin verirdi, ama kartında yalnızca değerlendirme için olduğu yazıyor.
+
+**Sonuç.** 107.739 + 7.058 = **114.797 sohbet, 71,4M token**; tekrar eden soru ve 2.048 token'ı aşan satır yok. Eklenenlerin ARC, GSM8K, HellaSwag ve PIQA-TR ile 13 sözcüklük örtüşmesi yok. Dosyanın SHA-256 değeri `docs/data_v02.json` içinde. v0.1'in hızıyla yaklaşık 60 saat.
+
+**Sınırlar.** Yalnızca "a işlem b = c" biçimindeki basit işlemler denetlendi; yanlış akıl yürütme kalmış olabilir. Kurallar çoğunlukla biçimle ilgili; harf düzeyindeki kısıtları öğretmiyor. Okul tipi sözel problemler ve yanlış öncülü düzeltme için hâlâ bir set yok.
+
+**Ayrıca görüldü.** İki GPU işi Kaggle sırasında saatlerce bekledi (ilki iptal edilene kadar yaklaşık iki buçuk saat), GPU'suz bir iş ise dört dakikadan kısa sürede bitti. Bu yüzden hız ölçümü Colab için de hazırlandı (`scripts/make_colab_bench.py`). Ölçümün belirleyeceği ayar yalnızca süreyi ve belleği değiştiriyor, oturumdan oturuma farklı olabilir; dolayısıyla eğitimi engellemiyor.
+
+**Sırada.** GSM8K'nin eğitim bölümünü açık lisanslı (Apache-2.0) bir modelle kendimiz çevirmek, sayıları otomatik denetlemek, örnekleri geliştiriciye göstermek ve sonra karar vermek.

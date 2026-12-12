@@ -24,3 +24,4 @@ T03,2026-12-12,diagnosis,done,022,f809b1b,Kaggle CPU,export_merged.py float32 ch
 E03,2026-12-12,evaluation,done,023,40a3536,Kaggle T4,evaluate.py NF4 greedy rp 1.0; USE_HUB_KERNELS=0,own Turkish tool test 160 items (D07),full/missing/pairs of 50: base 2/30/2; sezgi-v01 43/1/1; mert-bilge 7/26/4,docs/runs/tooltr/
 D08,2026-12-12,data,done,024,,local,audit_tool_args.py; filter_tool10k.py,D04 train (110650),tool10k 3960 -> 1049 (2911 removed); pool 107739; all other sources and val unchanged,docs/data_filter_v02.json
 E04,2026-12-12,evaluation,done,025,,local PC (GTX 1650 Ti),GGUF Q4_K_M llama.cpp b13171 temperature 0.6,23 chat questions chosen by the author,6 good / 10 partly / 7 bad (one judge),
+D09,2026-12-12,data,done,026,,local,build_extra_v02.py; merge_v02.py,D08 + 4133 math + 2925 rules (EuroMultiSynth),114797 train / 1117 val; 71.4M tokens; gsm8k set (5874) rejected: translator unknown,docs/data_v02.json

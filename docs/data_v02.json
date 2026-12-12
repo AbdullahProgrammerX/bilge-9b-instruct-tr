@@ -1,0 +1,24 @@
+{
+  "pool": 107739,
+  "added": {
+    "math": 4133,
+    "rules": 2925
+  },
+  "dropped": {},
+  "train": 114797,
+  "sources": {
+    "marul": 90904,
+    "euromultisynth": 18938,
+    "aya": 3682,
+    "identity": 224,
+    "tool10k": 1049
+  },
+  "sha256_train": "48d02fd45c66b5a7b6702eec5845d0baf57eef6475c7ca548cc1bcb407c1c06f",
+  "sha256_val": "1ddb38b9185732606bab969f9267cc17abbe169478e679ea89c615d1d457027f",
+  "tokens": {
+    "total": 71430153,
+    "total_cut_at_2048": 71430153,
+    "longer_than_2048": 0,
+    "longest": 1897
+  }
+}

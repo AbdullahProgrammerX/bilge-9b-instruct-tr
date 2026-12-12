@@ -2,7 +2,8 @@
 
   gsm8k   openai/gsm8k TRAIN split in Turkish (NovusResearch translation, MIT). BİLGEM's own translation is not used: its
           card says it is for evaluation only. Kept if the numbers of question and result equal the English original and
-          every annotated calculation is right; near copies of test items are dropped.
+          every annotated calculation is right; near copies of test items are dropped. NOT USED FOR TRAINING: the model or
+          person that made this translation is not documented, which our provenance rule excludes (log 026).
   math    unused EuroMultiSynth maths rows (top judge score): no wrong calculation found, no "/ 30" volume-weight formula,
           the two dominant topics capped.
   rules   unused EuroMultiSynth rows whose answer already satisfies a checkable rule; the rule is appended to the prompt.

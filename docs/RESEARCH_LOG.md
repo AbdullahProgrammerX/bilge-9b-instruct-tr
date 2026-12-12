@@ -29,6 +29,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [023](#023--turkish-tool-calling-test-sezgi-v01-calls-tools-well-but-cannot-refrain-from-calling) | 2026-12-12 | Evaluation | Own tool test, 160 items × 3 models: Sezgi v0.1 writes 43/50 complete calls exactly (Mert-Bilge 7, base 2), but asks for a missing value in only 1/50; all models fail the pair metric |
 | [024](#024--tool-data-for-v02-tool10k-teaches-inventing-so-only-its-verifiable-part-stays) | 2026-12-12 | Data | Tool10k never asks and invents values in roughly 60 % of its conversations (estimate); v0.2 keeps only its verifiable part: 3,960 → 1,049, pool 107,739 |
 | [025](#025--the-authors-chat-trial-of-v01-fluent-but-thin-weak-at-multi-step-arithmetic-and-poor-at-taking-corrections) | 2026-12-12 | Evaluation | 23 chat questions from the author: 6 good, 10 partly, 7 bad; repetition is not in the data; only 537 of 10,448 available maths conversations were in the pool |
+| [026](#026--v02-data-checked-maths-and-verifiable-instructions-added-a-gsm8k-translation-rejected-for-its-unknown-translator) | 2026-12-12 | Data | 4,133 maths and 2,925 verifiable-instruction rows added: 114,797 conversations, 71.4M tokens; GSM8K translation rejected (unknown translator) |
 
 ---
 
@@ -954,3 +955,28 @@ Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exa
 **Open questions.**
 - Is the repetition caused by quantization, by the short training, or by the sampling settings?
 - Release v0.1 as a preview, or wait for v0.2? The author decides.
+
+## 026 · v0.2 data: checked maths and verifiable instructions added; a GSM8K translation rejected for its unknown translator
+**Date:** 2026-12-12 · **Stage:** Data
+
+**Question.** Which data can address the weaknesses of log 025 (arithmetic, ignored constraints) without adding errors, test questions or unclear sources?
+
+**Sets built (D09), `scripts/build_extra_v02.py`, counts in `docs/data_extra_v02.json`.**
+| Set | Rows | How it was made | Used |
+|---|---|---|---|
+| math | 4,133 | unused EuroMultiSynth maths rows with the top judge score; 16 with a wrong simple calculation and 112 with a suspicious volume-weight formula dropped; e-commerce and travel capped at 700 each | yes |
+| rules | 2,925 | unused EuroMultiSynth answers that already satisfy a checkable rule (word limit, number of items or paragraphs, a forbidden or required word, plain text); the rule is added to the question, so the answer obeys it by construction | yes |
+| gsm8k | 5,874 | training split of GSM8K in the NovusResearch translation (MIT), numbers and calculations checked against the English original | **no** |
+
+**Findings.**
+1. **Raw maths data would have taught a formula error.** 71 % of the 9,904 unused maths rows are about e-commerce or travel budgets, and several shipping solutions contain the same mistake ("24.000 / 30 = 80", correct: 800).
+2. **The GSM8K translation was approved and then withdrawn.** The author approved all three sets. While writing this entry we noticed that the dataset does not say who or what translated it. Our provenance rule (`docs/DATA_LICENSES.md`) excludes data from undisclosed generators, so it is not used. The check should have come before the proposal.
+3. **BİLGEM's own GSM8K translation is not used for training either.** Its license (MIT) would allow it, but its card says it is meant only for evaluation.
+
+**Result.** 107,739 + 7,058 = **114,797 conversations, 71.4M tokens**, no duplicate questions and no row above 2,048 tokens. No 13-word overlap of the additions with ARC, GSM8K, HellaSwag or PIQA-TR. The SHA-256 of the file is in `docs/data_v02.json`. At v0.1's speed this is about 60 hours.
+
+**Limits.** Only simple "a op b = c" calculations were checked, so wrong reasoning can remain. The rules are mostly about form; they do not teach letter-level constraints. There is still no school-type word problem set and no set for correcting false premises.
+
+**Also found.** Two GPU jobs stayed in Kaggle's queue for hours (the first for about two and a half hours until it was cancelled) while a CPU job finished in under four minutes. The speed benchmark was therefore also prepared for Colab (`scripts/make_colab_bench.py`). The setting it decides changes time and memory only and may differ between sessions, so it does not block the training.
+
+**Next.** Translate the GSM8K training split ourselves with an openly licensed model (Apache-2.0), check the numbers automatically, show samples to the author, then decide.
