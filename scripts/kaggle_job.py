@@ -19,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 USER = "doganabdullah"
+BUSY = 75  # exit code: both GPU sessions are taken, try again later
 CODE_DATASET = f"{USER}/bilge-9b-instruct-tr-code"
 MIRROR = f"{USER}/bilge-9b-mirror"
 
@@ -179,7 +180,11 @@ def main() -> None:
     (d / "kernel-metadata.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
     print("wrote", d)
     if args.push:
-        subprocess.run(["kaggle", "kernels", "push", "-p", str(d)], check=True)
+        # the CLI exits with 0 even when Kaggle rejects the push, so read its answer
+        p = subprocess.run(["kaggle", "kernels", "push", "-p", str(d)], capture_output=True, text=True)
+        print(p.stdout + p.stderr, flush=True)
+        if p.returncode or "successfully pushed" not in p.stdout:
+            raise SystemExit(BUSY if "session count" in p.stdout + p.stderr else 1)
 
 
 if __name__ == "__main__":

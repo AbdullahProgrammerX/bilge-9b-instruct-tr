@@ -12,7 +12,7 @@ import subprocess
 import sys
 import time
 
-from kaggle_job import JOBS, USER
+from kaggle_job import BUSY, JOBS, USER
 
 
 def status(slug: str) -> str:
@@ -29,7 +29,11 @@ def main() -> None:
     a = ap.parse_args()
     for i, name in enumerate(a.jobs):
         if i or not a.attached:
-            subprocess.run([sys.executable, "scripts/kaggle_job.py", name, "--push"], check=True)
+            while (rc := subprocess.run([sys.executable, "scripts/kaggle_job.py", name, "--push"]).returncode) == BUSY:
+                print(time.strftime("%H:%M"), name, "waits for a free GPU session", flush=True)
+                time.sleep(a.poll)
+            if rc:
+                sys.exit(f"{name} could not be pushed; the chain stops here")
             time.sleep(60)  # a re-pushed kernel still reports the old version's status for a moment
         seen = None
         while (s := status(JOBS[name]["title"])) not in ("complete", "error", "cancel"):
