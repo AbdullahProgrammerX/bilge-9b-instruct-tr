@@ -25,6 +25,8 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [019](#019--an-independent-turkish-tool-calling-test-with-paired-incomplete-requests) | 2026-12-12 | Evaluation | Own Turkish tool-calling test: 160 items, 50 complete/incomplete request pairs, no tool name or request shared with the training pool; not run yet |
 | [020](#020--v02-preparation-continuing-a-run-across-sessions-exact-token-count-a-quality-neutral-speed-up) | 2026-12-12 | Training | Split and uninterrupted training give identical weights on CPU; the full pool is 70.5M tokens (≈61 h at v0.1 speed); GPU check and speed benchmark pending |
 | [021](#021--main-benchmark-run-sezgi-v01-the-base-model-and-mert-bilge) | 2026-12-12 | Evaluation | 4,964 items × 3 models: Sezgi v0.1 above the base model in our setup, level with Mert-Bilge on three tests, 8 points behind on HellaSwag; part of the gain over the base is format and stopping |
+| [022](#022--two-errors-caught-before-v02-and-the-release-resuming-crashed-and-the-merge-check-measured-the-wrong-thing) | 2026-12-12 | Training / Release | Resuming crashed on GPU (paged optimizer state); fixed, split and uninterrupted runs now identical on 2×T4. Merge check moved to float32: the merge is exact; first GGUF built |
+| [023](#023--turkish-tool-calling-test-sezgi-v01-calls-tools-well-but-cannot-refrain-from-calling) | 2026-12-12 | Evaluation | Own tool test, 160 items × 3 models: Sezgi v0.1 writes 43/50 complete calls exactly (Mert-Bilge 7, base 2), but asks for a missing value in only 1/50; all models fail the pair metric |
 
 ---
 
@@ -815,3 +817,77 @@ All differences called significant here stay significant after a Bonferroni corr
 **Open questions.**
 - Does training on the full pool close the HellaSwag gap?
 - How do the three models compare on our tool-calling test (log 019)? That run is next.
+
+## 022 · Two errors caught before v0.2 and the release: resuming crashed, and the merge check measured the wrong thing
+**Date:** 2026-12-12 · **Stage:** Training / Release
+
+**Question.** Does a run split over two real Kaggle sessions equal an uninterrupted one (open since log 020)? Is the merged model the same model as base + adapter?
+
+**Resume check on two T4 GPUs (T02).** 12 steps without a break against 6 + 6 steps in two sessions.
+1. **The first attempt failed.** Session 2 crashed at its first step with "invalid argument" in bitsandbytes' C code. Cause: the paged 8-bit AdamW marks its state tensors with `is_paged`. The mark survives saving and loading, but the loaded tensors are ordinary CPU memory, and the prefetch call rejects them. The CPU check of log 020 could not see this, because CPU runs have no paged memory.
+2. **Fix.** `restore_paged_state` in `scripts/train_sft.py` copies the 216 loaded state tensors back into paged memory, value for value (unit test: `tests/test_paged_state.py`).
+3. **Result after the fix.** Same examples at every step on both ranks, and **final adapter and tool-token weights identical (relative difference 0.0)**. The logged loss at step 10 differs (1.619 against 1.648), because the resumed session averages over steps 7–10 and the uninterrupted one over steps 6–10.
+
+**Merge check (T03).** The first export stopped at its own limits: top-token agreement 94.3 % and 97.2 % (limit 95 %), KL 0.025 and 0.024 (limit 0.01). The limits were kept and the measurement was examined. Both sides had been computed in bf16, so arithmetic noise was counted as a merge error. `scripts/export_merged.py` now computes in float32, block by block so that the model fits into 30 GB, and uses 473 positions of 6 conversations:
+| Compared with base + adapter in float32 | Same top token | Mean KL |
+|---|---|---|
+| base without the LoRA update (scale: what the adapter changes) | 62.2 % | 0.968 |
+| base + adapter, computed in bf16 | 89.0 % | 0.0187 |
+| merged, not rounded | 100 % | 0.000000 |
+| merged, rounded to bf16 | 99.8 % | 0.000038 |
+| merged, rounded to f16 | 99.8 % | 0.000001 |
+
+- The merge is exact, and rounding the weights costs almost nothing. The first failure came from computing in bf16 on the CPU.
+- **A second gap in the check.** On a tiny model, an update deliberately applied at 90 % strength passed the prediction test. The script therefore also compares every merged weight with base + update and allows only rounding error. Both deliberate errors (90 % strength, zeroed tool-token rows) are now caught; all 252 layers of the real model pass.
+
+**GGUF.** f16 intermediate, then Q4_K_M (5.53 GB), llama.cpp 65c49a2 with its Bilge pre-tokenizer. 4 of 4 test texts are tokenized as by the original tokenizer, and the identity answer is correct. The quality loss from Q4_K_M is not measured.
+
+**Also found.** On Kaggle, transformers downloads unpinned optimized layers ("hub kernels") at load time. Two processes doing so at once crashed the first tool test run (log 023), and the same can happen in two-GPU training. `USE_HUB_KERNELS=0` switches this off.
+
+**Decisions.**
+- v0.2 may be split over sessions. It runs with the fix and without hub kernels.
+- f16 is the intermediate format for GGUF files.
+
+**Limits.** One resume at step 6 of 12, with the v0.1 settings. Evidence of the first failure: Kaggle `sezgi-resume-b` version 1 and `sezgi-v01-gguf` version 1.
+
+**Open questions.**
+- The speed benchmark (log 020) is still waiting in Kaggle's queue.
+- Does computing in bf16 instead of f16 change the measured scores? All our evaluations compute in f16.
+
+## 023 · Turkish tool-calling test: Sezgi v0.1 calls tools well, but cannot refrain from calling
+**Date:** 2026-12-12 · **Stage:** Evaluation
+
+**Question.** The three questions of log 019: call when everything is known, ask when a value is missing, stay silent when no tool fits.
+
+**Run (E03).** Kaggle T4 (Colab's free GPU limit was reached), settings of log 017, 160 items for each model, item files verified by checksum. Raw answers and all numbers: `docs/runs/tooltr/` (`scripts/compare_tooltr.py`).
+| Correct | Items | Base | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|---|
+| full: exact call | 50 | 2 | **43** | 7 |
+| missing: ask (automatic score) | 50 | 30 | **1** | 26 |
+| **pairs: both right (main metric)** | 50 | 2 | **1** | 4 |
+| multi: two calls | 15 | 0 | **11** | 1 |
+| none, ordinary question | 15 | 15 | 11 | 15 |
+| none, no tool can do it | 15 | 11 | **0** | 13 |
+| followup | 15 | 1 | 11 | 5 |
+| All | 160 | 59 | 77 | 67 |
+
+Sezgi − Mert-Bilge: full +72 points, multi +67, missing −50, none −57 (exact McNemar, each p ≤ 0.002). Over all items +6.2 points, p = 0.36. **All three models fail the main metric.**
+
+**Findings.**
+1. **Sezgi v0.1 is the only one of the three that calls tools reliably.** It chose the right tool in 50 of 50 complete requests and wrote the exact call in 43. The format was correct in all 73 calls of the "full", "multi" and "supplied value" items, and every answer stopped.
+2. **It calls almost always.** It tried a call in 49 of 50 incomplete requests and in 15 of 15 requests that no tool can do. This could do harm in a real application: "upgrade my subscription" became `abonelik_iptali` (cancel subscription), and "send Zeynep money" became a transfer of an invented 1,000 TL.
+3. **Dates.** 6 of the 7 errors on complete requests are dates worked out wrongly from a weekday; the seventh is the date format.
+4. **The automatic score for "missing" favours the other two models.** It looks for a request and a key word, so some answers that invent the value pass. Example: Mert-Bilge assumes 5 l/100 km and calculates the fuel cost. After reading the replies of the other two models to all 50 items, about 15 of Mert-Bilge's 26 and about 14 of the base model's answers really ask the user. For Sezgi the count stays at 1. The order of the models does not change.
+5. **A high "none" score is not skill in itself.** Mert-Bilge tries a call in only 22 of 160 items, and often describes the call or writes the arguments without the tool name. The base model rarely stops (26 of 160).
+
+**Likely cause: not proven.** The system prompt tells the model to ask when a value is missing. The training data shows the opposite: Tool10k's reference calls often contain values the user never gave (log 018). Too few examples of refusing or asking is the second candidate. A training run with changed data is needed to separate them.
+
+**Limits.** The automatic scores are the ones fixed before the run; the hand count was made afterwards by one reader who knew the model names, and base-model answers that continue for hundreds of tokens were judged by their first reply. The items still need the author's review. The prompt format is Sezgi's own, which is a disadvantage for the others. A first Sezgi run, with hub kernels on, gave the same verdict on all 160 items (4 texts differ).
+
+**Decisions.**
+- v0.1 is presented as a chat preview. The model card states that it invents missing values and calls tools that do not fit, and that its calls must not be executed without confirmation.
+- No claim of being better overall at tools than Mert-Bilge.
+- Before v0.2, the author decides on the tool-calling data with counts and examples at hand. This test is not used as training data.
+
+**Open questions.**
+- Which data change teaches asking and declining without losing the 43 of 50?

@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "model": "merterbak/Mert-Bilge-9B-Instruct-TR",
+  "revision": "9d1281cc1f1bee3931ba0e539685cc1d0a83854c",
+  "adapter_sha256": null,
+  "template": "own",
+  "quant": "nf4-double",
+  "compute_dtype": "torch.float16",
+  "decoding": "greedy, repetition_penalty 1.0",
+  "max_new": {
+   "gsm8k": 512,
+   "tools": 512,
+   "tooltr": 512
+  },
+  "batch": 8
+ },
+ "gpu": "Tesla T4",
+ "transformers": "5.27.1",
+ "torch": "2.11.0+cu130"
+}

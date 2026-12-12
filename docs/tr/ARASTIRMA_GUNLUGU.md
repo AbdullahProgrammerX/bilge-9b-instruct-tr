@@ -25,6 +25,8 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [019](#019--eksik-bilgili-eş-istekler-içeren-bağımsız-türkçe-araç-çağırma-testi) | 2026-12-12 | Değerlendirme | Kendi Türkçe araç çağırma testimiz: 160 soru, 50 tam/eksik istek eşi, eğitim havuzuyla ortak araç adı veya istek yok; henüz çalıştırılmadı |
 | [020](#020--v02-hazırlığı-oturumlar-arasında-süren-eğitim-kesin-token-sayısı-kaliteyi-etkilemeyen-hızlandırma) | 2026-12-12 | Eğitim | Bölünmüş ve kesintisiz eğitim CPU'da birebir aynı ağırlıkları veriyor; havuzun tamamı 70,5M token (v0.1 hızıyla ≈61 sa); GPU denetimi ve hız ölçümü bekliyor |
 | [021](#021--ana-ölçüm-sezgi-v01-temel-model-ve-mert-bilge) | 2026-12-12 | Değerlendirme | 4.964 soru × 3 model: Sezgi v0.1 bizim düzenekte temel modelin üstünde, üç testte Mert-Bilge ile başa baş, HellaSwag'da 8 puan geride; temel modele göre kazancın bir kısmı biçim ve durma |
+| [022](#022--v02-ve-yayın-öncesi-yakalanan-iki-hata-sürdürme-çöküyordu-birleştirme-denetimi-yanlış-şeyi-ölçüyordu) | 2026-12-12 | Eğitim / Yayın | Sürdürme GPU'da çöküyordu (sayfalı optimizer durumu); düzeltildi, bölünmüş ve kesintisiz eğitim 2×T4'te birebir aynı. Birleştirme denetimi float32'ye geçti: birleştirme birebir doğru; ilk GGUF üretildi |
+| [023](#023--türkçe-araç-çağırma-testi-sezgi-v01-araçları-iyi-çağırıyor-ama-çağırmamayı-bilmiyor) | 2026-12-12 | Değerlendirme | Kendi araç testimiz, 160 soru × 3 model: Sezgi v0.1 bilgisi tam çağrıların 43/50'sini tam doğru yazıyor (Mert-Bilge 7, temel 2), ama eksik değeri yalnızca 1/50 soruyor; üç model de çift ölçütünde başarısız |
 
 ---
 
@@ -815,3 +817,77 @@ Burada anlamlı denen farkların hepsi, 12 karşılaştırma için yapılan Bonf
 **Açık sorular.**
 - Havuzun tamamıyla eğitim HellaSwag farkını kapatır mı?
 - Üç model kendi araç çağırma testimizde (019 numaralı kayıt) nasıl? Sıradaki koşu bu.
+
+## 022 · v0.2 ve yayın öncesi yakalanan iki hata: sürdürme çöküyordu, birleştirme denetimi yanlış şeyi ölçüyordu
+**Tarih:** 2026-12-12 · **Aşama:** Eğitim / Yayın
+
+**Soru.** İki gerçek Kaggle oturumuna bölünen eğitim, kesintisiz eğitimle aynı mı (020 numaralı kayıttan beri açık)? Birleştirilmiş model, temel + adaptör ile aynı model mi?
+
+**İki T4 GPU'da sürdürme denetimi (T02).** Kesintisiz 12 adıma karşı, iki oturumda 6 + 6 adım.
+1. **İlk deneme başarısız oldu.** İkinci oturum ilk adımında, bitsandbytes'ın C kodundaki "invalid argument" hatasıyla çöktü. Sebep: sayfalı (paged) 8-bit AdamW, durum tensörlerini `is_paged` etiketiyle işaretliyor. Etiket kaydetme ve yüklemeden sağ çıkıyor, ama yüklenen tensörler sıradan CPU belleğinde duruyor ve ön yükleme çağrısı onları reddediyor. CPU'da sayfalı bellek olmadığı için 020 numaralı kayıttaki denetim bunu göremezdi.
+2. **Düzeltme.** `scripts/train_sft.py` içindeki `restore_paged_state`, yüklenen 216 durum tensörünü değerlerini değiştirmeden sayfalı belleğe geri kopyalıyor (birim testi: `tests/test_paged_state.py`).
+3. **Düzeltmeden sonraki sonuç.** İki süreçte de her adımda aynı örnekler görüldü; **son adaptör ve araç tokenı ağırlıkları birebir aynı (göreli fark 0,0)**. 10. adımda yazılan kayıp farklı (1,619 ve 1,648), çünkü sürdürülen oturum 7–10. adımların, kesintisiz eğitim 6–10. adımların ortalamasını yazıyor.
+
+**Birleştirme denetimi (T03).** İlk dışa aktarma kendi sınırlarında durdu: en olası token %94,3 ve %97,2 oranında aynıydı (sınır %95), KL 0,025 ve 0,024 çıktı (sınır 0,01). Sınırlar değiştirilmedi, ölçümün kendisi incelendi. İki taraf da bf16 ile hesaplanmıştı; yani hesap gürültüsü birleştirme hatası sayılıyordu. `scripts/export_merged.py` artık float32 ile, model 30 GB'a sığsın diye blok blok hesaplıyor ve 6 sohbetin 473 konumunu kullanıyor:
+| Float32'deki temel + adaptör ile karşılaştırma | Aynı en olası token | Ortalama KL |
+|---|---|---|
+| LoRA güncellemesi olmadan temel model (ölçek: adaptörün değiştirdiği) | %62,2 | 0,968 |
+| temel + adaptör, bf16 ile hesaplanmış | %89,0 | 0,0187 |
+| birleştirilmiş, yuvarlanmamış | %100 | 0,000000 |
+| birleştirilmiş, bf16'ya yuvarlanmış | %99,8 | 0,000038 |
+| birleştirilmiş, f16'ya yuvarlanmış | %99,8 | 0,000001 |
+
+- Birleştirme birebir doğru ve ağırlıkların yuvarlanması neredeyse hiçbir şey kaybettirmiyor. İlk denemenin durması, CPU'da bf16 ile hesaplamaktan kaynaklandı.
+- **Denetimdeki ikinci açık.** Küçük bir modelde, bilerek %90 güçte uygulanan güncelleme tahmin sınavını geçti. Bu yüzden betik artık birleştirilen her ağırlığı temel + güncelleme ile de karşılaştırıyor ve yalnızca yuvarlama hatasına izin veriyor. Bilerek yapılan iki hata da (%90 güç, sıfırlanmış araç tokenı satırları) artık yakalanıyor; gerçek modelin 252 katmanının hepsi geçiyor.
+
+**GGUF.** Önce f16 ara dosya, sonra Q4_K_M (5,53 GB); llama.cpp 65c49a2 ve içindeki Bilge ön ayrıştırıcısı. 4 deneme metninin 4'ü özgün tokenizer ile aynı ayrıştırıldı, kimlik cevabı doğru. Q4_K_M'nin kalite kaybı ölçülmedi.
+
+**Ayrıca görüldü.** Kaggle'da transformers, model yüklenirken sürümü sabitlenmemiş hızlandırılmış katmanlar ("hub kernels") indiriyor. İki süreç bunu aynı anda yapınca ilk araç testi koşusu çöktü (023 numaralı kayıt); iki GPU'lu eğitimde de olabilir. `USE_HUB_KERNELS=0` bunu kapatıyor.
+
+**Kararlar.**
+- v0.2 oturumlara bölünebilir. Düzeltmeyle ve hub kernels kapalı olarak çalışacak.
+- GGUF dosyaları için ara biçim f16.
+
+**Sınırlar.** v0.1 ayarlarıyla, 12 adımın 6.sında tek bir sürdürme denendi. İlk başarısızlıkların kaydı: Kaggle `sezgi-resume-b` sürüm 1 ve `sezgi-v01-gguf` sürüm 1.
+
+**Açık sorular.**
+- Hız ölçümü (020 numaralı kayıt) hâlâ Kaggle'ın sırasında.
+- f16 yerine bf16 ile hesaplamak ölçülen puanları değiştirir mi? Bütün ölçümlerimiz f16 ile hesaplıyor.
+
+## 023 · Türkçe araç çağırma testi: Sezgi v0.1 araçları iyi çağırıyor, ama çağırmamayı bilmiyor
+**Tarih:** 2026-12-12 · **Aşama:** Değerlendirme
+
+**Soru.** 019 numaralı kayıttaki üç soru: her şey biliniyorken çağırmak, bir değer eksikken sormak, uygun araç yokken çağırmamak.
+
+**Koşu (E03).** Kaggle T4 (Colab'ın ücretsiz GPU sınırı dolmuştu), 017 numaralı kayıttaki ayarlar, her model için 160 soru; soru dosyaları sağlama toplamıyla doğrulandı. Ham cevaplar ve bütün sayılar: `docs/runs/tooltr/` (`scripts/compare_tooltr.py`).
+| Doğru | Soru | Temel | Sezgi v0.1 | Mert-Bilge |
+|---|---|---|---|---|
+| full: tam doğru çağrı | 50 | 2 | **43** | 7 |
+| missing: sorma (otomatik puan) | 50 | 30 | **1** | 26 |
+| **çiftler: ikisi de doğru (ana ölçüt)** | 50 | 2 | **1** | 4 |
+| multi: iki çağrı | 15 | 0 | **11** | 1 |
+| none, sıradan soru | 15 | 15 | 11 | 15 |
+| none, hiçbir aracın yapamadığı istek | 15 | 11 | **0** | 13 |
+| followup | 15 | 1 | 11 | 5 |
+| Hepsi | 160 | 59 | 77 | 67 |
+
+Sezgi − Mert-Bilge: full +72 puan, multi +67, missing −50, none −57 (kesin McNemar, her biri p ≤ 0,002). Bütün sorularda +6,2 puan, p = 0,36. **Üç model de ana ölçütte başarısız.**
+
+**Bulgular.**
+1. **Üç model içinde araçları güvenilir biçimde çağıran yalnızca Sezgi v0.1.** Bilgisi tam 50 isteğin 50'sinde doğru aracı seçti, 43'ünde çağrıyı tam doğru yazdı. "full", "multi" ve "değeri sonradan verilen" sorulardaki 73 çağrının hepsinde biçim doğruydu ve bütün cevaplar durdu.
+2. **Neredeyse her zaman çağırıyor.** Bilgisi eksik 50 isteğin 49'unda, hiçbir aracın yapamadığı 15 isteğin 15'inde çağrı denedi. Bu, gerçek bir uygulamada zarar verebilir: "aboneliğimi üst pakete yükselt" isteği `abonelik_iptali` çağrısına, "Zeynep'e para gönder" isteği uydurulmuş 1.000 TL'lik bir havaleye dönüştü.
+3. **Tarihler.** Bilgisi tam isteklerdeki 7 hatanın 6'sı, gün adından yanlış hesaplanan tarih; yedincisi tarih biçimi.
+4. **"missing" için otomatik puan diğer iki modeli kayırıyor.** Bir istek ifadesi ve anahtar sözcük aradığı için, değeri uyduran bazı cevaplar da geçiyor. Örnek: Mert-Bilge 100 km'de 5 litre tüketim varsayıp yakıt tutarını hesaplıyor. Diğer iki modelin 50 sorudaki karşılıkları okununca, Mert-Bilge'nin 26 doğrusunun yaklaşık 15'i, temel modelin ise yaklaşık 14 cevabı gerçekten kullanıcıya soruyor. Sezgi'de sayı 1 kalıyor. Modellerin sırası değişmiyor.
+5. **Yüksek "none" puanı tek başına beceri değil.** Mert-Bilge 160 sorunun yalnızca 22'sinde çağrı deniyor; çoğu kez çağrıyı anlatıyor veya argümanları araç adı olmadan yazıyor. Temel model nadiren duruyor (160'ta 26).
+
+**Olası sebep: kanıtlanmadı.** Sistem istemi, değer eksikse sormasını söylüyor. Eğitim verisi ise tersini gösteriyor: Tool10k'nin referans çağrılarında çoğu kez kullanıcının vermediği değerler var (018 numaralı kayıt). İkinci aday, sorma veya reddetme örneklerinin azlığı. İkisini ayırmak için verisi değiştirilmiş bir eğitim gerekiyor.
+
+**Sınırlar.** Otomatik puanlar koşudan önce sabitlenmiş olanlar; elle sayımı sonradan, model adlarını bilen tek bir okuyucu yaptı ve temel modelin yüzlerce token süren cevaplarında ilk karşılık esas alındı. Soruların geliştirici tarafından incelenmesi hâlâ gerekiyor. İstem biçimi Sezgi'nin kendi biçimi, bu da diğerleri için dezavantaj. Hub kernels açıkken yapılan ilk Sezgi koşusu 160 sorunun hepsinde aynı sonucu verdi (4 metin farklı).
+
+**Kararlar.**
+- v0.1 bir sohbet ön sürümü olarak sunulacak. Model kartı; eksik değerleri uydurduğunu, uygun olmayan araçları çağırdığını ve çağrılarının onay alınmadan çalıştırılmaması gerektiğini söyleyecek.
+- Araçlarda genel olarak Mert-Bilge'den iyi olduğu iddia edilmeyecek.
+- v0.2'den önce araç verisi hakkında kararı, sayıları ve örnekleri görerek geliştirici verecek. Bu test eğitim verisi olarak kullanılmayacak.
+
+**Açık sorular.**
+- Hangi veri değişikliği, 50'de 43'ü kaybetmeden sormayı ve reddetmeyi öğretir?
