@@ -5,7 +5,7 @@ outputs/colab/3_ayar_kesintisiz.ipynb   LoRA r=16 against r=64, two short runs, 
                                    speed first and uses the fastest setting; the second run is stopped and resumed
 outputs/colab/4_egitim.ipynb       the whole run; started again after a lost session, it continues
 
-  python scripts/make_colab_train.py --data data/v02g_train --r 16
+  python scripts/make_colab_train.py --data data/v02g_train --r 64
 """
 from __future__ import annotations
 
@@ -68,7 +68,7 @@ def write(name: str, title: str, note: str, cells: list[dict], gpu: str = "A100 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=ROOT / "data/v02g_train")
-    ap.add_argument("--r", type=int, default=16, help="LoRA rank of the main run, chosen with 3_ayar_kesintisiz.ipynb")
+    ap.add_argument("--r", type=int, default=64, help="LoRA rank of the main run (log 031)")
     a = ap.parse_args()
     assert COLAB_PIP in PIP, "library versions differ from the other notebooks"
     sha = {f: hashlib.sha256((a.data / f).read_bytes()).hexdigest() for f in ("train.jsonl", "val.jsonl")}

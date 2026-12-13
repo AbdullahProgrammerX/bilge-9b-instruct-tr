@@ -34,6 +34,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [028](#028--eğitim-colab-a100e-taşınıyor-hız-ölçüldü-kendi-gsm8k-çevirimiz-denendi) | 2026-12-12 | Eğitim, veri | A100 80 GB: sıkıştırılmamış ağırlıklarla saniyede 2.653 token, havuzun tamamı yaklaşık 7,5 saat ve 98 işlem birimi; kendi GSM8K çevirimiz için Gemma 4 26B seçildi (denemede 40'ta 38 kabul) |
 | [029](#029--gsm8k-çevirimiz-süzüldü-ve-kopan-oturuma-dayanan-bir-colab-eğitimi) | 2026-12-13 | Veri, eğitim | Çevrilen 7.473 GSM8K eğitim sorusunun 6.803'ü bütün süzgeçlerden geçti (+%1,3 token) ve v0.2 için onaylandı; Colab eğitim sürücüsü denendi: çöken ve kaybolan oturum, kesintisiz eğitimle birebir aynı ağırlıkları veriyor |
 | [030](#030--kendi-türkçe-beceri-testimiz-v02-ortada-yokken-sabitlenen-300-soru) | 2026-12-13 | Değerlendirme | On konuda 300 yeni soru ve geliştiricinin kendi 29 sorusu; 45 cevap programla hesaplandı; eğitim verisinde hiçbir soru yok; geliştiricinin bulmacalarından birinin iki çözümü çıktı |
+| [031](#031--lora-boyutu-seçildi-r64-her-noktada-r16dan-iyi-ve-neredeyse-ek-maliyeti-yok) | 2026-12-13 | Eğitim | Aynı veride r=64, r=16'ya karşı: doğrulama kaybı 1,4211'e karşı 1,4463, 40 eğitim noktasının hepsinde daha düşük, hız aynı; v0.2 için seçildi; sürdürmenin eniyileyici durumunu koruduğu doğrulandı |
 
 ---
 
@@ -1088,3 +1089,27 @@ Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik kor
 **Sınırlar.** Soruları projeye yardım eden asistan yazdı ve yargıç da o olacak; bu yüzden bir bölümünü geliştirici de puanlayacak ve uyum raporlanacak. Konu başına otuz soru yalnızca büyük farkları gösterir. Soruları proje dışından kimse incelemedi. Henüz hiçbir model bu soruları cevaplamadı.
 
 **Sırada.** Geliştirici soruları inceler (`SORULAR.md`); sonra sorular özet değeriyle sabitlenir ve v0.1, ham model ve Mert-Bilge cevaplar, v0.2 ise eğitiminden sonra.
+
+## 031 · LoRA boyutu seçildi: r=64 her noktada r=16'dan iyi ve neredeyse ek maliyeti yok
+**Tarih:** 2026-12-13 · **Aşama:** Eğitim
+
+**Soru.** v0.1, LoRA r=16 ile eğitilmişti. r=64 aynı veriden daha çok öğreniyor mu, bedeli ne?
+
+**Ayar.** Colab, 40 GB'lık A100, 4 bitlik temel model, grup 4 × 8, bf16, öğrenme oranı 2e-4, alpha = 2r. İki eğitimde de aynı 6.424 konuşma aynı sırayla, 200 adım, aynı 400 doğrulama konuşması. Bilerek değiştirilen tek şey boyut.
+
+| | r=16 | r=64 |
+|---|---|---|
+| Doğrulama kaybı, adım 100 | 1,474 | 1,458 |
+| **Doğrulama kaybı, adım 200** | 1,4463 | **1,4211** |
+| Hız (token/sn, değerlendirme dahil) | 1.571 | 1.563 |
+| En yüksek GPU belleği | 28,4 GB | 30,3 GB |
+
+**Şans olabilir mi?** Eğitim kaybı 40 noktada, her seferinde aynı konuşmalar üzerinde karşılaştırıldı; bu konuşmaları iki eğitim de daha önce görmemişti. r=64 kırkında da daha düşük, ortalama 0,029. Her boyut tek bir tohumla bir kez çalıştı. alpha = 2r iken büyük boyut fiilen daha büyük adım da atar; yani farkın bir kısmı daha hızlı öğrenme olabilir ve uzun eğitimde azalabilir.
+
+**Karar.** v0.2 için r=64 (`scripts/make_colab_train.py`, varsayılan 64). Ham sayılar `docs/runs/rank/summary.json` dosyasında.
+
+**Planlı kesinti.** r=64, 100. adımda durduruldu ve Drive'dan sürdürüldü: gerçek modelle Colab'daki ilk durdurma ve devam. Çalıştı, ama kayıtta "0 optimizer state tensors copied back" yazıyordu; günlük 022'ye göre 216 bekleniyordu. Kaybolan bir eniyileyici durumu, sürdürülen her eğitime zarar verirdi; bu yüzden `scripts/check_resume.py --gpu` ile denetlendi: küçük model, aynı eniyileyici, tek GPU, iki kez durdurma. Aynı "0" çıkıyor ve son ağırlıklar kesintisiz eğitimle birebir aynı (fark 0,0); durum bilerek silinince fark 0,73. Demek ki durum eksiksiz geri yükleniyor, yalnızca tek GPU'da kopyalamaya gerek kalmıyor. Aynısı ana eğitimin eniyileyicisi (`adamw_torch_fused`) için de geçerli. Mesaj artık bunu söylüyor.
+
+**Sınırlar.** Daha düşük doğrulama kaybı, henüz daha iyi bir asistan demek değil: iki eğitimin birkaç örnek cevabı eşit derecede iyi. Ana eğitim 4 bit yerine sıkıştırılmamış temel modeli kullanıyor; onun gerçek modelle sürdürülmesi yalnızca küçük model denemesiyle güvence altında.
+
+**Sırada.** Ayrı bir onayla, 80 GB'lık A100'de ya da G4'te r=64 ile ana eğitim. Günlük 028'deki hızla, değerlendirme dahil yaklaşık 8–9 saat.

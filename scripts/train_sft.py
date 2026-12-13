@@ -191,7 +191,7 @@ class PagedStateCallback(TrainerCallback):
             from bitsandbytes import functional as bnb
             n = restore_paged_state(opt, bnb.get_paged)
             if state.is_world_process_zero:
-                print(f"{n} optimizer state tensors copied back to paged memory", flush=True)
+                print(f"optimizer state restored; {n} of its tensors had to be copied back to paged memory", flush=True)
 
 
 class BatchTraceCallback(TrainerCallback):

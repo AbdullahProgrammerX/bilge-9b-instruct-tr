@@ -91,7 +91,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--zip", required=True)
     ap.add_argument("--sha", required=True)
-    ap.add_argument("--r", type=int, default=16)
+    ap.add_argument("--r", type=int, default=64)
     a = ap.parse_args()
     os.environ["USE_HUB_KERNELS"] = "0"
     name, mem = gpu()

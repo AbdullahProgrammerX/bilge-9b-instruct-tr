@@ -34,6 +34,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [028](#028--training-moves-to-a-colab-a100-speed-measured-and-our-own-gsm8k-translation-tried) | 2026-12-12 | Training, data | A100 80 GB: 2,653 tokens/s with unquantized weights, about 7.5 h and 98 compute units for the whole pool; Gemma 4 26B chosen for our own GSM8K translation (trial 38 of 40 accepted) |
 | [029](#029--our-gsm8k-translation-filtered-and-a-colab-run-that-survives-a-lost-session) | 2026-12-13 | Data, training | 6,803 of 7,473 translated GSM8K training items pass all filters (+1.3 % tokens) and were approved for v0.2; Colab training driver tested: a crashed and a lost session give exactly the weights of an uninterrupted run |
 | [030](#030--our-own-turkish-skill-test-300-questions-fixed-before-v02-exists) | 2026-12-13 | Evaluation | 300 new questions in ten groups and the author's own 29; 45 answers computed by program; no question occurs in the training data; one of the author's puzzles has two solutions |
+| [031](#031--lora-rank-chosen-r64-is-better-than-r16-at-every-point-and-costs-almost-nothing) | 2026-12-13 | Training | r=64 against r=16 on the same data: validation loss 1.4211 against 1.4463, lower at all 40 training points, same speed; chosen for v0.2; resuming confirmed to keep the optimizer state |
 
 ---
 
@@ -1088,3 +1089,27 @@ Reading 45 random items next to the English: the Turkish is natural and the math
 **Limits.** The assistant that helps with the project wrote the questions and will also judge, so the author scores a part too and the agreement is reported. Thirty questions per group show only large differences. Nobody outside the project has reviewed the questions. No model has been run on them yet.
 
 **Next.** The author reviews the questions (`SORULAR.md`); then they are fixed by checksum and v0.1, the base model and Mert-Bilge answer them, v0.2 after its training.
+
+## 031 · LoRA rank chosen: r=64 is better than r=16 at every point and costs almost nothing
+**Date:** 2026-12-13 · **Stage:** Training
+
+**Question.** v0.1 was trained with LoRA r=16. Does r=64 learn more from the same data, and what does it cost?
+
+**Setting.** Colab, A100 with 40 GB, 4-bit base, batch 4 × 8, bf16, learning rate 2e-4, alpha = 2r. Both runs: the same 6,424 conversations in the same order, 200 steps, the same 400 validation conversations. The only intended difference is the rank.
+
+| | r=16 | r=64 |
+|---|---|---|
+| Validation loss, step 100 | 1.474 | 1.458 |
+| **Validation loss, step 200** | 1.4463 | **1.4211** |
+| Speed (tokens/s, with evaluation) | 1,571 | 1,563 |
+| Most GPU memory | 28.4 GB | 30.3 GB |
+
+**Is it chance?** The training loss was compared at 40 points, on the same conversations each time, which neither run had seen before. r=64 is lower at all 40, by 0.029 on average. Each rank ran once, with one seed. With alpha = 2r a larger rank also takes larger effective steps, so part of the lead may be faster learning and may shrink in a long run.
+
+**Decision.** r=64 for v0.2 (`scripts/make_colab_train.py`, default 64). The raw numbers are in `docs/runs/rank/summary.json`.
+
+**The planned interruption.** r=64 was stopped at step 100 and continued from Drive: the first stop and resume with the real model on Colab. It worked, but the log said "0 optimizer state tensors copied back", where 216 were expected from log 022. A lost optimizer state would have harmed every resumed run, so this was checked with `scripts/check_resume.py --gpu`: a small model, the same optimizer, one GPU, stopped twice. The same "0" appears, and the final weights are identical to the uninterrupted run (difference 0.0); with the state deleted on purpose the difference is 0.73. The state is therefore restored completely; on one GPU it just needs no copying. The same holds for the optimizer of the main run (`adamw_torch_fused`). The message now says so.
+
+**Limits.** A lower validation loss is not yet a better assistant: the few sample answers of both runs are equally good. The main run uses the unquantized base instead of 4-bit; its resume with the real model is covered only by the small-model check.
+
+**Next.** The main run with r=64 on an A100 with 80 GB or a G4, after a separate approval. At the speed of log 028 about 8 to 9 hours with evaluation.

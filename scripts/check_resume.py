@@ -4,6 +4,7 @@ Uses the real training code of train_sft.py (data order, optimizer, LR schedule,
 stop); only the model, fp16 and the 8-bit optimizer are replaced. Each session is a new process, as on Kaggle.
 
   python scripts/check_resume.py --tokenizer <dir> --work <dir> --nproc 2
+  python scripts/check_resume.py --tokenizer <dir> --work <dir> --nproc 1 --gpu paged_adamw_8bit     # the real optimizer, on a GPU
   python scripts/check_resume.py --compare runA runB        # two runs of train_sft.py, e.g. from Kaggle
 """
 from __future__ import annotations
@@ -70,13 +71,14 @@ def session(cfg: dict) -> None:
     tok = AutoTokenizer.from_pretrained(cfg["tokenizer"])
     rows = t.load_jsonl(Path(args.data), None, args.seed)
     ds = t.SFTDataset(rows, tok, args.max_len)
-    model = Qwen3ForCausalLM(Qwen3Config(vocab_size=len(tok), hidden_size=32, intermediate_size=64, num_hidden_layers=2,
+    size, r = (1024, 128) if cfg["gpu"] else (32, 4)  # bitsandbytes pages only tensors of 100,000 values or more
+    model = Qwen3ForCausalLM(Qwen3Config(vocab_size=len(tok), hidden_size=size, intermediate_size=2 * size, num_hidden_layers=2,
                                          num_attention_heads=2, num_key_value_heads=1, head_dim=16))
-    model = get_peft_model(model, LoraConfig(r=4, lora_alpha=8, lora_dropout=0.05, target_modules=["q_proj", "v_proj", "up_proj"]))
+    model = get_peft_model(model, LoraConfig(r=r, lora_alpha=2 * r, lora_dropout=0.05, target_modules=["q_proj", "v_proj", "up_proj"]))
     t.tool_tokens.attach(model, init="mean", trainable=True)
-    for k in ("tokenizer",):
+    for k in ("tokenizer", "gpu"):
         delattr(args, k)
-    targs = t.training_args(args, fp16=False, optim="adamw_torch", use_cpu=True)
+    targs = t.training_args(args, fp16=False, optim=cfg["gpu"] or "adamw_torch", use_cpu=not cfg["gpu"])
     trainer = t.SFTTrainer(model=model, args=targs, train_dataset=ds, eval_dataset=torch.utils.data.Subset(ds, range(4)),
                            data_collator=t.collate(tok.pad_token_id), callbacks=[])
     t.fit(trainer, model, args, ds, int(os.environ.get("WORLD_SIZE", 1)))
@@ -93,6 +95,7 @@ def main() -> None:
     ap.add_argument("--data", default="data/processed/val.jsonl")
     ap.add_argument("--work", type=Path, default=Path("outputs/check_resume"))
     ap.add_argument("--nproc", type=int, default=2)
+    ap.add_argument("--gpu", help="run on the GPU with this optimizer, e.g. paged_adamw_8bit or adamw_torch_fused")
     a = ap.parse_args()
     if a.session:
         return session(json.loads(a.session))
@@ -100,7 +103,7 @@ def main() -> None:
         sys.exit(0 if compare(*a.compare)[0] else 1)
     shutil.rmtree(a.work, ignore_errors=True)
     base = dict(tokenizer=a.tokenizer, data=a.data, max_len=512, epochs=1.0, max_steps=24, lr=2e-3, batch=1, grad_accum=4, lora_r=4,
-                lora_alpha=8, tool_token_init="mean", save_steps=10, eval_steps=6, time_budget_hours=None, max_val=4, seed=42)
+                lora_alpha=8, tool_token_init="mean", save_steps=10, eval_steps=6, time_budget_hours=None, max_val=4, seed=42, gpu=a.gpu)
 
     def run(out: str, resume: bool = False, stop: int | None = None, **over) -> int:
         cfg = json.dumps(base | dict(out=str(a.work / out), resume=resume, stop_at_step=stop) | over)
