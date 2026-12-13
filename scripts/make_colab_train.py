@@ -1,0 +1,93 @@
+"""Write the v0.2 training notebooks for Colab (A100 80 GB or G4) and the data file they read from the user's Drive (log 029).
+
+outputs/colab/sezgi_v02_veri.zip   training and validation data; upload once to Drive/sezgi_v02
+outputs/colab/3_ayar.ipynb         two short runs, LoRA r=16 and r=64, same data and steps; the second one is stopped and resumed
+outputs/colab/4_egitim.ipynb       the whole run; started again after a lost session, it continues
+
+  python scripts/make_colab_train.py --data data/v02g_train --r 16
+"""
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import json
+import zipfile
+from pathlib import Path
+
+from make_colab_bench import ACCESS, PIP, SETUP, STOP
+from make_colab_bundle import ROOT, code_cell
+
+FILES = ["bilgetr/__init__.py", "bilgetr/chat_format.py", "bilgetr/tool_tokens.py", "scripts/train_sft.py", "scripts/colab_train.py"]
+ZIP = "sezgi_v02_veri.zip"
+STEPS = """1. `{zip}` dosyası Drive'da `sezgi_v02` klasöründe olmalı (bir kez yüklenir).
+2. **Çalışma zamanı → Çalışma zamanı türünü değiştir → A100 GPU** seç (verilmezse G4).
+3. Soldaki **anahtar simgesi**: `HF_TOKEN` için not defteri erişimini aç.
+4. **Çalışma zamanı → Tümünü çalıştır**, Drive iznini onayla. **Sekme ve bilgisayar açık kalsın.**
+
+{note}"""
+CHECK = """import hashlib, shutil, zipfile
+mem = int(subprocess.check_output("nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits", shell=True, text=True).split()[0]) / 1024
+assert mem > 75, f'Bu GPU {{mem:.0f}} GB; ayarlar 80 GB icin olculdu. A100 (80 GB) ya da G4 sec.'
+free = shutil.disk_usage('/content/drive/MyDrive').free / 1e9
+print(f'GPU {{mem:.0f}} GB, Drive bos alan {{free:.0f}} GB'); assert free > 15, 'Drive dolu, yer ac'
+assert os.path.exists(f'{{OUT}}/{zip}'), '{zip} Drive/sezgi_v02 icinde yok'
+zipfile.ZipFile(f'{{OUT}}/{zip}').extractall('data')
+SHA = {sha}
+for f, h in SHA.items():
+    assert hashlib.sha256(open(f'data/{{f}}', 'rb').read()).hexdigest() == h, f + ' bozuk, zip dosyasini yeniden yukle'
+print('veri tamam')"""
+MODEL = """from huggingface_hub import snapshot_download
+MODEL = snapshot_download('BILGEM-AI/Bilge-9B-base', revision='80a1afcddd45b33cebad7924d3233316d33dde88', allow_patterns=['*.json', '*.safetensors', '*.model', '*.txt', '*.jinja'])
+os.environ['USE_HUB_KERNELS'] = '0'; print(MODEL)"""
+# fastest setting of log 028; effective batch 32 as in v0.1; alpha/r = 2
+COMMON = ("--model {{MODEL}} --data data --batch 4 --grad-accum 8 --precision bf16 --base full --optim adamw_torch_fused "
+          "--no-ckpt-below 3572 --lora-r {r} --lora-alpha {a}")
+RUN = "!python scripts/colab_train.py --drive {{OUT}}/{name} --local /content/run_{name} -- " + COMMON + " {extra}"
+SHOW = """import json
+for n in {names}:
+    f = f'{{OUT}}/{{n}}/summary.json'
+    if not os.path.exists(f): print(n, 'sonuc yok'); continue
+    s = json.load(open(f))
+    print('\\n###', n, '| adim', s['steps'], '/', s['planned_steps'], '| dogrulama kaybi', round(s['eval']['eval_loss'], 4), '|', s['tokens_per_sec'], 'token/sn |', s['max_gpu_mem_gb'], 'GB |', s['train_hours'], 'saat')
+    for x in s['samples']: print('\\n>', x['prompt'], '\\n', x['output'])"""
+
+
+def write(name: str, title: str, note: str, cells: list[dict]) -> None:
+    nb = [{"cell_type": "markdown", "metadata": {}, "source": f"# {title}\n\n" + STEPS.format(zip=ZIP, note=note)}, code_cell(SETUP)]
+    for f in FILES:
+        src = (ROOT / f).read_text(encoding="utf-8")
+        ast.parse(src)
+        nb.append(code_cell(f"%%writefile {f}\n{src}"))
+    out = ROOT / "outputs/colab" / name
+    out.write_text(json.dumps({"cells": nb + cells + [code_cell(STOP)], "nbformat": 4, "nbformat_minor": 5, "metadata": {
+        "accelerator": "GPU", "colab": {}, "kernelspec": {"display_name": "Python 3", "name": "python3"}}}, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(out, f"{out.stat().st_size / 1e3:.0f} kB")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", type=Path, default=ROOT / "data/v02g_train")
+    ap.add_argument("--r", type=int, default=16, help="LoRA rank of the main run, chosen with 3_ayar.ipynb")
+    a = ap.parse_args()
+    sha = {f: hashlib.sha256((a.data / f).read_bytes()).hexdigest() for f in ("train.jsonl", "val.jsonl")}
+    z = ROOT / "outputs/colab" / ZIP
+    with zipfile.ZipFile(z, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as f:
+        for n in sha:
+            f.write(a.data / n, n)
+    print(z, f"{z.stat().st_size / 1e6:.0f} MB")
+    start = [code_cell(PIP), code_cell(ACCESS), code_cell(CHECK.format(zip=ZIP, sha=sha)), code_cell(MODEL)]
+    short = "--max-train 6200 --max-steps 200 --save-steps 50 --eval-steps 100 --max-val 400"
+    run = lambda r, name, extra: code_cell(RUN.format(r=r, a=2 * r, name=name, extra=extra))  # noqa: E731
+    write("3_ayar.ipynb", "Sezgi 3: ayar denemesi", "Yaklaşık 1–1,5 saat sürer. Bitince çalışma zamanı kendini kapatır.",
+          start + [run(16, "ayar_r16", short),
+                   run(64, "ayar_r64", short + " --stop-at-step 100"),  # a planned interruption, then the resume path
+                   code_cell("!rm -rf /content/run_ayar_r64"), run(64, "ayar_r64", short),
+                   code_cell(SHOW.format(names=["ayar_r16", "ayar_r64"]))])
+    write("4_egitim.ipynb", "Sezgi 4: v0.2 ana eğitimi",
+          "Yaklaşık 8–9 saat sürer. **Bağlantı koparsa aynı not defterinde yeniden \"Tümünü çalıştır\" de**, son kayıttan devam eder. Bitince çalışma zamanı kendini kapatır.",
+          start + [run(a.r, "v02", "--epochs 1 --save-steps 150 --eval-steps 400 --max-val 400 --time-budget-hours 11"), code_cell(SHOW.format(names=["v02"]))])
+
+
+if __name__ == "__main__":
+    main()

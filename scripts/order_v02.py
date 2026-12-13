@@ -29,6 +29,7 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=Path("data/v02_final"))
     ap.add_argument("--extra", type=Path, default=Path("data/extra_v02"))
     ap.add_argument("--out", type=Path, default=Path("data/v02_train"))
+    ap.add_argument("--sets", nargs="+", default=["math", "rules"], help="additions that belong to the priority part")
     ap.add_argument("--tokenizer", required=True)
     ap.add_argument("--report", type=Path, default=None)
     ap.add_argument("--seed", type=int, default=42)
@@ -38,7 +39,7 @@ def main() -> None:
     from bilgetr.chat_format import render_segments
     tok = AutoTokenizer.from_pretrained(a.tokenizer)
     lines = (a.data / "train.jsonl").read_text(encoding="utf-8").splitlines()
-    keep = {json.loads(x)["id"] for s in ("math", "rules") for x in (a.extra / f"{s}.jsonl").read_text(encoding="utf-8").splitlines()}
+    keep = {json.loads(x)["id"] for s in a.sets for x in (a.extra / f"{s}.jsonl").read_text(encoding="utf-8").splitlines()}
     rows, n_first = order([(x, json.loads(x)) for x in lines], keep, a.seed)
     assert sorted(x for x, _ in rows) == sorted(lines), "rows changed"
     a.out.mkdir(parents=True, exist_ok=True)

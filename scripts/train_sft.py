@@ -345,7 +345,7 @@ def training_args(args, **over) -> TrainingArguments:
         per_device_train_batch_size=args.batch, per_device_eval_batch_size=1,
         gradient_accumulation_steps=args.grad_accum, learning_rate=args.lr,
         lr_scheduler_type="cosine", warmup_steps=0.03, weight_decay=0.0, max_grad_norm=1.0,
-        fp16=getattr(args, "precision", "fp16") == "fp16", bf16=getattr(args, "precision", "fp16") == "bf16", optim="paged_adamw_8bit", train_sampling_strategy="group_by_length",
+        fp16=getattr(args, "precision", "fp16") == "fp16", bf16=getattr(args, "precision", "fp16") == "bf16", optim=getattr(args, "optim", "paged_adamw_8bit"), train_sampling_strategy="group_by_length",
         logging_steps=5, eval_strategy="steps", eval_steps=args.eval_steps,
         save_strategy="steps", save_steps=args.save_steps, save_total_limit=2,
         report_to="none", seed=args.seed, dataloader_num_workers=2, remove_unused_columns=False,
@@ -420,6 +420,7 @@ def main() -> None:
     ap.add_argument("--no-ckpt-below", type=int, default=0, help="no gradient checkpointing for micro-batches of up to this many tokens, padding included (log 020)")
     ap.add_argument("--precision", choices=["fp16", "bf16"], default="fp16")
     ap.add_argument("--base", choices=["4bit", "full"], default="4bit", help="full: unquantized base weights, needs about 18 GB more than the activations")
+    ap.add_argument("--optim", default="paged_adamw_8bit", help="adamw_torch_fused: full-precision optimizer state, if the GPU has room")
     ap.add_argument("--stop-at-step", type=int, default=None, help="end this session (and save) at this step; the LR schedule still covers the whole run")
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -468,7 +469,7 @@ def main() -> None:
     tokens_seen = int(trainer.state.num_input_tokens_seen)
     session_tokens = tokens_seen - int(throughput.tokens0)  # a resumed run starts with the earlier sessions' count
     summary = {"args": vars(args), "world_size": world, "train_examples": len(train_ds), "avg_tokens": avg_tokens,
-               "train_hours": round(train_time / 3600, 3), "steps": trainer.state.global_step,
+               "train_hours": round(train_time / 3600, 3), "steps": trainer.state.global_step, "planned_steps": trainer.state.max_steps,
                "tokens_seen": tokens_seen, "session_tokens": session_tokens,
                "stopped_by_time_budget_at_step": budget.triggered_at_step if budget else None,
                "max_gpu_mem_gb": round(mem.item(), 2),
