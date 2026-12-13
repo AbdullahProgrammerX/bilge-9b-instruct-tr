@@ -48,6 +48,7 @@ def main() -> None:
     ap.add_argument("--base", nargs="*", default=["4bit", "full"])
     ap.add_argument("--batch", type=int, nargs="*", default=[2, 4, 8, 16])
     ap.add_argument("--k", type=int, default=12)
+    ap.add_argument("--lora-r", type=int, default=16, help="measure with the largest rank that will be trained: it needs the most memory")
     a = ap.parse_args()
     sample = json.loads((Path(__file__).parent / "bench_lengths.json").read_text())
     gpu = torch.cuda.get_device_name(0)
@@ -93,7 +94,7 @@ def main() -> None:
         model = None
         try:
             torch.manual_seed(0)
-            model = t.build_model(argparse.Namespace(model=a.model, tool_token_init="mean", lora_r=16, lora_alpha=32, precision="bf16", base=base), 0)
+            model = t.build_model(argparse.Namespace(model=a.model, tool_token_init="mean", lora_r=a.lora_r, lora_alpha=2 * a.lora_r, precision="bf16", base=base), 0)
             model.train()
             for size in a.batch:
                 worst = [[1897, 1850]] * size  # the longest conversation of the pool, nearly all of it trained
