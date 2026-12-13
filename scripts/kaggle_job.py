@@ -129,7 +129,7 @@ JOBS = {
                   "RUN='python scripts/translate_gsm8k.py --servers 1 --parallel 12 --hours 10 --max-total 9.5'\n"
                   "$RUN --model 26b-q8 --out /kaggle/working/gsm8k_tr.jsonl || $RUN --model 26b --out /kaggle/working/gsm8k_tr_q4.jsonl"],
     },
-    # LoRA rank for v0.2 (log 030): Colab had no A100 or G4 free, so both short runs go side by side on two free T4s
+    # LoRA rank for v0.2 (log 029): Colab had no A100 or G4 free, so both short runs go side by side on two free T4s
     "rank": {
         "title": "sezgi-rank",
         "about": ("LoRA r=16 against r=64: same 6,424 conversations, 200 steps of 32, one T4 each, same session. "
