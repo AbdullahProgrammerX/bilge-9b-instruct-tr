@@ -2,7 +2,8 @@
 
 rank   LoRA r=16 against r=64, 200 steps each, on any GPU with bf16 and 22 GB or more. The speed is measured first and the
        fastest setting is used for both; the second run is stopped at step 100 and resumed from Drive.
-main   the whole v0.2 run with the setting of log 028, continued after a lost session.
+main   the whole v0.2 run, continued after a lost session. One setting for every GPU with 40 GB or more (log 033), so that a run
+       can go on with another GPU type; only the checkpointing limit is measured per GPU, and it does not change the gradients.
 """
 from __future__ import annotations
 
@@ -19,8 +20,9 @@ from pathlib import Path
 PIP = "transformers==5.27.1 peft==0.22.0 accelerate==1.16.0 bitsandbytes==0.51.0"  # as in kaggle_job.py
 REVISION = "80a1afcddd45b33cebad7924d3233316d33dde88"
 SHORT = "--max-train 6200 --max-steps 200 --save-steps 50 --eval-steps 100 --max-val 400"
-WHOLE = "--epochs 1 --save-steps 150 --eval-steps 400 --max-val 400 --time-budget-hours 11"
-A100 = {"base": "full", "batch": 4, "no_ckpt_below": 3572}  # fastest setting of log 028
+WHOLE = "--epochs 1 --save-steps 150 --eval-steps 400 --max-val 400 --time-budget-hours 20"
+MAIN = "--base full --batch 2"  # unquantized; on 80 GB only 2 % slower than batch 4 (log 028)
+MAIN_GB = 38
 
 
 def sh(*cmd: str) -> None:
@@ -57,11 +59,10 @@ def prepare(out: Path, archive: str, sha: dict[str, str]) -> str:
     return model
 
 
-def fastest(out: Path, name: str, mem: float, model: str) -> dict:
+def fastest(out: Path, name: str, tries: str, model: str) -> dict:
     """Measured once per GPU type, with the larger rank, because it needs the most memory."""
     speed = out / f"hiz_{name}.json"
     if not speed.exists():
-        tries = "--base 4bit full --batch 4 8" if mem > 75 else "--base 4bit --batch 1 2 4"
         py("scripts/bench_config.py", "--model", model, *tries.split(), "--k", "8", "--lora-r", "64", "--out", "hiz.json")
         shutil.copyfile("hiz.json", speed)
     best = min(json.loads(speed.read_text())["results"], key=lambda r: r["hours"])
@@ -70,11 +71,29 @@ def fastest(out: Path, name: str, mem: float, model: str) -> dict:
     return best
 
 
-def train(drive: Path, model: str, s: dict, mem: float, r: int, extra: str) -> None:
-    py("scripts/colab_train.py", "--drive", str(drive), "--local", f"run_{drive.name}", "--", "--model", model, "--data", "data",
+def train(drive: Path, model: str, s: dict, optim: str, r: int, extra: str) -> None:
+    py("scripts/colab_train.py", "--drive", str(drive), "--local", f"run_{drive.name}", "--no-ckpt-below", str(s["no_ckpt_below"]),
+       "--", "--model", model, "--data", "data",
        "--batch", str(s["batch"]), "--grad-accum", str(32 // s["batch"]), "--precision", "bf16", "--base", s["base"],
-       "--optim", "adamw_torch_fused" if mem > 75 else "paged_adamw_8bit", "--no-ckpt-below", str(s["no_ckpt_below"]),
+       "--optim", optim,
        "--lora-r", str(r), "--lora-alpha", str(2 * r), *extra.split())
+
+
+def after(d: Path, model: str) -> None:
+    """Measurements and report, only once the adapter is safe on Drive. An error here is printed and never touches the training result.
+    Repeated after a lost session, finished items are skipped."""
+    res, adapter = d / "olcum", str(d / "adapter")
+    jobs = [["scripts/report_run.py", "--run", str(d), "--pack", "eval_data"]]
+    if (d / "adapter/TAMAM.json").exists():
+        jobs = [["scripts/measure_val.py", "--model", model, "--adapter", adapter, "--data", "data", "--out", str(res)],
+                ["scripts/evaluate.py", "--model", model, "--adapter", adapter, "--tag", "sezgi-v02", "--data", "eval_data", "--out", str(res / "sonuc"),
+                 "--tasks", "arc", "hellaswag", "piqa", "gsm8k", "tooltr", "--limit", "gsm8k=400"]] + jobs
+    for j in jobs:
+        print("\nÖLÇÜM:", j[0], flush=True)
+        try:
+            subprocess.run([sys.executable, "-u", *j], check=True, timeout=2 * 3600)
+        except (subprocess.SubprocessError, OSError) as e:
+            print("ÖLÇÜM HATASI, eğitim sonucu bundan etkilenmez:", e, flush=True)
 
 
 def show(d: Path) -> None:
@@ -96,17 +115,19 @@ def main() -> None:
     os.environ["USE_HUB_KERNELS"] = "0"
     name, mem = gpu()
     print(f"KART: {name}, {mem:.0f} GB", flush=True)
-    if mem < (75 if a.plan == "main" else 20):
+    if mem < (MAIN_GB if a.plan == "main" else 20):
         sys.exit("bu kart bu iş için küçük")
     model = prepare(a.out, a.zip, json.loads(a.sha))
     if a.plan == "main":
-        train(a.out / "v02", model, A100, mem, a.r, WHOLE)
-        return show(a.out / "v02")
-    best, d = fastest(a.out, name, mem, model), a.out / f"ayar_{name}"  # one folder per GPU type: a run never changes its GPU type
-    train(d / "r16", model, best, mem, 16, SHORT)
-    train(d / "r64", model, best, mem, 64, SHORT + " --stop-at-step 100")  # a planned interruption, then the resume path
+        train(a.out / "v02", model, fastest(a.out, f"ana_{name}", MAIN, model), "adamw_torch_fused", a.r, WHOLE)
+        show(a.out / "v02")
+        return after(a.out / "v02", model)
+    tries, optim = ("--base 4bit full --batch 4 8", "adamw_torch_fused") if mem > 75 else ("--base 4bit --batch 1 2 4", "paged_adamw_8bit")
+    best, d = fastest(a.out, name, tries, model), a.out / f"ayar_{name}"  # one folder per GPU type: a run never changes its GPU type
+    train(d / "r16", model, best, optim, 16, SHORT)
+    train(d / "r64", model, best, optim, 64, SHORT + " --stop-at-step 100")  # a planned interruption, then the resume path
     shutil.rmtree("run_r64", ignore_errors=True)
-    train(d / "r64", model, best, mem, 64, SHORT)
+    train(d / "r64", model, best, optim, 64, SHORT)
     show(d / "r16")
     show(d / "r64")
 

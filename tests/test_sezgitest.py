@@ -116,3 +116,24 @@ def test_numbers_and_sentences():
 def test_questions_are_complete():
     assert len(ITEMS) == 329 and len({it["id"] for it in ITEMS}) == 329
     assert all(it["olcut"] and it["turlar"] for it in ITEMS)
+
+
+def test_runner_keeps_the_models_own_answers_and_resumes():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from run_sezgitest import answer_all, load_items
+    items = load_items(Path(__file__).resolve().parents[1] / "eval/sezgitest/items.jsonl")  # refuses changed questions
+    assert len(items) == 329
+    items = [it for it in items if not set(it.get("kontrol") or {}) & {"python", "sql"}]
+    rows, calls = [], []
+
+    def generate(talks):
+        calls.append(len(talks))
+        return [(f"{len(t)}:{t[-1]['content']}", True) for t in talks]
+    answer_all(items, {}, generate, 8, rows.append)
+    assert sorted(r["id"] for r in rows) == sorted(it["id"] for it in items)
+    for r in rows:
+        it = next(x for x in items if x["id"] == r["id"])
+        assert r["cevaplar"] == [f"{2 * i + 1}:{q}" for i, q in enumerate(it["turlar"])]
+    more = []
+    answer_all(items, {r["id"]: r for r in rows[:100]}, generate, 8, more.append)
+    assert len(more) == len(items) - 100

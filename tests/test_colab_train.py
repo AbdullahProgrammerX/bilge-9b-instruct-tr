@@ -1,4 +1,6 @@
 import math
+import os
+import subprocess
 import json
 import sys
 from pathlib import Path
@@ -78,3 +80,38 @@ def test_broken_run_is_stopped():
     for bad in ({"grad_norm": math.nan}, {"loss": math.inf}, {"eval_loss": 1.6}):
         with pytest.raises(RuntimeError):
             h.on_log(bf16, state, None, logs=bad)
+
+
+FAKE = """import sys, json, os
+from pathlib import Path
+a = sys.argv; out = Path(a[a.index('--out') + 1]); below = int(a[a.index('--no-ckpt-below') + 1]); log = Path(os.environ['CALLS'])
+log.open('a').write(f"{below} {'--resume' in a}\\n")
+n = len(log.read_text().splitlines())
+def save(step):
+    c = out / f'checkpoint-{step}'; c.mkdir()
+    for f in ('trainer_state.json', 'tool_tokens.safetensors'): (c / f).write_text('x')
+plan = os.environ['PLAN'].split(',')[n - 1]
+if plan.startswith('save'): save(int(plan[4:])); plan = 'oom'
+if plan == 'oom': print('torch.OutOfMemoryError: CUDA out of memory'); sys.exit(1)
+if plan == 'err': sys.exit(1)
+(out / 'adapter').mkdir(); (out / 'adapter/x').write_text('x')
+(out / 'summary.json').write_text(json.dumps({'steps': 9, 'planned_steps': 9, 'eval': {'eval_loss': 1.0}, 'tokens_per_sec': 1, 'train_hours': 1}))
+"""
+
+
+@pytest.mark.parametrize("plan,code,calls", [
+    ("oom,ok", 0, ["1000 False", "700 False"]),                       # before the first checkpoint: from the start, with less memory
+    ("save150,ok", 0, ["1000 False", "700 True"]),                    # later: from the checkpoint
+    ("save150,oom,oom,ok", 0, ["1000 False", "700 True", "489 True", "0 True"]),
+    ("save150,oom,oom,oom", 1, ["1000 False", "700 True", "489 True", "0 True"]),  # nothing left to save
+    ("err", 1, ["1000 False"]),                                       # any other error at the same place: stop
+])
+def test_driver_after_a_crash(tmp_path, plan, code, calls):
+    (tmp_path / "fake.py").write_text(FAKE)
+    env = dict(os.environ, CALLS=str(tmp_path / "calls"), PLAN=plan, PYTHONUTF8="1")
+    p = subprocess.run([sys.executable, str(Path(__file__).resolve().parents[1] / "scripts/colab_train.py"), "--drive", str(tmp_path / "d"), "--local",
+                        str(tmp_path / "l"), "--every", "60", "--no-ckpt-below", "1000", "--script", str(tmp_path / "fake.py"), "--", "--x", "1"], env=env, capture_output=True)
+    got = (tmp_path / "calls").read_text().splitlines()
+    print(p.stdout.decode(), p.stderr.decode())
+    assert got == calls and p.returncode == code
+    assert (tmp_path / "d/adapter/TAMAM.json").exists() == (code == 0)

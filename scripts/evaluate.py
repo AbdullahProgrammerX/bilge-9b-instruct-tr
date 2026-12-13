@@ -70,6 +70,43 @@ def summarize(out: Path) -> None:
             print(f"{d.name:<14}{task:<11}{n:>5}{k / n:>9.1%}  {f'{lo:.0%}-{hi:.0%}':<15}{note}")
 
 
+def load_model(name: str, adapter: str | None = None, no_quant: bool = False):
+    """(tokenizer, model, settings to record): the one way every compared model is loaded."""
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
+
+    cuda = torch.cuda.is_available()
+    if not cuda and not no_quant:
+        sys.exit("No GPU. In Colab: Runtime > Change runtime type > T4 GPU.")
+    device = "cuda:0" if cuda else "cpu"
+    dtype = torch.float16 if cuda else torch.float32
+    t0 = time.time()
+    revision = None
+    if not Path(name).exists():  # pin and record the exact Hub version
+        from huggingface_hub import HfApi
+        revision = HfApi().model_info(name).sha
+    tok = AutoTokenizer.from_pretrained(name, revision=revision)
+    tok.padding_side = "left"
+    kw = {} if no_quant else {"quantization_config": BitsAndBytesConfig(
+        load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)}
+    model = AutoModelForCausalLM.from_pretrained(name, revision=revision, dtype=dtype, device_map={"": device},
+                                                 attn_implementation="sdpa", **kw)
+    adapter_sha = None
+    if adapter:
+        from peft import PeftModel
+        from bilgetr import tool_tokens
+        model = PeftModel.from_pretrained(model, adapter)
+        if not tool_tokens.load_into(model, adapter):
+            sys.exit(f"{adapter} has no {tool_tokens.FILENAME}")
+        adapter_sha = hashlib.sha256((Path(adapter) / "adapter_model.safetensors").read_bytes()).hexdigest()[:16]
+    model.eval()
+    print(f"loaded in {time.time() - t0:.0f} s", flush=True)
+    # a published chat template is used as published; Bilge-9B-base and Sezgi use our plain ChatML
+    template = "own" if tok.chat_template and not adapter else "chatml"
+    return tok, model, {"model": name, "revision": revision, "adapter_sha256": adapter_sha, "template": template,
+                        "quant": "none" if no_quant else "nf4-double", "compute_dtype": str(dtype)}
+
+
 def build_prompt(tok, messages: list[dict], template: str) -> str:
     if template == "own":
         return tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
@@ -110,39 +147,10 @@ def main() -> None:
 
     import torch
     import transformers
-    from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-    cuda = torch.cuda.is_available()
-    if not cuda and not args.no_quant:
-        sys.exit("No GPU. In Colab: Runtime > Change runtime type > T4 GPU.")
-    device = "cuda:0" if cuda else "cpu"
-    dtype = torch.float16 if cuda else torch.float32
-    t0 = time.time()
-    revision = None
-    if not Path(args.model).exists():  # pin and record the exact Hub version
-        from huggingface_hub import HfApi
-        revision = HfApi().model_info(args.model).sha
-    tok = AutoTokenizer.from_pretrained(args.model, revision=revision)
-    tok.padding_side = "left"
-    kw = {} if args.no_quant else {"quantization_config": BitsAndBytesConfig(
-        load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_use_double_quant=True, bnb_4bit_compute_dtype=dtype)}
-    model = AutoModelForCausalLM.from_pretrained(args.model, revision=revision, dtype=dtype, device_map={"": device},
-                                                 attn_implementation="sdpa", **kw)
-    adapter_sha = None
-    if args.adapter:
-        from peft import PeftModel
-        from bilgetr import tool_tokens
-        model = PeftModel.from_pretrained(model, args.adapter)
-        if not tool_tokens.load_into(model, args.adapter):
-            sys.exit(f"{args.adapter} has no {tool_tokens.FILENAME}")
-        adapter_sha = hashlib.sha256((Path(args.adapter) / "adapter_model.safetensors").read_bytes()).hexdigest()[:16]
-    model.eval()
-    print(f"loaded in {time.time() - t0:.0f} s", flush=True)
-
-    # a published chat template is used as published; Bilge-9B-base and Sezgi use our plain ChatML
-    template = "own" if tok.chat_template and not args.adapter else "chatml"
-    config = {"model": args.model, "revision": revision, "adapter_sha256": adapter_sha, "template": template,
-              "quant": "none" if args.no_quant else "nf4-double", "compute_dtype": str(dtype),
+    tok, model, info = load_model(args.model, args.adapter, args.no_quant)
+    cuda, device, revision, template = torch.cuda.is_available(), model.device, info["revision"], info["template"]
+    config = {**info,
               "decoding": "greedy, repetition_penalty 1.0", "max_new": MAX_NEW, "batch": args.batch}
     d.mkdir(parents=True, exist_ok=True)
     cf = d / "config.json"

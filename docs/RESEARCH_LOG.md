@@ -36,6 +36,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [030](#030--our-own-turkish-skill-test-300-questions-fixed-before-v02-exists) | 2026-12-13 | Evaluation | 300 new questions in ten groups and the author's own 29; 45 answers computed by program; no question occurs in the training data; one of the author's puzzles has two solutions |
 | [031](#031--lora-rank-chosen-r64-is-better-than-r16-at-every-point-and-costs-almost-nothing) | 2026-12-13 | Training | r=64 against r=16 on the same data: validation loss 1.4211 against 1.4463, lower at all 40 training points, same speed; chosen for v0.2; resuming confirmed to keep the optimizer state |
 | [032](#032--last-check-before-the-main-run-the-exact-command-killed-and-resumed-and-three-safeguards) | 2026-12-13 | Training | All 121,600 rows checked; the main command, killed and resumed with a small model, gives identical weights; milestone checkpoints, a stop for broken runs and repeated Drive copies added; main run approved |
+| [033](#033--one-training-setting-for-40-gb-and-larger-cards-and-a-full-report-after-the-run) | 2026-12-13 | Training, evaluation | The main run may also use a 40 GB A100, still unquantized; after training the job measures the model and writes every curve and matrix |
 
 ---
 
@@ -1135,3 +1136,25 @@ The notebook also gives back any GPU below 75 GB at once. This worked on Colab t
 **Limits.** The unquantized 9B model has been timed on the 80 GB card, but not trained there for longer. The first 25 minutes of the main run are therefore read before it is left alone. The speed and price of a G4 are not measured.
 
 **Next.** The author approved the main run (r=64, A100 80 GB or G4) on 2026-12-13; it starts when Colab provides such a card.
+
+## 033 · One training setting for 40 GB and larger cards, and a full report after the run
+**Date:** 2026-12-13 · **Stage:** Training, evaluation
+
+**Why.** Colab kept giving a 40 GB A100 or a T4, never the 80 GB card. The author asked to include the 40 GB card, in the way that is best for quality.
+
+**Setting.** The base stays unquantized. The micro-batch goes from 4 to 2 and the accumulation from 8 to 16, so every update still uses 32 conversations. On the 80 GB card this is 2 % slower (2,603 against 2,653 tokens/s, log 028). All cards use the same setting, so a run started on one type can continue on another. Only the limit for gradient checkpointing is measured per card; it trades memory for time and leaves the gradients unchanged. If memory still runs out, the job lowers this limit and continues from the last checkpoint. The time budget goes from 11 to 20 hours.
+
+**Check (T08).** The new command with the small model, first 9,000 conversations, texts cut at 256 tokens: killed after step 150 and resumed, against an uninterrupted run. 266 steps, 4,245 micro-batches all distinct, **final weights identical (difference 0.0)**.
+
+**Report.** Until now a finished run left only a log. The training notebook now goes on, once the adapter is safe on Drive:
+- `scripts/measure_val.py`: loss and next-token accuracy on all 1,117 validation rows, per data source, for the base model and for v0.2;
+- `scripts/evaluate.py`: the same 4,964 benchmark items and 160 tool questions the three older models answered;
+- `scripts/report_run.py`: learning curves, training health, data mix, test results with 95 % intervals and paired tests, confusion matrices of the multiple-choice tests and of the decision to call a tool, sample answers and errors. Every chart is saved as PNG and SVG, in Turkish and English; all numbers are in `rapor.json`.
+
+The steps ran end to end from the files inside the notebook with the small model; the benchmark step was killed on purpose during GSM8K, and the report was still written. An error in these steps cannot touch the training result. A second notebook, `5_rapor.ipynb`, shows the same report at any time without a GPU, also during training.
+
+**Skill test.** The author approved the 329 questions of log 030. They are locked by checksum in `scripts/run_sezgitest.py`, and the three older models are answering them on Kaggle.
+
+**Limits.** Unquantized training has not run on a real 40 GB card yet. An estimated 32 GB should fit; about 10 to 11 hours is an estimate too. The older models ran on a T4 and v0.2 will run on the training card, with the same 4-bit setting; 16-bit arithmetic can differ slightly between cards, so a close result must be repeated on a T4 before it is published.
+
+**Next.** The main run on an A100 (40 or 80 GB) or a G4. Its first 25 minutes are read before it is left alone.

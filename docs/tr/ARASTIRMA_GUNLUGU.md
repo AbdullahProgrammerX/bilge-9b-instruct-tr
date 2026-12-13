@@ -36,6 +36,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [030](#030--kendi-türkçe-beceri-testimiz-v02-ortada-yokken-sabitlenen-300-soru) | 2026-12-13 | Değerlendirme | On konuda 300 yeni soru ve geliştiricinin kendi 29 sorusu; 45 cevap programla hesaplandı; eğitim verisinde hiçbir soru yok; geliştiricinin bulmacalarından birinin iki çözümü çıktı |
 | [031](#031--lora-boyutu-seçildi-r64-her-noktada-r16dan-iyi-ve-neredeyse-ek-maliyeti-yok) | 2026-12-13 | Eğitim | Aynı veride r=64, r=16'ya karşı: doğrulama kaybı 1,4211'e karşı 1,4463, 40 eğitim noktasının hepsinde daha düşük, hız aynı; v0.2 için seçildi; sürdürmenin eniyileyici durumunu koruduğu doğrulandı |
 | [032](#032--ana-eğitimden-önce-son-denetim-aynı-komut-öldürülüp-sürdürüldü-üç-koruma-eklendi) | 2026-12-13 | Eğitim | 121.600 satırın hepsi denetlendi; ana komut küçük modelle öldürülüp sürdürülünce ağırlıklar birebir aynı; kalıcı ara kayıtlar, bozulan eğitimi durdurma ve Drive'a yeniden deneme eklendi; ana eğitim onaylandı |
+| [033](#033--40-gb-ve-üstü-kartlar-için-tek-eğitim-ayarı-ve-eğitimden-sonra-tam-rapor) | 2026-12-13 | Eğitim, değerlendirme | Ana eğitim 40 GB'lık A100'de de yapılabilir, ağırlıklar yine sıkıştırılmadan; eğitimden sonra iş modeli ölçüp bütün eğrileri ve matrisleri yazıyor |
 
 ---
 
@@ -1135,3 +1136,25 @@ Not defteri ayrıca 75 GB'tan küçük kartı hemen geri veriyor. Bu, aynı gün
 **Sınırlar.** Sıkıştırılmamış 9B modelin 80 GB'lık karttaki hızı ölçüldü, ama orada daha uzun süre eğitilmedi. Bu yüzden ana eğitim kendi haline bırakılmadan önce ilk 25 dakikası okunacak. G4'ün hızı ve ücreti ölçülmedi.
 
 **Sırada.** Geliştirici ana eğitimi (r=64, 80 GB'lık A100 ya da G4) 2026-12-13'te onayladı; Colab böyle bir kart verince başlayacak.
+
+## 033 · 40 GB ve üstü kartlar için tek eğitim ayarı ve eğitimden sonra tam rapor
+**Tarih:** 2026-12-13 · **Aşama:** Eğitim, değerlendirme
+
+**Neden.** Colab hep 40 GB'lık A100 ya da T4 verdi, 80 GB'lık kartı hiç vermedi. Geliştirici, 40 GB'lık kartın da kalite için en iyi biçimde dahil edilmesini istedi.
+
+**Ayar.** Temel model sıkıştırılmadan kalıyor. Mikro grup 4'ten 2'ye iniyor, biriktirme 8'den 16'ya çıkıyor; yani her güncelleme yine 32 konuşma kullanıyor. 80 GB'lık kartta bu %2 daha yavaş (2.653 yerine 2.603 token/sn, günlük 028). Bütün kartlar aynı ayarı kullandığı için bir türde başlayan eğitim başka bir türde sürebilir. Yalnızca gradient checkpointing sınırı her kartta ölçülüyor; bu sınır bellekle süreyi takas eder, gradyanları değiştirmez. Bellek yine de yetmezse iş bu sınırı düşürüp son kayıttan devam ediyor. Süre sınırı 11 saatten 20 saate çıktı.
+
+**Denetim (T08).** Yeni komut küçük modelle, ilk 9.000 konuşmayla ve 256 tokende kesilen metinlerle denendi: 150. adımdan sonra öldürülüp sürdürülen eğitim, hiç kesilmeyenle karşılaştırıldı. 266 adım, hepsi farklı 4.245 mikro grup, **son ağırlıklar birebir aynı (fark 0,0)**.
+
+**Rapor.** Şimdiye kadar biten bir eğitimden geriye yalnızca kayıt dosyası kalıyordu. Eğitim defteri artık adaptör Drive'a güvenle yazıldıktan sonra devam ediyor:
+- `scripts/measure_val.py`: 1.117 doğrulama satırının hepsinde, veri kaynağına göre kayıp ve sıradaki tokeni bilme oranı; hem temel model hem v0.2 için;
+- `scripts/evaluate.py`: önceki üç modelin cevapladığı aynı 4.964 sınav sorusu ve 160 araç sorusu;
+- `scripts/report_run.py`: öğrenme eğrileri, eğitimin sağlığı, veri dağılımı, %95 aralıklı ve eşleştirilmiş testli sınav sonuçları, çoktan seçmeli sınavların ve araç çağırma kararının karışıklık matrisleri, örnek cevaplar ve hatalar. Her grafik PNG ve SVG olarak, Türkçe ve İngilizce kaydediliyor; bütün sayılar `rapor.json` içinde.
+
+Adımlar, defterin içindeki dosyalarla ve küçük modelle baştan sona çalıştırıldı; sınav adımı GSM8K sırasında bilerek öldürüldü, rapor yine de yazıldı. Bu adımlardaki bir hata eğitim sonucuna dokunamaz. İkinci bir defter, `5_rapor.ipynb`, aynı raporu GPU olmadan, eğitim sürerken de gösterir.
+
+**Beceri testi.** Geliştirici, günlük 030'daki 329 soruyu onayladı. Sorular `scripts/run_sezgitest.py` içinde sağlama toplamıyla kilitlendi; önceki üç model şu anda Kaggle'da bunları cevaplıyor.
+
+**Sınırlar.** Sıkıştırılmamış eğitim henüz gerçek bir 40 GB'lık kartta çalışmadı. Tahmini 32 GB sığmalı; 10–11 saatlik süre de tahmin. Önceki modeller T4'te çalıştı, v0.2 ise aynı 4 bit ayarıyla eğitim kartında çalışacak; 16 bit hesap kartlar arasında çok az farklı çıkabilir, bu yüzden birbirine yakın bir sonuç yayımlanmadan önce T4'te tekrarlanmalı.
+
+**Sırada.** A100 (40 ya da 80 GB) veya G4'te ana eğitim. Kendi haline bırakılmadan önce ilk 25 dakikası okunacak.
