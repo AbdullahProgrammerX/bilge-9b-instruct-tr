@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 MARK = "TAMAM.json"
+KEEP_EVERY = 600  # these checkpoints stay on Drive for good: a way back if a run goes bad later
 SMALL = ("run_config.json", "summary.json", "trace_rank0.jsonl", "train.log")
 
 
@@ -66,8 +67,21 @@ def sync(local: Path, drive: Path, quiet: float = 10) -> None:
         print(f"[kayıt] {ready[-1].name} Drive'a yazıldı", flush=True)
     good = [c for c in checkpoints(drive) if intact(c)]
     for c in checkpoints(drive):
+        if c in good and step_of(c) % KEEP_EVERY == 0:
+            continue
         if good and step_of(c) < step_of(good[-1]) and c not in good[-2:]:  # keep the newest two complete ones
             shutil.rmtree(c, ignore_errors=True)
+
+
+def insist(f, *args, tries: int = 20, wait: float = 60, **kw) -> None:
+    """Repeat a copy to Drive until it works; the end result must not be lost to one Drive error."""
+    for n in range(tries):
+        try:
+            return f(*args, **kw)
+        except OSError as e:
+            print(f"[kayıt] Drive hatası ({n + 1}/{tries}), tekrar denenecek:", e, flush=True)
+            time.sleep(wait)
+    sys.exit("Drive'a yazılamadı; sonuç Colab makinesinde duruyor, oturumu kapatma")
 
 
 def restore(local: Path, drive: Path) -> Path | None:
@@ -107,7 +121,7 @@ def run(cmd: list[str], local: Path, drive: Path, every: float) -> int:
         code = p.wait()
     stop.set()
     t.join()
-    sync(local, drive, quiet=0)
+    insist(sync, local, drive, quiet=0)
     return code
 
 
@@ -144,7 +158,7 @@ def main() -> None:
     if s["steps"] < s["planned_steps"]:
         print(f"DURAKLADI: adım {s['steps']} / {s['planned_steps']}; aynı hücreyle devam eder")
         return
-    put(a.local / "adapter", a.drive / "adapter")
+    insist(put, a.local / "adapter", a.drive / "adapter")
     print("BİTTİ: adım", s["steps"], "| doğrulama kaybı", round(s["eval"]["eval_loss"], 4), "|", s["tokens_per_sec"], "token/sn |", s["train_hours"], "saat")
 
 

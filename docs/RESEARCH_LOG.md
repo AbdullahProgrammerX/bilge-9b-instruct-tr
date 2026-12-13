@@ -35,6 +35,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [029](#029--our-gsm8k-translation-filtered-and-a-colab-run-that-survives-a-lost-session) | 2026-12-13 | Data, training | 6,803 of 7,473 translated GSM8K training items pass all filters (+1.3 % tokens) and were approved for v0.2; Colab training driver tested: a crashed and a lost session give exactly the weights of an uninterrupted run |
 | [030](#030--our-own-turkish-skill-test-300-questions-fixed-before-v02-exists) | 2026-12-13 | Evaluation | 300 new questions in ten groups and the author's own 29; 45 answers computed by program; no question occurs in the training data; one of the author's puzzles has two solutions |
 | [031](#031--lora-rank-chosen-r64-is-better-than-r16-at-every-point-and-costs-almost-nothing) | 2026-12-13 | Training | r=64 against r=16 on the same data: validation loss 1.4211 against 1.4463, lower at all 40 training points, same speed; chosen for v0.2; resuming confirmed to keep the optimizer state |
+| [032](#032--last-check-before-the-main-run-the-exact-command-killed-and-resumed-and-three-safeguards) | 2026-12-13 | Training | All 121,600 rows checked; the main command, killed and resumed with a small model, gives identical weights; milestone checkpoints, a stop for broken runs and repeated Drive copies added; main run approved |
 
 ---
 
@@ -1113,3 +1114,24 @@ Reading 45 random items next to the English: the Turkish is natural and the math
 **Limits.** A lower validation loss is not yet a better assistant: the few sample answers of both runs are equally good. The main run uses the unquantized base instead of 4-bit; its resume with the real model is covered only by the small-model check.
 
 **Next.** The main run with r=64 on an A100 with 80 GB or a G4, after a separate approval. At the speed of log 028 about 8 to 9 hours with evaluation.
+
+## 032 · Last check before the main run: the exact command killed and resumed, and three safeguards
+**Date:** 2026-12-13 · **Stage:** Training
+
+**Question.** The main run may not be repeatable: the compute units cover it once. Is everything in order, and what could still destroy it?
+
+**Checks.**
+- **Data.** All 121,600 training conversations passed through the real tokenizer: none empty, cut off, duplicated or without a trained part; 72,377,527 tokens, of which 41,256,266 are trained. The code in the notebook equals the repository, the data file equals the approved one.
+- **Memory.** The largest batch of the chosen setting took 60 GB in the speed test with r=16. r=64 should add a few GB (an estimate); the card has 85.9 GB.
+- **The exact command.** A small random model with the architecture and tokenizer of Bilge, on a local GPU, with the options the Colab job passes. With the whole data set it plans 3,800 steps. Two deviations, because the local card has 4 GB: texts cut at 256 tokens, and the first 22,000 conversations (611 steps) for the comparison. One run was killed after step 300, its local files deleted, and continued from the copy; the other ran through. Same examples at every step, none seen twice, and **final weights identical (difference 0.0)**.
+
+**Found by reading the code as if it had to fail, and fixed.**
+1. Only the newest two checkpoints stayed on Drive. A run going bad at night would have replaced every good one. Now each 600th step is kept for good.
+2. A broken run went on, and the Trainer's log hides NaN losses. Training now stops with an error, before saving, if the loss or the gradient is not finite or the validation loss rises 0.1 above its best value.
+3. One Drive error at the very end could have lost the result. The copy is now repeated for up to 20 minutes.
+
+The notebook also gives back any GPU below 75 GB at once. This worked on Colab the same day with a T4.
+
+**Limits.** The unquantized 9B model has been timed on the 80 GB card, but not trained there for longer. The first 25 minutes of the main run are therefore read before it is left alone. The speed and price of a G4 are not measured.
+
+**Next.** The author approved the main run (r=64, A100 80 GB or G4) on 2026-12-13; it starts when Colab provides such a card.

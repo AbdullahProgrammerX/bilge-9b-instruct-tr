@@ -35,6 +35,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [029](#029--gsm8k-çevirimiz-süzüldü-ve-kopan-oturuma-dayanan-bir-colab-eğitimi) | 2026-12-13 | Veri, eğitim | Çevrilen 7.473 GSM8K eğitim sorusunun 6.803'ü bütün süzgeçlerden geçti (+%1,3 token) ve v0.2 için onaylandı; Colab eğitim sürücüsü denendi: çöken ve kaybolan oturum, kesintisiz eğitimle birebir aynı ağırlıkları veriyor |
 | [030](#030--kendi-türkçe-beceri-testimiz-v02-ortada-yokken-sabitlenen-300-soru) | 2026-12-13 | Değerlendirme | On konuda 300 yeni soru ve geliştiricinin kendi 29 sorusu; 45 cevap programla hesaplandı; eğitim verisinde hiçbir soru yok; geliştiricinin bulmacalarından birinin iki çözümü çıktı |
 | [031](#031--lora-boyutu-seçildi-r64-her-noktada-r16dan-iyi-ve-neredeyse-ek-maliyeti-yok) | 2026-12-13 | Eğitim | Aynı veride r=64, r=16'ya karşı: doğrulama kaybı 1,4211'e karşı 1,4463, 40 eğitim noktasının hepsinde daha düşük, hız aynı; v0.2 için seçildi; sürdürmenin eniyileyici durumunu koruduğu doğrulandı |
+| [032](#032--ana-eğitimden-önce-son-denetim-aynı-komut-öldürülüp-sürdürüldü-üç-koruma-eklendi) | 2026-12-13 | Eğitim | 121.600 satırın hepsi denetlendi; ana komut küçük modelle öldürülüp sürdürülünce ağırlıklar birebir aynı; kalıcı ara kayıtlar, bozulan eğitimi durdurma ve Drive'a yeniden deneme eklendi; ana eğitim onaylandı |
 
 ---
 
@@ -1113,3 +1114,24 @@ Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik kor
 **Sınırlar.** Daha düşük doğrulama kaybı, henüz daha iyi bir asistan demek değil: iki eğitimin birkaç örnek cevabı eşit derecede iyi. Ana eğitim 4 bit yerine sıkıştırılmamış temel modeli kullanıyor; onun gerçek modelle sürdürülmesi yalnızca küçük model denemesiyle güvence altında.
 
 **Sırada.** Ayrı bir onayla, 80 GB'lık A100'de ya da G4'te r=64 ile ana eğitim. Günlük 028'deki hızla, değerlendirme dahil yaklaşık 8–9 saat.
+
+## 032 · Ana eğitimden önce son denetim: aynı komut öldürülüp sürdürüldü, üç koruma eklendi
+**Tarih:** 2026-12-13 · **Aşama:** Eğitim
+
+**Soru.** Ana eğitimi tekrarlayamayabiliriz: işlem birimleri bir kez yetiyor. Her şey yolunda mı, eğitimi hâlâ ne bozabilir?
+
+**Denetimler.**
+- **Veri.** 121.600 eğitim konuşmasının hepsi gerçek tokenizer'dan geçirildi: boş, kesik, tekrar eden ya da eğitilecek bölümü olmayan yok; 72.377.527 token, bunun 41.256.266'sı eğitiliyor. Not defterindeki kod depoyla, veri dosyası onaylanan dosyayla aynı.
+- **Bellek.** Seçilen ayarın en büyük grubu, r=16 ile yapılan hız ölçümünde 60 GB tuttu. r=64 birkaç GB eklemeli (tahmin); kartta 85,9 GB var.
+- **Komutun aynısı.** Bilge'nin mimarisi ve tokenizer'ıyla küçük, rastgele bir model, yerel GPU'da, Colab işinin verdiği seçeneklerle çalıştırıldı. Bütün veriyle 3.800 adım planlıyor. Yerel kart 4 GB olduğu için iki fark var: metinler 256 tokende kesildi, karşılaştırma için ilk 22.000 konuşma (611 adım) kullanıldı. Bir eğitim 300. adımdan sonra öldürüldü, yerel dosyaları silindi ve kopyadan sürdürüldü; diğeri hiç kesilmedi. Her adımda aynı örnekler, iki kez görülen yok ve **son ağırlıklar birebir aynı (fark 0,0)**.
+
+**Kod "bozulacakmış gibi" okununca bulunan ve düzeltilenler.**
+1. Drive'da yalnızca en yeni iki kayıt kalıyordu. Gece bozulan bir eğitim bütün sağlam kayıtların yerini alırdı. Artık her 600. adım kalıcı olarak saklanıyor.
+2. Bozulan eğitim sürüp gidiyordu, Trainer'ın kaydı da NaN kayıpları gizliyor. Artık kayıp ya da gradyan sonlu değilse veya doğrulama kaybı en iyi değerinin 0,1 üstüne çıkarsa eğitim, kayıt yapmadan hatayla duruyor.
+3. Tam sondaki tek bir Drive hatası sonucu kaybettirebilirdi. Kopyalama artık 20 dakikaya kadar yeniden deneniyor.
+
+Not defteri ayrıca 75 GB'tan küçük kartı hemen geri veriyor. Bu, aynı gün Colab'da bir T4 ile çalıştı.
+
+**Sınırlar.** Sıkıştırılmamış 9B modelin 80 GB'lık karttaki hızı ölçüldü, ama orada daha uzun süre eğitilmedi. Bu yüzden ana eğitim kendi haline bırakılmadan önce ilk 25 dakikası okunacak. G4'ün hızı ve ücreti ölçülmedi.
+
+**Sırada.** Geliştirici ana eğitimi (r=64, 80 GB'lık A100 ya da G4) 2026-12-13'te onayladı; Colab böyle bir kart verince başlayacak.

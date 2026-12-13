@@ -29,12 +29,12 @@ STEPS = """1. `{zip}` dosyası Drive'da `sezgi_v02` klasöründe olmalı (bir ke
 4. **Çalışma zamanı → Tümünü çalıştır**, Drive iznini onayla. **Sekme ve bilgisayar açık kalsın.**
 
 {note}"""
-# The rank comparison runs on any GPU with bf16 and 22 GB or more. Anything else is given back at once, so it costs nothing.
+# The rank comparison runs on any GPU with bf16 and 22 GB or more, the main run needs more than 75 GB. Anything else is given back at once, so it costs nothing.
 ANY_GPU = """import subprocess
 name, mem = subprocess.check_output('nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits', shell=True, text=True).strip().split('\\n')[0].split(', ')
 GPU, MEM = name.replace(' ', '_'), int(mem) / 1024
 print(f'KART: {name}, {MEM:.0f} GB')
-if MEM < 20:
+if MEM < MIN_GB:
     print('Bu kart küçük. Oturum kapatılıyor, birim harcamasın. Daha sonra yeniden dene.')
     from google.colab import runtime
     runtime.unassign()
@@ -52,8 +52,8 @@ code = p.wait()
 assert code == 0, 'Is hatayla durdu: son satirlari gonder. Oturum 10 dakika sonra kendini kapatir.'"""
 
 
-def write(name: str, title: str, note: str, cells: list[dict], gpu: str = "A100 GPU (verilmezse G4)", files: list[str] = FILES) -> None:
-    nb = [{"cell_type": "markdown", "metadata": {}, "source": f"# {title}\n\n" + STEPS.format(zip=ZIP, note=note, gpu=gpu)}, code_cell(ANY_GPU), code_cell(SETUP)]
+def write(name: str, title: str, note: str, cells: list[dict], gpu: str = "A100 GPU (verilmezse G4)", files: list[str] = FILES, min_gb: int = 75) -> None:
+    nb = [{"cell_type": "markdown", "metadata": {}, "source": f"# {title}\n\n" + STEPS.format(zip=ZIP, note=note, gpu=gpu)}, code_cell(ANY_GPU.replace("MIN_GB", str(min_gb))), code_cell(SETUP)]
     for f in files:
         src = (ROOT / f).read_text(encoding="utf-8")
         if f.endswith(".py"):
@@ -82,8 +82,8 @@ def main() -> None:
              "çalışan işi bulur ve izler, ikinci kez başlatmaz. Oturum kapanmışsa Drive'daki son kayıttan devam eder. Bitince çalışma zamanı kendini kapatır.")
     write("3_ayar_kesintisiz.ipynb", "Sezgi 3: ayar denemesi (G4, A100 veya L4)",
           "Kartı kendisi tanır, hızını ölçer ve ayarı seçer. Küçük kart (T4) gelirse oturumu kapatır. " + again, [job("rank")],
-          gpu="G4 GPU (verilmezse A100 veya L4)", files=FILES + ["scripts/bench_config.py", "scripts/bench_lengths.json"])
-    write("4_egitim.ipynb", "Sezgi 4: v0.2 ana eğitimi", "Yaklaşık 8–9 saat sürer. " + again, [job("main")])
+          gpu="G4 GPU (verilmezse A100 veya L4)", files=FILES + ["scripts/bench_config.py", "scripts/bench_lengths.json"], min_gb=20)
+    write("4_egitim.ipynb", "Sezgi 4: v0.2 ana eğitimi", "80 GB A100 ya da G4 gerekir; daha küçük kart gelirse oturum hemen kapanır, yeniden dene. Yaklaşık 8–9 saat sürer. " + again, [job("main")])
 
 
 if __name__ == "__main__":

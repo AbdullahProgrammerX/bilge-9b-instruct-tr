@@ -246,6 +246,23 @@ class ThroughputCallback(TrainerCallback):
             logs["gpu_mem_gb"] = round(torch.cuda.max_memory_allocated() / 1e9, 2)
 
 
+class HealthCallback(TrainerCallback):
+    """Ends a broken run with an error before it can save: a gradient that is not finite, or a validation loss clearly above
+    the best one so far. Trainer alone goes on, and its log hides NaN losses (log 032)."""
+
+    def __init__(self, margin: float = 0.1):
+        self.margin = margin
+
+    def on_log(self, args, state, control, logs=None, **kw):
+        for k in ("loss", "eval_loss") + (() if args.fp16 else ("grad_norm",)):  # the fp16 loss scaler skips such steps itself
+            if k in (logs or {}) and not math.isfinite(float(logs[k])):
+                raise RuntimeError(f"step {state.global_step}: {k} is {logs[k]}, stopping before anything is saved")
+        if "eval_loss" in (logs or {}):
+            best = min([h["eval_loss"] for h in state.log_history if "eval_loss" in h], default=math.inf)
+            if float(logs["eval_loss"]) > best + self.margin:
+                raise RuntimeError(f"step {state.global_step}: validation loss {logs['eval_loss']} against {best} before, stopping")
+
+
 class TimeBudgetCallback(TrainerCallback):
     """Stops training cleanly (and saves) once a wall-clock budget is spent, so a Kaggle session
     (12 h hard limit) never kills the job before the adapter is written. The decision is
@@ -372,6 +389,7 @@ def fit(trainer: SFTTrainer, model, args, train_ds: SFTDataset, world: int) -> t
                    "torch": torch.__version__, "transformers": transformers.__version__, "peft": peft.__version__}
         check_same_run(out, config, args.resume)
     trainer.add_callback(BatchTraceCallback(trainer))
+    trainer.add_callback(HealthCallback())
     if args.tool_token_init == "mean":
         trainer.add_callback(ToolTokenSaveCallback(model))
     budget = None
