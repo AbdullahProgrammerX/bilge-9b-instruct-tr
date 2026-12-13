@@ -2,6 +2,7 @@
 
 outputs/colab/sezgi_v02_veri.zip   training and validation data; upload once to Drive/sezgi_v02
 outputs/colab/3_ayar.ipynb         two short runs, LoRA r=16 and r=64, same data and steps; the second one is stopped and resumed
+outputs/colab/3_ayar_l4.ipynb      the same comparison on an L4 (24 GB): measures the speed first and uses the fastest 4-bit setting
 outputs/colab/4_egitim.ipynb       the whole run; started again after a lost session, it continues
 
   python scripts/make_colab_train.py --data data/v02g_train --r 16
@@ -21,7 +22,7 @@ from make_colab_bundle import ROOT, code_cell
 FILES = ["bilgetr/__init__.py", "bilgetr/chat_format.py", "bilgetr/tool_tokens.py", "scripts/train_sft.py", "scripts/colab_train.py"]
 ZIP = "sezgi_v02_veri.zip"
 STEPS = """1. `{zip}` dosyası Drive'da `sezgi_v02` klasöründe olmalı (bir kez yüklenir).
-2. **Çalışma zamanı → Çalışma zamanı türünü değiştir → A100 GPU** seç (verilmezse G4).
+2. **Çalışma zamanı → Çalışma zamanı türünü değiştir → {gpu}** seç.
 3. Soldaki **anahtar simgesi**: `HF_TOKEN` için not defteri erişimini aç.
 4. **Çalışma zamanı → Tümünü çalıştır**, Drive iznini onayla. **Sekme ve bilgisayar açık kalsın.**
 
@@ -44,6 +45,14 @@ os.environ['USE_HUB_KERNELS'] = '0'; print(MODEL)"""
 COMMON = ("--model {{MODEL}} --data data --batch 4 --grad-accum 8 --precision bf16 --base full --optim adamw_torch_fused "
           "--no-ckpt-below 3572 --lora-r {r} --lora-alpha {a}")
 RUN = "!python scripts/colab_train.py --drive {{OUT}}/{name} --local /content/run_{name} -- " + COMMON + " {extra}"
+# L4: the fastest setting that fits is read from the benchmark; both ranks use the same one
+BENCH_L4 = "!USE_HUB_KERNELS=0 python scripts/bench_config.py --model {MODEL} --base 4bit --batch 1 2 4 --k 8 --out {OUT}/hiz_L4.json 2>&1 | grep --line-buffered -v Warning | tee {OUT}/hiz_L4.log"
+PICK_L4 = """import json
+best = min(json.load(open(f'{OUT}/hiz_L4.json'))['results'], key=lambda r: r['hours'])
+BATCH, ACCUM, CKPT = best['batch'], 32 // best['batch'], best['no_ckpt_below']
+print('grup', BATCH, 'x', ACCUM, '| kontrol noktasiz sinir', CKPT, '|', best['tokens_per_sec'], 'token/sn')"""
+COMMON_L4 = ("--model {{MODEL}} --data data --batch {{BATCH}} --grad-accum {{ACCUM}} --precision bf16 --base 4bit "
+             "--no-ckpt-below {{CKPT}} --lora-r {r} --lora-alpha {a}")
 SHOW = """import json
 for n in {names}:
     f = f'{{OUT}}/{{n}}/summary.json'
@@ -53,11 +62,12 @@ for n in {names}:
     for x in s['samples']: print('\\n>', x['prompt'], '\\n', x['output'])"""
 
 
-def write(name: str, title: str, note: str, cells: list[dict]) -> None:
-    nb = [{"cell_type": "markdown", "metadata": {}, "source": f"# {title}\n\n" + STEPS.format(zip=ZIP, note=note)}, code_cell(SETUP)]
-    for f in FILES:
+def write(name: str, title: str, note: str, cells: list[dict], gpu: str = "A100 GPU (verilmezse G4)", files: list[str] = FILES) -> None:
+    nb = [{"cell_type": "markdown", "metadata": {}, "source": f"# {title}\n\n" + STEPS.format(zip=ZIP, note=note, gpu=gpu)}, code_cell(SETUP)]
+    for f in files:
         src = (ROOT / f).read_text(encoding="utf-8")
-        ast.parse(src)
+        if f.endswith(".py"):
+            ast.parse(src)
         nb.append(code_cell(f"%%writefile {f}\n{src}"))
     out = ROOT / "outputs/colab" / name
     out.write_text(json.dumps({"cells": nb + cells + [code_cell(STOP)], "nbformat": 4, "nbformat_minor": 5, "metadata": {
@@ -84,6 +94,15 @@ def main() -> None:
                    run(64, "ayar_r64", short + " --stop-at-step 100"),  # a planned interruption, then the resume path
                    code_cell("!rm -rf /content/run_ayar_r64"), run(64, "ayar_r64", short),
                    code_cell(SHOW.format(names=["ayar_r16", "ayar_r64"]))])
+    check_l4 = CHECK.replace("mem > 75", "mem > 20").replace("ayarlar 80 GB icin olculdu. A100 (80 GB) ya da G4 sec.", "en az 24 GB gerekli, L4 sec.")
+    assert "mem > 20" in check_l4 and "L4 sec" in check_l4
+    run_l4 = lambda r, name, extra: code_cell(RUN.replace(COMMON, COMMON_L4).format(r=r, a=2 * r, name=name, extra=extra))  # noqa: E731
+    write("3_ayar_l4.ipynb", "Sezgi 3: ayar denemesi (L4)", "Önce hız ölçülür, sonra iki kısa eğitim yapılır. Bitince çalışma zamanı kendini kapatır. Bağlantı koparsa yeniden \"Tümünü çalıştır\" de, kaldığı yerden sürer.",
+          [start[0], start[1], code_cell(check_l4.format(zip=ZIP, sha=sha)), start[3],
+           code_cell("if not os.path.exists(f'{OUT}/hiz_L4.json'):\n    " + BENCH_L4), code_cell(PICK_L4),
+           run_l4(16, "l4_r16", short), run_l4(64, "l4_r64", short + " --stop-at-step 100"),
+           code_cell("!rm -rf /content/run_l4_r64"), run_l4(64, "l4_r64", short), code_cell(SHOW.format(names=["l4_r16", "l4_r64"]))],
+          gpu="L4 GPU", files=FILES + ["scripts/bench_config.py", "scripts/bench_lengths.json"])
     write("4_egitim.ipynb", "Sezgi 4: v0.2 ana eğitimi",
           "Yaklaşık 8–9 saat sürer. **Bağlantı koparsa aynı not defterinde yeniden \"Tümünü çalıştır\" de**, son kayıttan devam eder. Bitince çalışma zamanı kendini kapatır.",
           start + [run(a.r, "v02", "--epochs 1 --save-steps 150 --eval-steps 400 --max-val 400 --time-budget-hours 11"), code_cell(SHOW.format(names=["v02"]))])
