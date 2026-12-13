@@ -129,7 +129,7 @@ def main() -> None:
     if not last:
         shutil.rmtree(a.local, ignore_errors=True)
         a.local.mkdir(parents=True)
-    cmd = [sys.executable, a.script, "--out", str(a.local), *rest]
+    cmd = [sys.executable, "-u", a.script, "--out", str(a.local), *rest]
     code = run(cmd + (["--resume"] if last else []), a.local, a.drive, a.every)
     if code:
         now = checkpoints(a.local)
