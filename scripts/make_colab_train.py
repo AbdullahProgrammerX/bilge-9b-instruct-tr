@@ -39,11 +39,16 @@ if MEM < 20:
     from google.colab import runtime
     runtime.unassign()
     raise SystemExit"""
-# One cell for the whole job, so that a lost internet connection cannot leave the next step unstarted (scripts/colab_bg.py)
+# One cell for the whole job, so that a lost internet connection cannot leave the next step unstarted (scripts/colab_bg.py).
+# The output goes through a pipe and print: a notebook cell does not show what a child process writes by itself.
 JOB = """import sys
-code = subprocess.call([sys.executable, '-u', 'scripts/colab_bg.py', '--dir', '/content/is', '--copy', f'{{OUT}}/is_{plan}.log', '--',
+p = subprocess.Popen([sys.executable, '-u', 'scripts/colab_bg.py', '--dir', '/content/is', '--copy', f'{{OUT}}/is_{plan}.log', '--',
                         sys.executable, '-u', 'scripts/colab_job.py', '{plan}', '--out', OUT, '--zip', '{zip}', '--r', '{r}',
-                        '--sha', '{sha}'])
+                        '--sha', '{sha}'],
+                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+for line in p.stdout:
+    print(line, end='', flush=True)
+code = p.wait()
 assert code == 0, 'Is hatayla durdu: son satirlari gonder. Oturum 10 dakika sonra kendini kapatir.'"""
 
 
