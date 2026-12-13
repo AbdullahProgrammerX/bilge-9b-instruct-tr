@@ -30,3 +30,4 @@ D10,2026-12-12,data,done,028,,Colab A100 80GB; Kaggle CPU,translate_gsm8k.py lla
 D11,2026-12-13,data,done,029,,Kaggle T4x2; local,translate_gsm8k.py Gemma 4 26B QAT q4_0; build_gsm8k_tr.py,openai/gsm8k train (MIT),7473 translated; 6962 passed checks; 6803 kept; approved,docs/data_gsm8k_tr.json
 T05,2026-12-13,diagnosis,done,029,,local CPU (tiny model),colab_train.py + train_sft.py bf16 options fp32 autocast off,120 rows,crash and lost session vs uninterrupted: weight difference 0.0,
 D12,2026-12-13,data,done,029,,local,order_v02.py --sets math rules gsm8k_tr,D09 + D11 (6803),121600 train / 1117 val; 72.4M tokens; approved v0.2 training file,docs/data_v02_order.json
+D13,2026-12-13,data,done,030,,local,build_sezgitest.py,own Turkish skill test: 300 new questions + 29 of the author,45 answers computed; 0 whole questions and 41 of 4829 word 7-grams in the v0.2 data,eval/sezgitest/

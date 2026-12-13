@@ -1,0 +1,9 @@
+TOPLANTI NOTU, 4 Mart Salı, 14.00
+Katılanlar: Selma (proje yöneticisi), Kerem (yazılım), Dilek (tasarım), Ozan (satış)
+
+Selma, mobil uygulamanın çıkış tarihinin 1 Nisan'dan 15 Nisan'a alındığını söyledi. Neden, ödeme ekranındaki hata.
+Kerem hatayı bulduğunu, düzeltmenin 11 Mart'a kadar biteceğini belirtti. Test için bir kişiye daha ihtiyacı var.
+Dilek yeni simgeleri hazırladı. Ozan mavi tonu koyu buldu. Dilek cuma gününe kadar iki seçenek daha gönderecek.
+Ozan, Bursa'daki müşterinin demo istediğini söyledi. Demo 20 Mart'ta, çevrim içi yapılacak. Sunumu Ozan yapacak, teknik soruları Kerem yanıtlayacak.
+Bütçe konuşulmadı, bir sonraki toplantıya kaldı.
+Sonraki toplantı: 11 Mart Salı, 14.00

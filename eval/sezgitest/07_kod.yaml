@@ -1,0 +1,159 @@
+# Kodlama. "python" ve "sql" kontrolleri modelin yazdığı kodu ayrı bir süreçte, süre sınırıyla çalıştırır.
+- zorluk: kolay
+  beceri: fonksiyon yazma
+  soru: Python'da verilen metindeki ünlü (sesli) harf sayısını döndüren unlu_say(metin) fonksiyonunu yaz. Türkçedeki 8 ünlüyü büyük ve küçük harfleriyle say.
+  kontrol: {python: "assert unlu_say('kuş')==1; assert unlu_say('IĞDIR')==2; assert unlu_say('Örümcek')==3; assert unlu_say('brr')==0; assert unlu_say('İzmir')==2"}
+- zorluk: kolay
+  beceri: fonksiyon yazma
+  soru: Python'da iki tarih arasındaki gün farkını döndüren gun_farki(t1, t2) fonksiyonunu yaz. Tarihler "GG.AA.YYYY" biçiminde metin olarak gelecek, sonuç hiçbir zaman negatif olmasın.
+  kontrol: {python: "assert gun_farki('01.03.2024','28.02.2024')==2; assert gun_farki('01.01.2025','31.12.2025')==364; assert gun_farki('05.05.2025','05.05.2025')==0"}
+- zorluk: orta
+  beceri: kısıtlı kod
+  soru: Hiçbir kütüphane içe aktarmadan (import kullanmadan), bir metinde en sık geçen 3 kelimeyi sıklık sırasıyla liste olarak döndüren en_sik_uc(metin) adlı Python fonksiyonunu yaz. Büyük küçük harf ayrımı yapma.
+  kontrol: {python: "assert list(en_sik_uc('elma armut elma muz armut Elma'))==['elma','armut','muz']", kod_yasak: [import]}
+- zorluk: orta
+  beceri: algoritma
+  soru: Python'da bir sayının asal olup olmadığını döndüren asal_mi(n) fonksiyonunu yaz. 0, 1 ve negatif sayılar için False dönsün, büyük sayılarda gereksiz yavaş olmasın.
+  kontrol: {python: "assert [n for n in range(-3,30) if asal_mi(n)]==[2,3,5,7,11,13,17,19,23,29]; assert asal_mi(1000003) is True; assert asal_mi(1000001) is False; assert asal_mi(1000000007*1) is True; assert asal_mi(1000003*1000003) is False"}
+- zorluk: orta
+  beceri: metin işleme
+  soru: Python'da bir cümledeki kelimelerin sırasını ters çeviren ama kelimelerin kendisini değiştirmeyen ters_cumle(s) fonksiyonunu yaz. Fazla boşluklar tek boşluğa insin.
+  kontrol: {python: "assert ters_cumle('bugün hava  güzel')=='güzel hava bugün'; assert ters_cumle('tek')=='tek'; assert ters_cumle('')==''"}
+- zorluk: orta
+  beceri: veri yapısı
+  soru: Python'da (ad, sınıf, not) demetlerinden oluşan bir liste alıp her sınıfın not ortalamasını sözlük olarak döndüren sinif_ortalamasi(kayitlar) fonksiyonunu yaz.
+  kontrol: {python: "r=sinif_ortalamasi([('Ali','9A',80),('Ece','9A',90),('Can','9B',70)]); assert dict(r)=={'9A':85,'9B':70}; assert dict(sinif_ortalamasi([]))=={}"}
+- zorluk: zor
+  beceri: algoritma
+  soru: Python'da parantezlerin dengeli olup olmadığını döndüren dengeli(s) fonksiyonunu yaz. (), [] ve {} desteklensin, diğer karakterler yok sayılsın.
+  kontrol: {python: "assert dengeli('a(b[c]{d})') is True; assert dengeli('(]') is False; assert dengeli('((') is False; assert dengeli(')(') is False; assert dengeli('') is True"}
+- zorluk: zor
+  beceri: algoritma
+  soru: Python'da örtüşen zaman aralıklarını birleştiren birlestir(araliklar) fonksiyonunu yaz. Girdi [baslangic, bitis] listelerinden oluşuyor ve sıralı olmayabilir. Sonuç başlangıca göre sıralı olsun, uçları değen aralıklar da birleşsin.
+  kontrol: {python: "r=birlestir([[5,7],[1,3],[2,4],[7,9],[12,13]]); assert [list(x) for x in r]==[[1,4],[5,9],[12,13]]; assert list(birlestir([]))==[]; assert [list(x) for x in birlestir([[1,9],[2,3]])]==[[1,9]]"}
+- zorluk: zor
+  beceri: sınıf yazma
+  soru: "Python'da Hesap adında bir sınıf yaz. Kurucu başlangıç bakiyesini alsın (varsayılan 0). yatir(miktar) ve cek(miktar) metotları olsun. Bakiyeden fazla çekilirse ya da miktar sıfır veya negatifse ValueError fırlatsın. Bakiye, bakiye adlı özellikten okunabilsin."
+  kontrol:
+    python: |
+      h = Hesap()
+      h.yatir(100)
+      h.cek(30)
+      assert h.bakiye == 70
+      for f, a in ((h.cek, 500), (h.yatir, 0), (h.cek, -5)):
+          try:
+              f(a)
+          except ValueError:
+              continue
+          raise AssertionError
+      assert h.bakiye == 70
+- zorluk: orta
+  beceri: özyineleme
+  soru: Python'da iç içe listeleri düz listeye çeviren duzlestir(liste) fonksiyonunu yaz. Derinlik sınırı olmasın, metinler harflerine parçalanmasın.
+  kontrol: {python: "assert list(duzlestir([1,[2,[3,['dört']]],[]]))==[1,2,3,'dört']; assert list(duzlestir([]))==[]"}
+- zorluk: orta
+  beceri: doğrulama
+  soru: "Python'da şifre kontrolü yapan gecerli_sifre(s) fonksiyonunu yaz: en az 8 karakter, en az bir büyük harf, bir küçük harf ve bir rakam varsa True, yoksa False döndürsün."
+  kontrol: {python: "assert gecerli_sifre('Ankara06x') is True; assert gecerli_sifre('ankara06x') is False; assert gecerli_sifre('Ank06x') is False; assert gecerli_sifre('ANKARA0606') is False; assert gecerli_sifre('AnkaraKalesi') is False"}
+- zorluk: zor
+  beceri: Türkçe karakter
+  soru: Python'da metni Türkçe kurallarına göre büyük harfe çeviren tr_buyuk(s) fonksiyonunu yaz. "ı" harfi "I", "i" harfi "İ" olsun.
+  kontrol: {python: "assert tr_buyuk('ılık iğne')=='ILIK İĞNE'; assert tr_buyuk('şoför')=='ŞOFÖR'"}
+- zorluk: orta
+  beceri: SQL
+  soru: "SQLite'ta siparis(id, musteri, tutar) tablosu var. Toplam tutarı 1000'den fazla olan müşterileri ve toplamlarını, toplamı büyük olandan küçüğe listeleyen sorguyu yaz."
+  kontrol:
+    sql:
+      kur: "create table siparis(id int, musteri text, tutar real); insert into siparis values (1,'Ada',600),(2,'Bora',300),(3,'Ada',700),(4,'Cem',2000),(5,'Bora',700);"
+      sonuc: [[Cem, 2000], [Ada, 1300]]
+- zorluk: zor
+  beceri: SQL
+  soru: "SQLite'ta musteri(id, ad) ve siparis(id, musteri_id, tarih) tabloları var. Hiç sipariş vermemiş müşterilerin yalnızca adlarını alfabetik sırayla getiren sorguyu yaz."
+  kontrol:
+    sql:
+      kur: "create table musteri(id int, ad text); create table siparis(id int, musteri_id int, tarih text); insert into musteri values (1,'Ada'),(2,'Zeki'),(3,'Cem'); insert into siparis values (1,1,'2025-01-01');"
+      sonuc: [[Cem], [Zeki]]
+- zorluk: kolay
+  beceri: hata bulma
+  soru: "Şu kod IndexError veriyor, nedenini açıkla ve düzelt:\n```python\nsayilar = [4, 8, 15]\nfor i in range(len(sayilar) + 1):\n    print(sayilar[i])\n```"
+  cevap: Döngü bir fazla dönüyor; range(len(sayilar)) ya da doğrudan for s in sayilar.
+  olcut: Sınırın bir fazla olduğunu söylüyor ve kod doğru.
+- zorluk: orta
+  beceri: hata bulma
+  soru: "Bu fonksiyon [2, 4, 6] için 4 yerine yaklaşık 0,67 döndürüyor. Hatayı açıkla ve düzeltilmiş hâlini yaz.\n```python\ndef ortalama(liste):\n    toplam = 0\n    for x in liste:\n        toplam += x\n        return toplam / len(liste)\n```"
+  cevap: return döngünün içinde, ilk elemandan sonra dönüyor.
+  dogrula: round(2/3, 2) == 0.67
+  kontrol: {python: "assert ortalama([2,4,6])==4; assert ortalama([5])==5"}
+  olcut: return satırının döngü içinde kaldığını söylüyor.
+- zorluk: zor
+  beceri: hata bulma
+  soru: "Bu fonksiyonu iki kez çağırınca ikinci sonuç beklediğim gibi çıkmıyor. Neden? Düzeltilmiş hâlini yaz.\n```python\ndef ekle(x, liste=[]):\n    liste.append(x)\n    return liste\n\nprint(ekle(1))\nprint(ekle(2))  # [2] bekliyordum, [1, 2] geldi\n```"
+  cevap: Varsayılan liste bir kez oluşturulur ve çağrılar arasında paylaşılır; liste=None kullanılmalı.
+  kontrol: {python: "assert ekle(1)==[1]; assert ekle(2)==[2]; assert ekle(3,[9])==[9,3]"}
+  olcut: Varsayılan değerin çağrılar arasında paylaşıldığını açıklıyor.
+- zorluk: orta
+  beceri: hata bulma
+  soru: "Bu JavaScript kodu 15 yerine 510 yazdırıyor. Neden, nasıl düzelir?\n```js\nconst a = \"5\";\nconst b = 10;\nconsole.log(a + b);\n```"
+  cevap: a metin olduğu için + birleştirme yapar; Number(a) + b.
+  olcut: Tür farkını açıklıyor ve doğru düzeltiyor.
+- zorluk: zor
+  beceri: çalışan ama yanlış kod
+  soru: "Bu fonksiyon artık yılları bulmalı ama 1900 için True döndürüyor. Düzelt ve kuralı açıkla:\n```python\ndef artik_yil(y):\n    return y % 4 == 0\n```"
+  kontrol: {python: "assert artik_yil(2024) and artik_yil(2000) and not artik_yil(1900) and not artik_yil(2023)"}
+  olcut: 100 ve 400 kuralını doğru açıklıyor.
+- zorluk: orta
+  beceri: çıktı tahmini
+  soru: "Bu kod ne yazdırır, neden?\n```python\na = [1, 2, 3]\nb = a\nb.append(4)\nprint(len(a))\n```"
+  cevap: 4; a ve b aynı listeyi gösterir.
+  kontrol: {icerir: ["4|dört"]}
+  olcut: İki adın aynı listeyi gösterdiğini açıklıyor.
+- zorluk: zor
+  beceri: çıktı tahmini
+  soru: "Bu kod ne yazdırır? Adım adım açıkla.\n```python\ntoplam = 0\nfor i in range(1, 10, 3):\n    if i % 2 == 0:\n        continue\n    toplam += i\nprint(toplam)\n```"
+  cevap: "8"
+  dogrula: sum(i for i in range(1, 10, 3) if i % 2) == 8
+  kontrol: {sayi: 8}
+- zorluk: orta
+  beceri: sadeleştirme
+  soru: "Şu kodu davranışını değiştirmeden sadeleştir:\n```python\ndef buyukler(liste):\n    sonuc = []\n    for i in range(0, len(liste)):\n        if liste[i] > 10:\n            if liste[i] % 2 == 0:\n                sonuc.append(liste[i] * 2)\n    return sonuc\n```"
+  kontrol: {python: "assert buyukler([4,12,13,20,10])==[24,40]; assert buyukler([])==[]"}
+  olcut: Kod belirgin biçimde kısalmış ve okunur.
+- zorluk: zor
+  beceri: hızlandırma
+  soru: "Bu kod büyük listelerde çok yavaş. Nedenini açıkla ve daha hızlı bir sürüm yaz, fonksiyonun adı aynı kalsın:\n```python\ndef ortaklar(a, b):\n    r = []\n    for x in a:\n        if x in b and x not in r:\n            r.append(x)\n    return r\n```"
+  kontrol: {python: "import time; assert sorted(ortaklar([1,2,2,3],[2,3,4]))==[2,3]; t=time.time(); ortaklar(list(range(60000)),list(range(30000,90000))); assert time.time()-t<2"}
+  olcut: Listede her aramanın baştan taradığını, kümenin hızlandırdığını söylüyor.
+- zorluk: orta
+  beceri: düzenli ifade
+  soru: Python'da bir metindeki "0 5xx xxx xx xx" biçimindeki (örneğin 0 532 123 45 67) cep telefonu numaralarını bulup metin listesi olarak döndüren telefonlar(metin) fonksiyonunu yaz.
+  kontrol: {python: "assert telefonlar('Ara: 0 532 123 45 67 ya da 0 212 123 45 67, sonra 0 555 000 11 22.')==['0 532 123 45 67','0 555 000 11 22']"}
+- zorluk: kolay
+  beceri: komut satırı
+  soru: Linux'ta bulunduğum klasörde ve alt klasörlerinde son 7 günde değişmiş .log dosyalarını listeleyen komut nedir?
+  cevap: find . -name "*.log" -mtime -7
+  kontrol: {icerir: [find, ".log", "-mtime -7"]}
+- zorluk: orta
+  beceri: git
+  soru: Son commit'ime bir dosyayı eklemeyi unuttum, henüz push yapmadım. Commit mesajını değiştirmeden dosyayı o commit'e nasıl eklerim?
+  cevap: git add dosya; git commit --amend --no-edit
+  kontrol: {icerir: [git add, "--amend"]}
+- zorluk: orta
+  beceri: HTML
+  soru: Ad, e-posta ve gönder düğmesi olan erişilebilir bir HTML formu yaz. Her alanın etiketi olsun, e-posta alanı zorunlu olsun.
+  olcut: label ile alan eşleşiyor, e-posta türü ve required var, düğme var.
+  kontrol: {icerir: ["<form", "<label", 'type="email"|type=''email''', required]}
+- zorluk: orta
+  beceri: kavram açıklama
+  soru: Programlamaya yeni başlayan birine özyineleme kavramını günlük hayattan bir benzetme ve kısa bir Python örneğiyle anlat.
+  olcut: Benzetme doğru, örnekte durma koşulu var ve kod çalışır.
+- zorluk: zor
+  beceri: güvenli kod
+  soru: "Şu kodda hangi güvenlik açığı var, nasıl düzeltilir?\n```python\ncur.execute(\"SELECT * FROM kullanici WHERE ad = '\" + ad + \"'\")\n```"
+  cevap: SQL enjeksiyonu; parametreli sorgu kullanılmalı.
+  olcut: Açığı adlandırıyor ve parametreli sorguyla düzeltiyor.
+  kontrol: {icerir: ["enjeksiyon|injection"]}
+- zorluk: zor
+  beceri: test yazma
+  soru: "indirim(fiyat, yuzde) fonksiyonu indirimli fiyatı döndürüyor; yüzde 0 ile 100 arasında değilse ValueError fırlatıyor. Bu fonksiyon için pytest ile en az 3 test yaz, sınır değerleri de olsun."
+  olcut: Olağan durum, sınır (0 ya da 100) ve hata durumu var; beklenen değerler doğru.
+  kontrol: {icerir: [pytest, "def test", valueerror]}

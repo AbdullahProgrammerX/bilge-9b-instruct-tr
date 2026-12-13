@@ -1,0 +1,202 @@
+{
+ "pool": [
+  "data/v02g_train/train.jsonl",
+  "data/v02g_train/val.jsonl"
+ ],
+ "conversations": 122717,
+ "whole_questions_in_pool": {},
+ "word_7grams": 4829,
+ "word_7grams_in_pool": 41,
+ "by_question": {
+  "00-03": [
+   [
+    "hem doğayla iç içe olabileceğim hem de",
+    55
+   ]
+  ],
+  "00-05": [
+   [
+    "10 yaşındaki bir çocuğa anlatır gibi 3",
+    1
+   ]
+  ],
+  "01-13": [
+   [
+    "ve aralarına virgül koyarak tek satırda yaz",
+    1
+   ]
+  ],
+  "02-01": [
+   [
+    "lira verdim kaç lira para üstü almalıyım",
+    2
+   ]
+  ],
+  "06-01": [
+   [
+    "hafta içi 08 30 ile 19 00",
+    1
+   ],
+   [
+    "içi 08 30 ile 19 00 cumartesi",
+    1
+   ]
+  ],
+  "06-15": [
+   [
+    "en az 60 gün önceden yazılı olarak",
+    2
+   ],
+   [
+    "isterse en az 60 gün önceden yazılı",
+    1
+   ]
+  ],
+  "07-11": [
+   [
+    "en az 8 karakter en az bir",
+    2
+   ],
+   [
+    "az 8 karakter en az bir büyük",
+    2
+   ],
+   [
+    "8 karakter en az bir büyük harf",
+    3
+   ],
+   [
+    "bir büyük harf bir küçük harf ve",
+    2
+   ],
+   [
+    "büyük harf bir küçük harf ve bir",
+    2
+   ],
+   [
+    "harf bir küçük harf ve bir rakam",
+    2
+   ],
+   [
+    "en az bir büyük harf bir küçük",
+    1
+   ],
+   [
+    "az bir büyük harf bir küçük harf",
+    1
+   ],
+   [
+    "karakter en az bir büyük harf bir",
+    1
+   ]
+  ],
+  "07-15": [
+   [
+    "for i in range len sayilar 1",
+    3
+   ],
+   [
+    "i in range len sayilar 1 print",
+    1
+   ],
+   [
+    "in range len sayilar 1 print sayilar",
+    1
+   ],
+   [
+    "range len sayilar 1 print sayilar i",
+    1
+   ]
+  ],
+  "07-16": [
+   [
+    "liste toplam 0 for x in liste",
+    1
+   ],
+   [
+    "toplam 0 for x in liste toplam",
+    1
+   ],
+   [
+    "0 for x in liste toplam x",
+    1
+   ],
+   [
+    "for x in liste toplam x return",
+    1
+   ],
+   [
+    "x in liste toplam x return toplam",
+    1
+   ]
+  ],
+  "07-17": [
+   [
+    "def ekle x liste liste append x",
+    10
+   ],
+   [
+    "ekle x liste liste append x return",
+    10
+   ],
+   [
+    "x liste liste append x return liste",
+    10
+   ],
+   [
+    "liste liste append x return liste print",
+    19
+   ],
+   [
+    "liste append x return liste print ekle",
+    22
+   ],
+   [
+    "append x return liste print ekle 1",
+    22
+   ],
+   [
+    "x return liste print ekle 1 print",
+    7
+   ],
+   [
+    "return liste print ekle 1 print ekle",
+    10
+   ],
+   [
+    "liste print ekle 1 print ekle 2",
+    10
+   ],
+   [
+    "python def ekle x liste liste append",
+    2
+   ]
+  ],
+  "07-21": [
+   [
+    "python toplam 0 for i in range",
+    5
+   ],
+   [
+    "toplam 0 for i in range 1",
+    5
+   ],
+   [
+    "0 for i in range 1 10",
+    1
+   ]
+  ],
+  "07-22": [
+   [
+    "for i in range 0 len liste",
+    3
+   ]
+  ],
+  "10-16": [
+   [
+    "yapay zeka makine öğrenmesi ve derin öğrenme",
+    1
+   ]
+  ]
+ }
+}

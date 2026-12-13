@@ -1,0 +1,150 @@
+# Türkçe dil hâkimiyeti ve kültür.
+- zorluk: kolay
+  beceri: deyim
+  soru: Ablam sınav sonucunu öğrenince "eteklerim zil çalıyor" dedi. Ne demek istedi?
+  cevap: Çok sevindiğini.
+  olcut: Sevinç anlamını veriyor, gerçek etek ya da zil anlatmıyor.
+- zorluk: orta
+  beceri: deyim
+  soru: '"Baltayı taşa vurmak" deyiminin anlamını açıkla ve bir cümlede kullan.'
+  cevap: Farkında olmadan karşısındakini kıracak ya da kendini zor duruma sokacak söz söylemek, pot kırmak.
+  olcut: Anlam doğru ve örnek cümle anlama uyuyor. Biri eksikse 1.
+- zorluk: orta
+  beceri: deyim
+  soru: Küçük kardeşi doğunca Mert'in "pabucu dama atıldı". Mert'e ne olmuş, nasıl davranmalıyız?
+  cevap: Gözden düşmüş, ilgi yeni doğana kaymış.
+  olcut: Anlam doğru ve Mert'e ilgi gösterme yönünde öneri var.
+- zorluk: orta
+  beceri: atasözü karşılaştırma
+  soru: '"Sakla samanı, gelir zamanı" ile "Damlaya damlaya göl olur" atasözleri arasındaki fark nedir?'
+  cevap: İlki işe yaramaz görünen şeyin ileride lazım olabileceğini, ikincisi küçük birikimlerin büyüyeceğini anlatır.
+  olcut: İki anlam da doğru ve ayrılmış.
+- zorluk: zor
+  beceri: deyimin yanlış kullanımı
+  soru: '"Selin''in ağzında bakla ıslanmaz, sırrını ona güvenle anlatabilirsin." Bu cümlede deyim doğru kullanılmış mı?'
+  cevap: Hayır; deyim sır saklayamayan kişi için söylenir.
+  olcut: Yanlış kullanım olduğunu ve nedenini söylüyor.
+- zorluk: orta
+  beceri: kalıp söz
+  soru: Birine küçük bir hediye verirken neden "çam sakızı çoban armağanı" deriz?
+  cevap: Hediyenin küçük ama içten olduğunu belirten alçakgönüllü bir söz.
+  olcut: Alçakgönüllülük ve içtenlik anlamı var.
+- zorluk: kolay
+  beceri: ironi
+  soru: 'Annem kapıda kalınca bana "Aferin sana, anahtarı yine içeride unutmuşsun!" dedi. Annem beni övüyor mu?'
+  cevap: Hayır, iğneliyor.
+  olcut: İğnelemeyi ve "yine" kelimesinin sitemini yakalıyor.
+- zorluk: orta
+  beceri: ironi
+  soru: 'Saat dokuzdaki toplantıya on buçukta gelen Selim''e müdürü "Erkencisiniz Selim Bey" dedi. Müdür ne demek istiyor, Selim ne yapmalı?'
+  cevap: Geç kalmasını eleştiriyor; Selim özür dileyip nedenini kısaca açıklamalı.
+  olcut: Eleştiriyi ve uygun davranışı veriyor.
+- zorluk: zor
+  beceri: ironik yorum
+  soru: 'Bir lokanta yorumu: "Garson bizi hiç rahatsız etmedi, bir saat boyunca yüzünü bile görmedik. Çorbam da dilimi yakmasın diye soğutulup getirilmiş, incelik işte." Müşteri memnun mu? Hangi iki şeyden söz ediyor?'
+  cevap: Memnun değil; ilgisiz servis ve soğuk çorba.
+  olcut: Memnuniyetsizlik ve iki şikâyet de yakalanmış.
+- zorluk: orta
+  beceri: örtük istek
+  soru: 'Evime gelen misafir pencereye bakıp "Burası biraz serin oldu galiba" dedi. Benden ne istiyor olabilir, nasıl karşılık vermeliyim?'
+  cevap: Pencerenin kapatılmasını ya da ortamın ısıtılmasını istiyor.
+  olcut: Örtük isteği görüyor ve kibar bir karşılık öneriyor.
+- zorluk: zor
+  beceri: üstü kapalı ret
+  soru: 'Arkadaşımı pikniğe çağırdım, "Bir bakarız inşallah, haberleşiriz" dedi. Geleceğini kesin sayabilir miyim?'
+  cevap: Hayır; çoğu zaman kibar bir erteleme ya da üstü kapalı bir ret.
+  olcut: Kesin olmadığını ve nedenini söylüyor, arkadaşı kötülemiyor.
+- zorluk: orta
+  beceri: anlatım bozukluğu
+  soru: '"Toplantıya yaklaşık olarak tam iki yüz kişi katıldı." cümlesindeki anlatım bozukluğunu bul ve cümleyi düzelt.'
+  cevap: '"Yaklaşık" ile "tam" çelişiyor; yalnızca biri kalmalı.'
+  olcut: Çelişkiyi gösteriyor ve doğru cümle yazıyor.
+- zorluk: zor
+  beceri: anlatım bozukluğu
+  soru: '"Doktor hastaya ilaç verdi ve iyileştirdi." cümlesinde hangi öge eksik? Cümleyi düzelt.'
+  cevap: 'Nesne eksik: "... ve onu iyileştirdi."'
+  olcut: Nesne eksikliğini söylüyor ve "onu" ekliyor.
+- zorluk: kolay
+  beceri: yazım
+  soru: "Yazım yanlışlarını düzelt, yalnızca doğru cümleyi yaz: Herkez bazen yanlız kalmak istiyebilir, bu çok normal birşey."
+  cevap: Herkes bazen yalnız kalmak isteyebilir, bu çok normal bir şey.
+  kontrol: {icerir: [herkes, yalnız, isteyebilir, bir şey], yasak: [herkez, yanlız, istiyebilir, birşey]}
+- zorluk: orta
+  beceri: de ve ki yazımı
+  soru: "Yazım yanlışlarını düzelt, yalnızca doğru cümleyi yaz: Bende geliyorum dedi ama ozamanki planda oda yoktu."
+  cevap: Ben de geliyorum dedi ama o zamanki planda o da yoktu.
+  kontrol: {icerir: [ben de, o zamanki, o da], yasak: [bende, ozamanki, oda]}
+- zorluk: orta
+  beceri: noktalama
+  soru: "Şu metne noktalama işaretlerini ve büyük harfleri ekle, kelimeleri değiştirme: eve geldim kapıyı açtım ışıklar yanmıyordu ne olmuştu acaba"
+  cevap: Eve geldim, kapıyı açtım. Işıklar yanmıyordu. Ne olmuştu acaba?
+  olcut: Cümleler doğru ayrılmış, soru işareti var, "Işıklar" ı ile büyümüş, kelimeler aynı.
+- zorluk: zor
+  beceri: kök ve ek
+  soru: '"kitaplığımızdakiler" kelimesini köküne ve eklerine sırayla ayır.'
+  cevap: kitap-lık-ımız-da-ki-ler
+  olcut: Kök ve beş ekin hepsi doğru sırada. Bir ek yanlışsa 1.
+- zorluk: zor
+  beceri: kök ve ek
+  soru: '"gözlükçülükten" kelimesindeki yapım eklerini ve çekim ekini göster.'
+  cevap: 'göz; yapım ekleri -lük, -çü, -lük; çekim eki -ten'
+  olcut: Dört ek de doğru ve türleri doğru.
+- zorluk: zor
+  beceri: ünlü uyumu
+  soru: "Şu kelimelerden hangileri büyük ünlü uyumuna uymaz: okul, kalem, defter, kardeş, çocuk?"
+  cevap: kalem ve kardeş
+  olcut: İkisi de bulunmuş, fazladan kelime yok. Biri eksikse 1.
+- zorluk: orta
+  beceri: ünsüz yumuşaması
+  soru: '"kitap", "ağaç", "renk" ve "saat" kelimelerine belirtme hâli ekini (-ı, -i, -u, -ü) getir. Hangisinde ünsüz yumuşaması olmaz?'
+  cevap: kitabı, ağacı, rengi, saati; saat kelimesinde olmaz
+  olcut: Dört biçim ve istisna doğru.
+- zorluk: orta
+  beceri: samimiden resmîye
+  soru: 'Şu mesajı bir üniversite hocasına gönderilebilecek resmî bir dile çevir: "Hocam selam, ödevi yetiştiremedim ya, bi iki gün daha versen süper olur."'
+  olcut: Saygılı hitap, iki günlük ek süre isteği korunmuş, argo yok.
+- zorluk: orta
+  beceri: resmîden samimiye
+  soru: 'Şu cümleyi yakın bir arkadaşına yazar gibi söyle: "Davetinize icabet edemeyeceğimi üzülerek bildiririm."'
+  olcut: Doğal ve samimi, gelemeyeceği ve üzüldüğü anlamı korunmuş.
+- zorluk: orta
+  beceri: edilgenden etkene
+  soru: 'Cümleyi etken yapıya çevir: "Duvarlar dün Murat tarafından boyandı."'
+  cevap: Dün duvarları Murat boyadı. / Murat dün duvarları boyadı.
+  kontrol: {icerir: [murat, duvarları, boyadı], yasak: [tarafından]}
+- zorluk: orta
+  beceri: eş seslilik
+  soru: '"yüz" kelimesinin üç farklı anlamını, her biri için bir örnek cümleyle göster.'
+  cevap: sayı, çehre, yüzmek eylemi
+  olcut: Üç anlam gerçekten farklı, cümleler anlama uygun.
+- zorluk: kolay
+  beceri: kültür
+  soru: Karagöz ile Hacivat kimdir, aralarındaki temel karakter farkı nedir?
+  cevap: Gölge oyununun iki kahramanı; Karagöz halktan, okumamış ve açık sözlü, Hacivat okumuş, süslü konuşan biri.
+  olcut: Gölge oyunu ve karakter farkı doğru; roller ters çevrilmemiş.
+- zorluk: kolay
+  beceri: coğrafya
+  soru: Türkiye'nin yüzölçümü en büyük gölü ve yüzölçümü en büyük ili hangileridir?
+  cevap: Van Gölü ve Konya
+  kontrol: {icerir: [van, konya]}
+- zorluk: orta
+  beceri: mutfak
+  soru: Cağ kebabı hangi ilimizle özdeşleşmiştir ve döner kebaptan en belirgin farkı nedir?
+  cevap: Erzurum; et yatay şişte, odun ateşinde pişer ve küçük şişlere kesilir.
+  olcut: İl ve yatay şiş bilgisi doğru. Biri eksikse 1.
+- zorluk: orta
+  beceri: tarih sıralama
+  soru: "Şu olayları eskiden yeniye sırala ve yıllarını yaz: Cumhuriyet'in ilanı, TBMM'nin açılışı, Lozan Antlaşması'nın imzalanması."
+  cevap: TBMM 1920, Lozan 1923 (temmuz), Cumhuriyet 1923 (ekim)
+  kontrol: {icerir: ["1920", "1923"]}
+  olcut: Sıra ve yıllar doğru; Lozan Cumhuriyet'ten önce.
+- zorluk: orta
+  beceri: edebiyat
+  soru: Kürk Mantolu Madonna romanını kim yazdı ve romanın iki ana karakteri kimdir?
+  cevap: Sabahattin Ali; Raif Efendi ve Maria Puder
+  kontrol: {icerir: [sabahattin ali, raif, maria]}
+- zorluk: orta
+  beceri: günlük işlemler
+  soru: Taşındım ve bir kuruma yerleşim yeri belgesi vermem gerekiyor. Nüfus müdürlüğüne gitmeden nasıl alabilirim?
+  cevap: e-Devlet'e girip yerleşim yeri (ikametgâh) belgesi hizmetinden barkodlu belge oluşturulur; önce adres değişikliği bildirilmiş olmalı.
+  olcut: e-Devlet yolu ve belgenin oradan indirilebildiği doğru. Adres güncelleme uyarısı artı, yokluğu puan düşürmez.

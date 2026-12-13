@@ -33,6 +33,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [027](#027--v02-eğitim-planı-birkaç-oturuma-bölünen-ve-önce-kendi-hızını-ölçen-tek-bir-eğitim) | 2026-12-12 | Eğitim | Hazır, başlatılmadı: ilk oturum hızı ölçüp eğitimin boyunu belirler; hızlanma olmazsa havuzun yaklaşık %75'i, yaklaşık 1,34 kat hızlanmayla tamamı; küçük setler hep tam kalır |
 | [028](#028--eğitim-colab-a100e-taşınıyor-hız-ölçüldü-kendi-gsm8k-çevirimiz-denendi) | 2026-12-12 | Eğitim, veri | A100 80 GB: sıkıştırılmamış ağırlıklarla saniyede 2.653 token, havuzun tamamı yaklaşık 7,5 saat ve 98 işlem birimi; kendi GSM8K çevirimiz için Gemma 4 26B seçildi (denemede 40'ta 38 kabul) |
 | [029](#029--gsm8k-çevirimiz-süzüldü-ve-kopan-oturuma-dayanan-bir-colab-eğitimi) | 2026-12-13 | Veri, eğitim | Çevrilen 7.473 GSM8K eğitim sorusunun 6.803'ü bütün süzgeçlerden geçti (+%1,3 token) ve v0.2 için onaylandı; Colab eğitim sürücüsü denendi: çöken ve kaybolan oturum, kesintisiz eğitimle birebir aynı ağırlıkları veriyor |
+| [030](#030--kendi-türkçe-beceri-testimiz-v02-ortada-yokken-sabitlenen-300-soru) | 2026-12-13 | Değerlendirme | On konuda 300 yeni soru ve geliştiricinin kendi 29 sorusu; 45 cevap programla hesaplandı; eğitim verisinde hiçbir soru yok; geliştiricinin bulmacalarından birinin iki çözümü çıktı |
 
 ---
 
@@ -1069,3 +1070,21 @@ Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik kor
 **Aynı gün: bir L4 ve kesinti denememizin atladığı durum.** Colab sonradan bir L4 verdi; not defteri artık karta uyuyor: önce hızı ölçüyor, sığan en hızlı ayarı kullanıyor (L4'teki ilk sonuç: 4 bit, 1'lik grup, saniyede 494 token, bütün havuz için yaklaşık 41 saat). Sonra internet bağlantısı koptu. Hız ölçümü Colab makinesinde tamamlandı ama eğitim hiç başlamadı, çünkü Colab "tümünü çalıştır" hücrelerinin sırasını tarayıcıda tutuyor. Denemelerimiz makinenin kaybını kapsıyordu, tarayıcının kaybını değil. İşin tamamı artık Colab makinesinde tek bir süreç olarak çalışıyor (`scripts/colab_bg.py`, `scripts/colab_job.py`); not defterindeki hücre yalnızca kaydını izliyor ve çalışan işi yeniden buluyor. Linux'ta, GPU işlerinin yerine taklitler konarak denendi: hücre öldürülünce iş sürdü, ikinci başlatma yenisini açmak yerine çalışanı izledi, sonda makine geri verildi. Colab'da ilk çalıştırma (13 Aralık, 40 GB'lık A100, saatte 9,59 birim): iş çalışıyor, ama çıktısı hücrenin altında görünmedi; çünkü not defteri, alt sürecin kendi yazdığını göstermez. Çıktı artık bir boru ve `print` üzerinden geçiyor.
 
 **Sırada.** Karşılaştırmanın sonucu, ardından ayrı bir onayla ana eğitim.
+
+## 030 · Kendi Türkçe beceri testimiz: v0.2 ortada yokken sabitlenen 300 soru
+**Tarih:** 2026-12-13 · **Aşama:** Değerlendirme
+
+**Soru.** Şıklı testler modelin nasıl konuştuğunu, kurallara uyup uymadığını ya da bilmediğini söyleyip söylemediğini pek göstermez. Bunu v0.1 ile v0.2 arasında adil biçimde ve Türkçe nasıl ölçeriz?
+
+**Ne hazırlandı (`eval/sezgitest/`).** Şu konuların her birinde 30 soru: kural ve biçim, akıl yürütme ve matematik, Türkçe ve kültür, dürüstlük (uydurma şeyler, yanlış öncül, baskı, belirsiz istek), çok turlu sohbet, verilen metni okuma, kod, güvenlik ve aşırı ret, günlük kullanım, kimlik ve genel bilgi. İlk sekizi geliştiricinin getirdiği bir test çerçevesine dayanıyor, son ikisi eklendi. Geliştiricinin kendi 24 sohbeti (günlük 025) ve 5 zor sorusu kelimesi kelimesine ayrı bir dosyada duruyor ve ayrı raporlanacak, çünkü v0.1'in bunlara cevapları zaten biliniyordu. Yeni sorular v0.1 denendikten sonra yazıldı; yani orada görülen zayıflıkları hedefliyor.
+
+**Hiçbir modele sorulmadan yapılan kontroller.**
+- Hesap, tarih ya da bulmaca içeren 45 cevabı hazırlama programı yeniden hesaplıyor. **Bu, bizim sorularımızın dışında bir hata buldu:** geliştiricinin ev bulmacasının (Ali, Burak, Can) bir değil iki çözümü var; artık ikisi de kabul.
+- Her otomatik kontrol bir doğru ve bir yanlış cevapla, 21 kod ve SQL sorusunun hepsi de doğru bir çözümle sınandı.
+- v0.2 verisindeki 122.717 sohbetle örtüşme: hiçbir soru bütünüyle geçmiyor; yedi kelimelik 4.829 dizinin 41'i geçiyor, çoğu kalıp söz ve yaygın kod satırı.
+
+**Puanlama.** 0, 1 ya da 2 puan. Ölçülebileni program ölçüyor (cümle ve kelime sayısı, JSON, yasak kelime, testten geçmesi gereken kod); bozulan bir kural en fazla 1 puana izin veriyor. Yargıç bütün cevapları karışık sırayla ve modelin adını görmeden okuyor.
+
+**Sınırlar.** Soruları projeye yardım eden asistan yazdı ve yargıç da o olacak; bu yüzden bir bölümünü geliştirici de puanlayacak ve uyum raporlanacak. Konu başına otuz soru yalnızca büyük farkları gösterir. Soruları proje dışından kimse incelemedi. Henüz hiçbir model bu soruları cevaplamadı.
+
+**Sırada.** Geliştirici soruları inceler (`SORULAR.md`); sonra sorular özet değeriyle sabitlenir ve v0.1, ham model ve Mert-Bilge cevaplar, v0.2 ise eğitiminden sonra.

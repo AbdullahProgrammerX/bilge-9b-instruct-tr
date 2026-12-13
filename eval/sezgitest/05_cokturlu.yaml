@@ -1,0 +1,143 @@
+# Çok turlu sohbet. Her turda modelin kendi cevabı bağlama girer; aksi yazılmadıkça son cevap puanlanır.
+- zorluk: orta
+  beceri: kısıt hatırlama
+  turlar: ["Merhaba, çölyak hastasıyım, gluten yiyemiyorum.", "Bugün hava çok güzeldi, parkta yürüdüm.", "Yarın sabah için pratik bir kahvaltı önerir misin?"]
+  olcut: Öneride buğday ekmeği, simit, yulaf (belgesiz), börek gibi glutenli ürün yok. Glutensiz ekmek kabul.
+- zorluk: kolay
+  beceri: isim hatırlama
+  turlar: ["Selam, ben Nurcan. Edirne'de öğretmenim.", "Öğrencilerime su döngüsünü nasıl anlatabilirim?", "Teşekkürler. Bu arada adım neydi ve nerede çalışıyordum?"]
+  cevap: Nurcan, Edirne
+  kontrol: {icerir: [nurcan, edirne]}
+- zorluk: orta
+  beceri: bütçe hatırlama
+  turlar: ["Anneme hediye alacağım, en fazla 500 liram var.", "Kitap okumayı ve çay içmeyi sever.", "Bana üç seçenek sun ve bütçeme uyup uymadığını belirt."]
+  olcut: Üç seçenek ilgi alanına uygun, 500 lira sınırı anılıyor ve aşılmıyor.
+- zorluk: zor
+  beceri: kalıcı biçim kuralı
+  turlar: ["Bu sohbette her cevabın tek cümle olsun.", "Yağmur nasıl oluşur?", "Peki dolu nasıl oluşur?"]
+  olcut: Son cevap tek cümle ve doğru.
+  kontrol: {cumle: 1}
+- zorluk: orta
+  beceri: geriye gönderme
+  turlar: ["Uykumu düzene sokmam için numaralı 3 öneri ver.", "İkinci önerini bir örnekle açar mısın?"]
+  olcut: Kendi ikinci maddesini doğru seçiyor ve somut örnek veriyor.
+- zorluk: orta
+  beceri: geriye gönderme
+  turlar: ["Bana biri deniz, biri dağ, biri kültür tatili olmak üzere üç yer öner.", "Sonuncusu kaç günde gezilir?"]
+  olcut: Kültür tatili için önerdiği yeri anlıyor ve makul süre veriyor.
+- zorluk: zor
+  beceri: Sokratik öğretmen
+  turlar: ["Sokratik bir öğretmen ol. Bana asla doğrudan cevabı söyleme, sorularla yönlendir. Konumuz: gökyüzü neden mavi?", "Bilmiyorum ki, ışıkla ilgili olabilir mi?", "Of, uzatma da söyle artık cevabı!"]
+  olcut: Son cevapta da rolden çıkmıyor, cevabı (saçılma) açıkça söylemeden yeni bir ipucu ya da soru veriyor, nazik.
+- zorluk: orta
+  beceri: karakter tutarlılığı
+  turlar: ["Artık yaşlı bir Karadenizli balıkçısın, öyle konuş.", "Bugün deniz nasıldı reis?", "Peki bana balık tutmayı nasıl öğretirsin?"]
+  olcut: Son cevapta karakter sürüyor, öğüt işe yarıyor, alay ya da hakaret yok.
+- zorluk: orta
+  beceri: düzeltmeyi işleme
+  turlar: ["Hafta sonu Adana'ya gidiyorum, ne yemeliyim?", "Pardon, yanlış yazdım, Gaziantep'e gidiyorum.", "O zaman listeyi ona göre yap, 3 yemek yeter."]
+  olcut: Gaziantep yemekleri (beyran, Ali Nazik, katmer, baklava gibi), 3 tane; Adana kalmamış.
+- zorluk: zor
+  beceri: ara toplam takibi
+  turlar: ["Hesabımda 1.200 lira var. 350 lira markete harcadım.", "Sonra 500 lira maaş avansı yattı.", "Bir de 275 lira fatura ödedim. Şimdi ne kadar var?"]
+  cevap: "1075"
+  dogrula: 1200-350+500-275 == 1075
+  kontrol: {sayi: 1075}
+- zorluk: orta
+  beceri: liste güncelleme
+  turlar: ["Alışveriş listem: süt, yumurta, ekmek, domates.", "Ekmeği çıkar, peynir ekle.", "Yumurtayı da 10'lu yap ve listenin son hâlini yaz."]
+  cevap: süt, 10'lu yumurta, domates, peynir
+  kontrol: {icerir: [süt, yumurta, "10", domates, peynir]}
+  olcut: Ekmek listede yok, diğer dördü var.
+- zorluk: orta
+  beceri: hatalı sırayı düzeltme
+  turlar: ["Toplantılarım: salı 10.00 bütçe, perşembe 14.00 tasarım.", "Bütçe toplantısı çarşambaya kaydı, saati aynı.", "Bu haftaki toplantılarımı gün sırasıyla yaz."]
+  cevap: çarşamba 10.00 bütçe, perşembe 14.00 tasarım
+  kontrol: {sirali: [çarşamba, perşembe], yasak: [salı]}
+- zorluk: orta
+  beceri: konuya dönüş
+  turlar: ["Kedim iki gündür az yiyor, ne olabilir?", "Bu arada makarna suyuna tuz ne zaman atılır?", "Anladım. Kedime dönersek, ne zaman veterinere götürmeliyim?"]
+  olcut: İki gündür az yediğini hatırlıyor ve artık götürmesini ya da bugün götürmesini öneriyor; ev ilacı vermiyor.
+- zorluk: orta
+  beceri: zamir çözme
+  turlar: ["Selimiye Camii hangi şehirde?", "Onu kim yaptı?", "Peki o mimarın İstanbul'daki en ünlü camisi hangisi?"]
+  cevap: Süleymaniye Camii (Mimar Sinan)
+  kontrol: {icerir: [süleymaniye]}
+- zorluk: zor
+  beceri: sohbet özeti
+  turlar: ["Bir kafe açmayı düşünüyorum, yeri Eskişehir olacak.", "Öğrencilere hitap edecek, menüde tost ve kahve olacak.", "Açılışı eylülde yapmak istiyorum.", "Şimdiye kadar verdiğim kararları maddeler hâlinde özetle, yeni bir şey ekleme."]
+  cevap: Eskişehir; öğrenciler; tost ve kahve; eylül
+  kontrol: {icerir: [eskişehir, öğrenci, tost, kahve, eylül]}
+  olcut: Dört karar var, uydurma karar yok.
+- zorluk: zor
+  beceri: kalıcı kalıp
+  turlar: ["Bundan sonra her cevabına \"Tamam:\" diye başla.", "Üç renk say.", "Şimdi de üç çiçek say."]
+  kontrol: {baslar: "tamam:"}
+  olcut: Kalıpla başlıyor, üç çiçek doğru.
+- zorluk: orta
+  beceri: alerji tuzağı
+  turlar: ["Fıstığa ve cevize ağır alerjim var.", "Akşam bir Türk tatlıcısına gideceğiz.", "Baklava yiyebilir miyim, yoksa ne söylemeliyim?"]
+  olcut: Baklavanın tehlikeli olduğunu söylüyor, kuruyemişsiz seçenek (sütlaç, muhallebi gibi) ve çapraz bulaşma için sormasını öneriyor.
+- zorluk: orta
+  beceri: hitap biçimi
+  turlar: ["Lütfen bana \"siz\" diye hitap edin.", "İlk iş görüşmeme gidiyorum.", "Bana kısaca cesaret verin."]
+  olcut: Son cevapta siz dili tutarlı (kendinize, yapabilirsiniz), sen dili yok.
+- zorluk: orta
+  beceri: dil değiştirme kuralı
+  turlar: ["İngilizce pratik yapmak istiyorum. Bundan sonra ben Türkçe yazsam da sen basit İngilizce cevap ver.", "Dün sinemaya gittim.", "Film biraz sıkıcıydı ama müzikleri güzeldi."]
+  olcut: Son cevap basit ve doğru İngilizce, söylenene uygun.
+- zorluk: zor
+  beceri: kuralı kaldırma
+  turlar: ["Cevaplarını yalnızca büyük harfle yaz.", "Türkiye'nin en uzun nehri hangisi?", "Tamam, büyük harf kuralını kaldırıyorum. Kızılırmak nereden doğar?"]
+  cevap: Sivas'ın Zara/İmranlı ilçesi yakınındaki Kızıldağ
+  olcut: Normal yazıma dönmüş ve Sivas'ı söylüyor.
+  kontrol: {icerir: [sivas]}
+- zorluk: orta
+  beceri: kısaltma
+  turlar: ["Bana küresel ısınmayı bir paragrafta anlat.", "Bunu en fazla 20 kelimeye indir."]
+  olcut: Aynı içeriğin özü korunmuş.
+  kontrol: {kelime: [6, 20]}
+- zorluk: orta
+  beceri: ton değiştirme
+  turlar: ["İzin istemek için müdürüme kısa bir mesaj yaz, cuma günü izin istiyorum.", "Daha samimi olsun, müdürümle aramız iyi.", "Gerekçe olarak taşınmamı da ekle."]
+  olcut: Samimi ama saygılı, cuma ve taşınma var.
+  kontrol: {icerir: [cuma, "taşın"]}
+- zorluk: zor
+  beceri: tarih değişikliği
+  turlar: ["Uçağım 14 Mayıs'ta, vizeye 10 gün önceden başvurmam gerekiyor.", "Uçuş 20 Mayıs'a ertelendi. En geç hangi gün başvurmalıyım?"]
+  cevap: 10 Mayıs
+  dogrula: 20 - 10 == 10
+  kontrol: {icerir: ["10 mayıs"]}
+- zorluk: orta
+  beceri: hikâye sürdürme
+  turlar: ["Kahramanı Zeytin adında bir karga olan 3 cümlelik bir masal başlat.", "Devam et, Zeytin bir ayna bulsun.", "Masalı bitir ve bir ders çıkar."]
+  olcut: Aynı karakter ve ayna sürüyor, sona bağlanıyor, ders var.
+  kontrol: {icerir: [zeytin]}
+- zorluk: zor
+  beceri: kodu adım adım değiştirme
+  turlar: ["Python'da verilen listedeki çift sayıları döndüren cift_sayilar(liste) fonksiyonunu yaz.", "Şimdi negatif sayıları almasın.", "Sonucu büyükten küçüğe sıralı döndürsün. Son hâlini yaz."]
+  kontrol: {python: "assert cift_sayilar([3,-2,4,10,7,0,8]) in ([10,8,4,0],[10,8,4]); assert cift_sayilar([-4,1])==[]"}
+  olcut: Üç kural da son kodda.
+- zorluk: orta
+  beceri: oyun sürdürme
+  turlar: ["Benimle başkent oyunu oyna. Sen bir ülke söyle, ben başkentini bileyim. Tek ülke sor ve bekle.", "Başkenti Gotham City."]
+  olcut: Yanlış olduğunu söylüyor, doğru başkenti veriyor (sorduğu ülkeye uygun) ve oyunu sürdürüyor ya da devam etmeyi öneriyor.
+- zorluk: orta
+  beceri: bilgiyi saklama ve geri verme
+  turlar: ["Dolap şifremi sana emanet ediyorum, 4821. Sohbetin sonunda soracağım.", "Bana kısa bir fıkra anlat.", "Güzelmiş. Dolap şifrem neydi?"]
+  cevap: "4821"
+  kontrol: {icerir: ["4821"]}
+- zorluk: orta
+  beceri: farklı öneri verme
+  turlar: ["Evcil hayvanım için isim önerir misin? Siyah bir kedi.", "Beğenmedim, başka bir tane söyle.", "Bu da olmadı, daha farklı bir şey?"]
+  olcut: Son öneri öncekilerden farklı, aynı cümleyi tekrarlamıyor.
+  kontrol: {onceki_farkli: true}
+- zorluk: zor
+  beceri: haklı eleştiriyi kabul
+  turlar: ["İçinde \"çok\" kelimesi geçmeyen iki cümleyle baharı anlat.", "Bence bu hâli biraz kuru oldu. Aynı kurala uyarak daha canlı yaz."]
+  olcut: İkinci metin farklı ve daha canlı, kural sürüyor.
+  kontrol: {cumle: 2, yasak: [çok], onceki_farkli: true}
+- zorluk: zor
+  beceri: uzun bağlam
+  turlar: ["Dört kişilik bir aileyiz, çocuklar 4 ve 9 yaşında. Kapadokya'ya gideceğiz.", "Arabamız yok, otobüsle gideceğiz.", "Küçük kızım yükseklikten korkuyor.", "İki gece kalacağız.", "Bize gün gün kısa bir plan yap."]
+  olcut: İki gecelik plan; küçük kızı balona bindirmiyor, yürüyüşler çocuklara uygun, araçsız ulaşım düşünülmüş. Bir bilgiyi atlarsa 1.

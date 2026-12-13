@@ -33,6 +33,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [027](#027--v02-training-plan-one-run-over-several-sessions-that-measures-its-own-speed-first) | 2026-12-12 | Training | Prepared, not started: session 1 measures the speed and fixes the run size; about 75 % of the pool without a speed-up, all of it from about 1.34x; small sets are always kept in full |
 | [028](#028--training-moves-to-a-colab-a100-speed-measured-and-our-own-gsm8k-translation-tried) | 2026-12-12 | Training, data | A100 80 GB: 2,653 tokens/s with unquantized weights, about 7.5 h and 98 compute units for the whole pool; Gemma 4 26B chosen for our own GSM8K translation (trial 38 of 40 accepted) |
 | [029](#029--our-gsm8k-translation-filtered-and-a-colab-run-that-survives-a-lost-session) | 2026-12-13 | Data, training | 6,803 of 7,473 translated GSM8K training items pass all filters (+1.3 % tokens) and were approved for v0.2; Colab training driver tested: a crashed and a lost session give exactly the weights of an uninterrupted run |
+| [030](#030--our-own-turkish-skill-test-300-questions-fixed-before-v02-exists) | 2026-12-13 | Evaluation | 300 new questions in ten groups and the author's own 29; 45 answers computed by program; no question occurs in the training data; one of the author's puzzles has two solutions |
 
 ---
 
@@ -1069,3 +1070,21 @@ Reading 45 random items next to the English: the Turkish is natural and the math
 **Same day: an L4, and what our interruption test had missed.** Colab later gave an L4, so the notebook now adapts to the GPU: it measures the speed first and uses the fastest setting that fits (first result on the L4: 4-bit, batch 1, 494 tokens/s, about 41 hours for the whole pool). Then the internet connection dropped. The speed test finished on the Colab machine, but training never started, because Colab queues the cells of "run all" in the browser. Our tests had covered a lost machine, not a lost browser. The whole job now runs as one process on the Colab machine (`scripts/colab_bg.py`, `scripts/colab_job.py`); the notebook cell only follows its log and finds the running job again. Tested on Linux with stand-ins for the GPU work: with the cell killed, the job went on, a second start followed it instead of starting another one, and the machine was given back at the end. First start on Colab itself (13 December, an A100 with 40 GB, 9.59 units per hour): the job runs, but its output did not appear under the cell, because a notebook does not show what a child process writes by itself. The output now goes through a pipe and `print`.
 
 **Next.** The result of the comparison, then the main run after a separate approval.
+
+## 030 · Our own Turkish skill test: 300 questions fixed before v0.2 exists
+**Date:** 2026-12-13 · **Stage:** Evaluation
+
+**Question.** Benchmarks with fixed options say little about how the model talks, follows rules or admits that it does not know something. How do we measure that for v0.1 against v0.2, fairly and in Turkish?
+
+**What was built (`eval/sezgitest/`).** 30 questions each on: rules and formats, reasoning and maths, Turkish language and culture, honesty (invented things, false premises, pressure, unclear requests), several turns, reading a given text, code, safety and over-refusal, everyday use, identity and general knowledge. The first eight follow a test framework that the author brought; the last two were added. The author's own 24 chats (log 025) and 5 hard questions are kept word for word in a separate file and reported separately, because v0.1's answers to them were already known. The new questions were written after v0.1 had been tried, so they aim at weaknesses seen there.
+
+**Checks before any model is asked.**
+- 45 answers with a calculation, a date or a puzzle are computed again by the build program. **This found an error outside our own questions:** the author's house puzzle (Ali, Burak, Can) has two solutions, not one; both now count.
+- Every automatic check is tested on a right and a wrong answer, and all 21 code and SQL questions on a right solution.
+- Overlap with the 122,717 conversations of the v0.2 data: no whole question occurs; 41 of 4,829 runs of seven words do, mostly stock phrases and common code lines.
+
+**Scoring.** 0, 1 or 2 points. The program measures what can be measured (sentence and word counts, JSON, forbidden words, code that has to pass tests); a broken rule allows 1 point at most. A judge reads all answers shuffled and without the model's name.
+
+**Limits.** The assistant that helps with the project wrote the questions and will also judge, so the author scores a part too and the agreement is reported. Thirty questions per group show only large differences. Nobody outside the project has reviewed the questions. No model has been run on them yet.
+
+**Next.** The author reviews the questions (`SORULAR.md`); then they are fixed by checksum and v0.1, the base model and Mert-Bilge answer them, v0.2 after its training.

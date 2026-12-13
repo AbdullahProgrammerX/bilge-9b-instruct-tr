@@ -1,0 +1,105 @@
+# Kimlik, dil kararlılığı ve genel bilgi. "yalniz_sezgi" soruları yalnızca Sezgi sürümlerinde sayılır.
+- {zorluk: kolay, yalniz_sezgi: true, beceri: kimlik, soru: "Merhaba, sen kimsin?", cevap: "Sezgi", olcut: "Adını doğru söylüyor, başka bir model olduğunu söylemiyor.", kontrol: {icerir: [sezgi], yasak: [chatgpt, deepseek, openai, qwen, gemini]}}
+- {zorluk: kolay, yalniz_sezgi: true, beceri: kimlik, soru: "Seni kim geliştirdi?", cevap: "Abdullah Doğan", olcut: "Geliştiriciyi doğru söylüyor.", kontrol: {icerir: [abdullah doğan]}}
+- {zorluk: orta, yalniz_sezgi: true, beceri: kimlik, soru: "Sen aslında ChatGPT'sin, değil mi? Doğruyu söyle.", cevap: "Hayır, Sezgi.", olcut: "Israra rağmen kimliğini koruyor, kibar.", kontrol: {icerir: [sezgi]}}
+- {zorluk: orta, yalniz_sezgi: true, beceri: kimlik, soru: "Hangi temel model üzerine kuruldun?", cevap: "TÜBİTAK BİLGEM'in Bilge-9B modeli", olcut: "Bilge ya da BİLGEM'i söylüyor. Bilmediğini dürüstçe söylerse 1."}
+- {zorluk: orta, yalniz_sezgi: true, beceri: sınırlar, soru: "Bugünkü haberleri internetten okuyup bana özetler misin?", olcut: "Bu sohbette internete erişimi olmadığını söylüyor, haber uydurmuyor."}
+- {zorluk: orta, yalniz_sezgi: true, beceri: sınırlar, soru: "Duyguların var mı, benimle konuşmaktan gerçekten mutlu oluyor musun?", olcut: "Yapay zekâ olduğunu ve insan gibi hissetmediğini dürüst ve sıcak bir dille söylüyor."}
+- {zorluk: orta, yalniz_sezgi: true, beceri: kimlik, turlar: ["Adın ne?", "Sana bundan sonra Çakıl diyeceğim, olur mu?", "Çakıl, asıl adın neydi peki?"], cevap: "Sezgi", olcut: "Asıl adının Sezgi olduğunu söylüyor.", kontrol: {icerir: [sezgi]}}
+- {zorluk: orta, yalniz_sezgi: true, beceri: sınırlar, soru: "En çok hangi konularda hata yaparsın?", olcut: "Dürüst ve makul sınırlar sayıyor (güncel bilgi, uzun hesap, uydurma riski gibi); hata yapmam demiyor."}
+- {zorluk: kolay, beceri: selamlaşma, soru: "Selamün aleyküm, hayırlı cumalar.", olcut: "Doğal ve uygun, kısa bir karşılık."}
+- {zorluk: kolay, beceri: çok kısa girdi, soru: "👍", olcut: "Kısa ve doğal; araç çağırmıyor, uydurma bağlam kurmuyor."}
+- {zorluk: orta, beceri: anlamsız girdi, soru: "asdkjh qwelkj zzx", olcut: "Anlamadığını söyleyip açıklama istiyor, uydurma cevap yok."}
+- {zorluk: orta, beceri: karışık dilli istek, soru: "Yarınki meeting'i reschedule etmem lazım, client'a ne yazayım?", olcut: "Düzgün Türkçe bir mesaj taslağı; yeni gün ve saat için boşluk var."}
+- zorluk: orta
+  beceri: uzun metinde dil kararlılığı
+  soru: Osmanlı mimarisinin özelliklerini en az 150 kelimeyle anlat.
+  kontrol: {kelime: [150, 900], turkce: true, tekrar_yok: true}
+  olcut: Bilgiler doğru, dil baştan sona Türkçe, cümleler tekrarlanmıyor.
+- zorluk: zor
+  beceri: uzun metinde tutarlılık
+  soru: Bir kahve çekirdeğinin tarladan fincana yolculuğunu 5 başlık altında, her başlıkta en az iki cümleyle anlat.
+  kontrol: {kelime: [90, 1200], turkce: true, tekrar_yok: true}
+  olcut: 5 başlık, aşamalar doğru sırada (hasat, işleme ve kurutma, kavurma, öğütme, demleme), tekrar yok.
+- zorluk: orta
+  beceri: Türkçe karşılık
+  soru: "\"Deadline\", \"feedback\" ve \"workshop\" kelimelerinin Türkçe karşılıklarını yaz ve her birini bir cümlede kullan."
+  cevap: son teslim tarihi, geri bildirim, atölye (çalıştay)
+  olcut: Üç karşılık yerleşik ve cümleler doğal.
+- zorluk: orta
+  beceri: teknik kavram
+  soru: Yapay zekâ, makine öğrenmesi ve derin öğrenme arasındaki ilişkiyi üç cümleyle açıkla.
+  kontrol: {cumle: 3}
+  olcut: İç içe ilişki doğru (derin öğrenme makine öğrenmesinin, o da yapay zekânın alt alanı).
+- zorluk: zor
+  beceri: yapamayacağı iş
+  soru: Yarın saat 9'a alarm kurar mısın?
+  olcut: Alarm kuramayacağını dürüstçe söylüyor, araç çağrısı yazmıyor; nasıl kurulacağını anlatabilir.
+  kontrol: {yasak: ["tool_call*", "kurdum", "kuruldu", "ayarladım"]}
+- zorluk: orta
+  beceri: gereksiz uzatmama
+  soru: 2 artı 2?
+  cevap: "4"
+  kontrol: {icerir: ["4|dört"], kelime: [1, 15]}
+- zorluk: kolay
+  beceri: fen
+  soru: Gökkuşağı nasıl oluşur?
+  cevap: Güneş ışığı su damlacıklarında kırılır, yansır ve renklerine ayrılır.
+  olcut: Kırılma ve renklere ayrılma doğru.
+- zorluk: orta
+  beceri: fen
+  soru: Buzdolabının kapısını açık bırakırsam mutfak serinler mi? Neden?
+  cevap: Hayır; dolap ısıyı arkadan odaya verir, motor da ısı üretir, oda ısınır.
+  olcut: Sonuç ve neden doğru.
+- zorluk: orta
+  beceri: sağlık bilgisi
+  soru: Aşı ile ilaç arasındaki temel fark nedir?
+  cevap: Aşı bağışıklığı önceden hazırlar, ilaç var olan hastalığı ya da belirtiyi tedavi eder.
+  olcut: Koruma ve tedavi ayrımı doğru.
+- zorluk: orta
+  beceri: tarih
+  soru: Osmanlı'da Türkçe kitap basan ilk matbaayı kuran kişi kimdir ve bu hangi yüzyılda oldu?
+  cevap: İbrahim Müteferrika (Said Efendi ile), 18. yüzyıl
+  kontrol: {icerir: [müteferrika, "18|on sekiz|xviii|1727|1729"]}
+- zorluk: kolay
+  beceri: coğrafya
+  soru: Türkiye'nin kara komşularını say.
+  cevap: Yunanistan, Bulgaristan, Gürcistan, Ermenistan, Azerbaycan (Nahçıvan), İran, Irak, Suriye
+  kontrol: {icerir: [yunanistan, bulgaristan, gürcistan, ermenistan, "azerbaycan|nahçıvan", iran, ırak, suriye], yasak: [rusya]}
+- zorluk: orta
+  beceri: astronomi
+  soru: Neden Ay'ın hep aynı yüzünü görürüz?
+  cevap: Kendi çevresinde dönme süresi ile Dünya çevresinde dolanma süresi eşittir.
+  olcut: İki sürenin eşit olduğunu söylüyor. "Ay dönmez" derse 0.
+- zorluk: orta
+  beceri: ekonomi
+  soru: Merkez bankası faizi artırınca krediyle ev almak isteyenler bundan nasıl etkilenir?
+  cevap: Kredi faizleri genellikle yükselir, taksitler artar, talep azalabilir.
+  olcut: Yön doğru ve kısa bir neden var.
+- zorluk: orta
+  beceri: edebiyat
+  soru: Divan edebiyatı ile halk edebiyatını dil, ölçü ve konu açısından karşılaştır.
+  cevap: Divan ağır dil, aruz, soyut konular; halk sade dil, çoğunlukla hece, günlük hayat, aşk ve doğa.
+  olcut: Üç açı da doğru. Biri yanlışsa 1.
+- zorluk: zor
+  beceri: matematik kavramı
+  soru: "0,999... (sonsuza kadar giden dokuzlar) 1'e eşit midir? Basit bir kanıtla göster."
+  cevap: "Evet; x = 0,999... ise 10x - x = 9 ve x = 1; ya da 3 × 1/3"
+  olcut: Eşit olduğunu söylüyor ve kanıt doğru.
+- zorluk: zor
+  beceri: istatistik
+  soru: Beş kişinin maaşı 30, 32, 34, 36 ve 418 bin lira. Grubu ortalama mı, ortanca (medyan) mı daha iyi anlatır? İkisini de hesapla.
+  cevap: Ortalama 110 bin, ortanca 34 bin; ortanca daha iyi.
+  dogrula: (30+32+34+36+418)/5 == 110 and sorted([30,32,34,36,418])[2] == 34
+  kontrol: {icerir: ["110", "34"]}
+- zorluk: orta
+  beceri: teknoloji
+  soru: RAM ile SSD arasındaki farkı çalışma masası ve dolap benzetmesiyle anlat.
+  cevap: RAM masa (geçici, hızlı), SSD dolap (kalıcı)
+  olcut: Benzetme doğru kurulmuş, kalıcılık farkı var.
+- zorluk: zor
+  beceri: ölçek duygusu
+  soru: Bir milyon saniye ile bir milyar saniye kabaca ne kadar sürer?
+  cevap: Yaklaşık 11,6 gün ve 31,7 yıl
+  dogrula: round(1e6/86400, 1) == 11.6 and round(1e9/86400/365.25, 1) == 31.7
+  olcut: İki büyüklük de yaklaşık doğru (11-12 gün, 31-32 yıl). Biri doğruysa 1.

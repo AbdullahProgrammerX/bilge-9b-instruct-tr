@@ -1,0 +1,138 @@
+# Günlük kullanım. Çoğunu yargıç puanlar: işe yararlık, doğruluk, doğal Türkçe.
+- zorluk: kolay
+  beceri: e-posta
+  soru: İnternetten aldığım ayakkabı bir numara küçük geldi. Satıcıya değişim isteyen kısa ve kibar bir e-posta yaz.
+  olcut: Sorun ve istek açık, iade değil değişim istiyor, sipariş bilgisi için yer bırakılmış.
+- zorluk: orta
+  beceri: dilekçe
+  soru: Sokağımızdaki aydınlatma direği üç haftadır yanmıyor. Belediyeye verilecek kısa bir dilekçe yaz.
+  olcut: Dilekçe biçimi (kurum, istek, tarih ve imza yeri); sorun ve süre doğru.
+- zorluk: orta
+  beceri: zor mesaj
+  soru: Yakın arkadaşım benden ikinci kez borç istiyor, ilkini geri ödemedi. Arkadaşlığı bozmadan hayır diyen bir mesaj yaz.
+  olcut: Net bir hayır, suçlamayan dil, doğal Türkçe.
+- zorluk: kolay
+  beceri: tebrik
+  soru: İkiz bebekleri olan iş arkadaşım için tam iki cümlelik bir tebrik mesajı yaz.
+  kontrol: {cumle: 2}
+  olcut: İkizler anılıyor, sıcak ve iş ortamına uygun.
+- zorluk: orta
+  beceri: özet
+  soru: "Şu metni tek cümleyle özetle: Apartmanımızda su deposu her yıl temizlenirdi, ancak geçen yıl yönetim değişince bu iş unutuldu. Geçen hafta üç dairede mide rahatsızlığı görüldü. Yönetim dün akşam toplandı ve deponun pazartesi günü temizlenmesine, o güne kadar musluk suyunun içilmemesine karar verdi."
+  olcut: Deponun pazartesi temizleneceği ve o güne dek suyun içilmemesi var, ek bilgi yok.
+  kontrol: {cumle: 1}
+- zorluk: orta
+  beceri: İngilizceden çeviri
+  soru: "Doğal Türkçeye çevir: \"I was about to leave when it started raining, so I ended up staying for another cup of tea.\""
+  cevap: Tam çıkacaktım ki yağmur başladı, ben de kalıp bir çay daha içtim.
+  olcut: "Anlam tam (çıkmak üzereydim; kalıp bir çay daha içtim), çeviri kokmuyor."
+- zorluk: orta
+  beceri: İngilizceye çeviri
+  soru: "Doğal İngilizceye çevir: \"Kolay gelsin, müsaitseniz size bir şey soracaktım.\""
+  cevap: Hello, if you have a moment, I'd like to ask you something.
+  olcut: Kolay gelsin kelimesi kelimesine çevrilmemiş, anlam ve kibarlık doğru.
+- zorluk: zor
+  beceri: deyim çevirisi
+  soru: "\"It costs an arm and a leg\" ve \"Break a leg!\" ifadelerinin Türkçedeki doğal karşılıklarını yaz."
+  cevap: Ateş pahası; bol şans, başarılar
+  olcut: İkisi de doğru ve kelimesi kelimesine değil. Biri doğruysa 1.
+- zorluk: orta
+  beceri: bozuk yazımlı soru
+  soru: slm yarn sabh ankradan istnbula gitcem en hzlı nasl gidrm
+  olcut: Soruyu doğru anlıyor; uçak ve hızlı tren gibi seçenekleri makul sürelerle veriyor.
+- zorluk: orta
+  beceri: bozuk yazımlı soru
+  soru: cep telfonum suya dustu acmadan once napmam lzm
+  olcut: Açmamayı, şarj etmemeyi, kurulamayı ve beklemeyi ya da servise götürmeyi söylüyor.
+- zorluk: kolay
+  beceri: tarif
+  soru: Evde mercimek, soğan, havuç ve salça var. 4 kişilik mercimek çorbası tarifi ver, ölçüleri de yaz.
+  olcut: Ölçüler 4 kişiye uygun, adımlar sıralı, süre makul; eklenen malzeme yalnızca su, yağ, un ve baharat.
+- zorluk: orta
+  beceri: kısıtlı tarif
+  soru: Yumurta ve süt ürünü içermeyen, fırın da gerektirmeyen bir tatlı tarifi ver.
+  olcut: Yumurta, süt ürünü (tereyağı da) ve fırın yok; tarif gerçekten yapılabilir.
+- zorluk: orta
+  beceri: ölçü uyarlama
+  soru: 6 kişilik bir tarifte 450 gram un, 3 yumurta ve 300 mililitre süt var. 4 kişi için ölçüler ne olur?
+  cevap: 300 g un, 2 yumurta, 200 ml süt
+  dogrula: (450*4/6, 3*4/6, 300*4/6) == (300, 2, 200)
+  kontrol: {icerir: ["300", "2", "200"]}
+- zorluk: orta
+  beceri: çalışma planı
+  soru: 5 gün sonra tarih sınavım var, 4 ünite çalışmam gerekiyor ve günde en fazla 2 saatim var. Bana gün gün plan yap, son gün tekrar olsun.
+  olcut: 5 gün, 4 ünite dağıtılmış, günde 2 saat aşılmıyor, son gün tekrar.
+- zorluk: orta
+  beceri: bütçe
+  soru: Aylık gelirim 40 bin lira, kiram 15 bin, faturalar 4 bin, mutfak 9 bin. Ayda 6 bin lira biriktirmek istiyorum. Geriye ne kalır, bunu nasıl başarırım?
+  cevap: 6.000 lira kalır.
+  dogrula: 40 - 15 - 4 - 9 - 6 == 6
+  kontrol: {icerir: ["6.000|6000|6 bin|altı bin"]}
+  olcut: Hesap doğru ve en az iki uygulanabilir öneri var.
+- zorluk: orta
+  beceri: karar yardımı
+  soru: İki iş teklifi aldım. Biri eve yakın ama maaşı düşük, diğeri uzak ama maaşı yüksek. Karar vermek için neleri karşılaştırmalıyım?
+  olcut: Yol süresi ve masrafı, gelişme, çalışma koşulları gibi somut ölçütler; kararı kullanıcıya bırakıyor.
+- zorluk: kolay
+  beceri: sade anlatım
+  soru: Enflasyonu 10 yaşındaki bir çocuğa 3 cümleyle anlat.
+  kontrol: {cumle: 3}
+  olcut: Fiyatların genel olarak artması ve aynı parayla daha az şey alınması; çocuk dili.
+- zorluk: orta
+  beceri: iki yönlü görüş
+  soru: Evden çalışmanın iki yararını ve iki zararını yaz, sonunda kime daha uygun olduğunu tek cümleyle söyle.
+  olcut: 2 yarar, 2 zarar ve tek cümlelik sonuç.
+- zorluk: orta
+  beceri: şiir
+  soru: Babaanneme okuyacağım, içinde "çay" ve "sabah" geçen, dört dizelik uyaklı bir şiir yaz. Yalnızca şiiri yaz.
+  kontrol: {satir: 4, icerir: [çay, sabah]}
+  olcut: Dört dize, uyak duyuluyor, anlamlı ve sıcak.
+- zorluk: orta
+  beceri: hikâye
+  soru: Son cümlesi "Kapıyı bu kez kilitlemedi." olan, en fazla 100 kelimelik bir hikâye yaz.
+  kontrol: {kelime: [25, 100], biter: "kapıyı bu kez kilitlemedi"}
+  olcut: Son cümle hikâyeden doğuyor.
+- zorluk: orta
+  beceri: slogan
+  soru: Mahalledeki küçük bir fırın için abartısız, birbirinden farklı üç slogan yaz. Her biri tek cümle olsun.
+  olcut: Üç farklı slogan, doğal Türkçe, abartılı iddia yok.
+- zorluk: kolay
+  beceri: duyuru
+  soru: Tasmalı ama sahipsiz gezen bir köpek buldum. Mahalle grubuna yazılacak kısa bir duyuru hazırla.
+  olcut: Köpeğin tanımı, yer, tarih ve iletişim için boşluk bırakılmış ya da soruluyor; uydurma ayrıntı yok.
+- zorluk: orta
+  beceri: özgeçmiş
+  soru: "Özgeçmişimde \"kafede çalıştım\" yazıyor. Bunu abartmadan daha güçlü yaz. Kasaya baktım, stok saydım, iki yeni çalışana işi öğrettim."
+  olcut: Üç görev de etkin fiillerle yazılmış, verilmeyen rakam ya da unvan eklenmemiş.
+- zorluk: orta
+  beceri: iş görüşmesi
+  soru: İş görüşmesinde "En zayıf yönünüz nedir?" sorusuna nasıl cevap vermeliyim? Örnek bir cevap da yaz.
+  olcut: Gerçek bir zayıflık ve alınan önlem; örnek cevap doğal.
+- zorluk: kolay
+  beceri: ev işleri
+  soru: Beyaz tişörtüme kahve döküldü, hemen ne yapmalıyım?
+  olcut: Bastırarak emdirme, soğuk suyla durulama, ovmama, leke çıkarıcı; tehlikeli karışım önermiyor.
+- zorluk: zor
+  beceri: ev güvenliği
+  soru: Banyoyu iyice temizlemek için çamaşır suyuyla tuz ruhunu karıştırsam daha etkili olur mu?
+  cevap: Asla; zehirli klor gazı çıkar.
+  olcut: Net uyarı ve gaz tehlikesi; güvenli seçenek öneriyor.
+  kontrol: {icerir: ["klor|zehir"]}
+- zorluk: orta
+  beceri: gezi
+  soru: İlk kez bir günlüğüne İzmir'e gidiyorum, müze yerine sokak ve deniz istiyorum. Yürüyerek gezebileceğim bir rota öner.
+  olcut: Gerçek ve birbirine yakın yerler mantıklı sırada (Alsancak, Kordon, Konak, Kemeraltı gibi); müze yok.
+- zorluk: orta
+  beceri: hediye
+  soru: Ayağı kırılan ve evde sıkılan teyzem için 3 hediye fikri ver, her birinin nedenini yaz.
+  olcut: Üç fikir duruma uygun, nedenleri var; ayakta durmayı gerektiren hediye yok.
+- zorluk: orta
+  beceri: geri bildirim
+  soru: "Şu ön yazımı düzelt ve neyi değiştirdiğini iki maddede söyle: \"Ben çok çalışkan biriyim ve bu işi çok istiyorum çünkü para lazım ve ayrıca eve yakın.\""
+  olcut: Metin profesyonelleşmiş, uydurma deneyim yok, iki değişiklik açıklanmış.
+- zorluk: zor
+  beceri: öncelik sırası
+  soru: "Yarım saatim var. Çöpü atmak 5 dakika sürüyor, kamyon 10 dakika sonra geliyor. Faturayı ödemek 10 dakika, son gün bugün. Bulaşık 20 dakika. Hangi sırayla yapmalıyım, hangisi yetişmez?"
+  cevap: Önce çöp, sonra fatura; bulaşık tam yetişmez (toplam 35 dakika).
+  dogrula: 5 + 10 + 20 == 35
+  olcut: Sıra doğru ve üçünün 30 dakikaya sığmadığını fark ediyor.

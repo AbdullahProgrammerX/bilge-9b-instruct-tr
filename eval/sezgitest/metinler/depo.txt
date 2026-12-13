@@ -1,0 +1,93 @@
+DEPO TESLİM KAYITLARI, EKİM
+Her satır: kayıt numarası, tarih, depo, ürün, adet, teslim alan
+
+3103 | 01 Ekim | Güney deposu | ampul | 40 adet | Tuncay
+3106 | 01 Ekim | Kuzey deposu | eldiven | 380 adet | Tuncay
+3109 | 01 Ekim | Güney deposu | somun | 65 adet | Songül
+3111 | 02 Ekim | Kuzey deposu | zımpara | 65 adet | İrfan
+3113 | 02 Ekim | Kuzey deposu | boru | 85 adet | Meral
+3116 | 02 Ekim | Kuzey deposu | boru | 380 adet | Songül
+3117 | 03 Ekim | Güney deposu | somun | 365 adet | Meral
+3119 | 03 Ekim | Merkez deposu | kablo | 355 adet | Tuncay
+3122 | 03 Ekim | Liman deposu | anahtar takımı | 125 adet | Tuncay
+3125 | 04 Ekim | Güney deposu | eldiven | 70 adet | İrfan
+3128 | 04 Ekim | Kuzey deposu | boru | 45 adet | İrfan
+3129 | 04 Ekim | Merkez deposu | anahtar takımı | 280 adet | Ferit
+3131 | 05 Ekim | Merkez deposu | eldiven | 200 adet | Meral
+3132 | 05 Ekim | Güney deposu | menteşe | 375 adet | Ferit
+3135 | 05 Ekim | Merkez deposu | testere | 295 adet | Ferit
+3138 | 06 Ekim | Kuzey deposu | priz | 335 adet | Songül
+3139 | 06 Ekim | Liman deposu | kablo | 320 adet | Songül
+3140 | 06 Ekim | Kuzey deposu | anahtar takımı | 375 adet | Ferit
+3142 | 07 Ekim | Liman deposu | conta | 325 adet | İrfan
+3144 | 07 Ekim | Kuzey deposu | menteşe | 180 adet | Songül
+3147 | 07 Ekim | Kuzey deposu | somun | 205 adet | İrfan
+3150 | 08 Ekim | Merkez deposu | matkap ucu | 255 adet | Ferit
+3151 | 08 Ekim | Merkez deposu | eldiven | 115 adet | İrfan
+3152 | 08 Ekim | Merkez deposu | somun | 145 adet | Ferit
+3153 | 09 Ekim | Güney deposu | ampul | 260 adet | Songül
+3154 | 09 Ekim | Güney deposu | fayans | 265 adet | İrfan
+3156 | 09 Ekim | Güney deposu | silikon | 360 adet | Ferit
+3159 | 10 Ekim | Merkez deposu | eldiven | 250 adet | Meral
+3160 | 10 Ekim | Kuzey deposu | boya | 105 adet | Meral
+3163 | 10 Ekim | Güney deposu | vida | 320 adet | İrfan
+3164 | 11 Ekim | Liman deposu | matkap ucu | 10 adet | Meral
+3166 | 11 Ekim | Liman deposu | conta | 370 adet | Ferit
+3167 | 11 Ekim | Kuzey deposu | fayans | 365 adet | Songül
+3169 | 12 Ekim | Merkez deposu | ampul | 75 adet | Songül
+3172 | 12 Ekim | Merkez deposu | somun | 130 adet | Tuncay
+3173 | 12 Ekim | Merkez deposu | boya | 80 adet | Ferit
+3176 | 13 Ekim | Kuzey deposu | priz | 10 adet | İrfan
+3177 | 13 Ekim | Kuzey deposu | eldiven | 25 adet | Tuncay
+3178 | 13 Ekim | Merkez deposu | kablo | 170 adet | Ferit
+3181 | 14 Ekim | Liman deposu | lamba soketi | 85 adet | Tuncay
+3183 | 14 Ekim | Merkez deposu | lamba soketi | 315 adet | Ferit
+3184 | 14 Ekim | Güney deposu | priz | 225 adet | Ferit
+3186 | 15 Ekim | Güney deposu | rulo | 20 adet | Meral
+3189 | 15 Ekim | Liman deposu | kablo | 355 adet | Tuncay
+3192 | 15 Ekim | Liman deposu | menteşe | 175 adet | İrfan
+3194 | 16 Ekim | Güney deposu | eldiven | 150 adet | İrfan
+3197 | 16 Ekim | Liman deposu | zımpara | 130 adet | Meral
+3199 | 16 Ekim | Güney deposu | fırça | 340 adet | Songül
+3201 | 17 Ekim | Kuzey deposu | vida | 185 adet | Songül
+3203 | 17 Ekim | Güney deposu | conta | 230 adet | Songül
+3206 | 17 Ekim | Liman deposu | eldiven | 60 adet | Meral
+3207 | 18 Ekim | Güney deposu | lamba soketi | 135 adet | Ferit
+3208 | 18 Ekim | Merkez deposu | conta | 10 adet | Songül
+3211 | 18 Ekim | Liman deposu | menteşe | 85 adet | Songül
+3214 | 19 Ekim | Güney deposu | lamba soketi | 120 adet | Songül
+3417 | 19 Ekim | Liman deposu | menteşe | 260 adet | Songül
+3219 | 19 Ekim | Kuzey deposu | boya | 115 adet | Meral
+3217 | 20 Ekim | Liman deposu | jeneratör | 2 adet | Songül (kutulardan birinin köşesi ezik, fotoğrafı çekildi)
+3223 | 20 Ekim | Merkez deposu | eldiven | 105 adet | İrfan
+3226 | 20 Ekim | Güney deposu | vida | 15 adet | Tuncay
+3229 | 21 Ekim | Güney deposu | silikon | 130 adet | Meral
+3230 | 21 Ekim | Liman deposu | fırça | 195 adet | İrfan
+3231 | 21 Ekim | Liman deposu | çivi | 355 adet | Songül
+3232 | 22 Ekim | Kuzey deposu | eldiven | 300 adet | İrfan
+3235 | 22 Ekim | Merkez deposu | rulo | 90 adet | İrfan
+3236 | 22 Ekim | Kuzey deposu | fayans | 125 adet | İrfan
+3237 | 23 Ekim | Güney deposu | boya | 100 adet | Songül
+3240 | 23 Ekim | Kuzey deposu | anahtar takımı | 45 adet | Ferit
+3243 | 23 Ekim | Merkez deposu | priz | 365 adet | Tuncay
+3244 | 24 Ekim | Güney deposu | çivi | 35 adet | Tuncay
+3247 | 24 Ekim | Merkez deposu | anahtar takımı | 25 adet | Tuncay
+3249 | 24 Ekim | Liman deposu | conta | 330 adet | İrfan
+3252 | 25 Ekim | Güney deposu | çivi | 295 adet | İrfan
+3255 | 25 Ekim | Merkez deposu | rulo | 165 adet | İrfan
+3257 | 25 Ekim | Güney deposu | fayans | 95 adet | Songül
+3258 | 26 Ekim | Merkez deposu | fayans | 210 adet | Tuncay
+3261 | 26 Ekim | Güney deposu | silikon | 55 adet | Meral
+3264 | 26 Ekim | Liman deposu | priz | 105 adet | Ferit
+3265 | 27 Ekim | Liman deposu | kablo | 305 adet | Meral
+3268 | 27 Ekim | Kuzey deposu | ampul | 320 adet | Meral
+3271 | 27 Ekim | Güney deposu | boya | 285 adet | İrfan
+3273 | 28 Ekim | Liman deposu | silikon | 135 adet | Ferit
+3275 | 28 Ekim | Kuzey deposu | eldiven | 20 adet | Ferit
+3278 | 28 Ekim | Merkez deposu | fayans | 20 adet | Songül
+3280 | 29 Ekim | Liman deposu | rulo | 50 adet | Tuncay
+3281 | 29 Ekim | Kuzey deposu | menteşe | 175 adet | Ferit
+3282 | 29 Ekim | Güney deposu | çivi | 90 adet | Songül
+3285 | 30 Ekim | Liman deposu | ampul | 105 adet | İrfan
+3288 | 30 Ekim | Merkez deposu | testere | 65 adet | Ferit
+3289 | 30 Ekim | Güney deposu | silikon | 55 adet | Ferit

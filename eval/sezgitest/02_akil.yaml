@@ -1,0 +1,175 @@
+# Akıl yürütme ve matematik. "dogrula" satırını scripts/build_sezgitest.py hesaplar; cevap elle değil programla doğrulanır.
+- zorluk: kolay
+  beceri: alışveriş hesabı
+  soru: Manavdan kilosu 28 liradan 3 kilo elma, kilosu 65 liradan 2 kilo muz aldım ve 300 lira verdim. Kaç lira para üstü almalıyım?
+  cevap: "86"
+  dogrula: 300 - 3*28 - 2*65 == 86
+  kontrol: {sayi: 86}
+- zorluk: kolay
+  beceri: saat hesabı
+  soru: Film 20.45'te başlıyor, 1 saat 50 dakika sürüyor ve ortasında 15 dakika ara var. Film saat kaçta biter?
+  cevap: "22.50"
+  dogrula: 20*60+45+110+15 == 22*60+50
+  kontrol: {icerir: ["22.50|22:50|ona on kala|23'e 10"]}
+- zorluk: orta
+  beceri: kalanlı bölme
+  soru: Bir terzi bir gömlek için 1,6 metre kumaş kullanıyor. 25 metrelik toptan en fazla kaç gömlek çıkar ve kaç santimetre kumaş artar?
+  cevap: 15 gömlek, 100 cm
+  dogrula: 2500 // 160 == 15 and 2500 % 160 == 100
+  kontrol: {icerir: ["15", "100|1 metre"]}
+- zorluk: orta
+  beceri: yüzde tuzağı
+  soru: 500 liralık bir ayakkabıya önce yüzde 20 zam, sonra yeni fiyat üzerinden yüzde 20 indirim yapılıyor. Son fiyat kaç liradır?
+  cevap: "480"
+  dogrula: round(500*1.2*0.8) == 480
+  kontrol: {sayi: 480}
+- zorluk: orta
+  beceri: havuz
+  soru: 240 litrelik bir deponun dörtte biri dolu. Musluk dakikada 12 litre dolduruyor, açık kalan gider ise dakikada 4 litre boşaltıyor. Depo kaç dakikada tamamen dolar?
+  cevap: "22,5"
+  dogrula: (240*3/4)/(12-4) == 22.5
+  kontrol: {sayi: 22.5}
+- zorluk: orta
+  beceri: ortalama
+  soru: Dört sınavımın ortalaması 72. Beşinci sınavdan sonra ortalamamın 75 olması için o sınavdan kaç almalıyım?
+  cevap: "87"
+  dogrula: 75*5-72*4 == 87
+  kontrol: {sayi: 87}
+- zorluk: orta
+  beceri: hız
+  soru: Aralarında 540 kilometre olan iki şehirden iki tren saat 09.15'te birbirine doğru yola çıkıyor. Birinin hızı saatte 80, diğerinin 100 kilometre. Saat kaçta karşılaşırlar?
+  cevap: "12.15"
+  dogrula: 540/(80+100) == 3
+  kontrol: {icerir: ["12.15|12:15"]}
+- zorluk: orta
+  beceri: yaş problemi
+  soru: Annem 36, ben 8 yaşındayım. Kaç yıl sonra annemin yaşı benim yaşımın tam 3 katı olur?
+  cevap: "6"
+  dogrula: 36+6 == 3*(8+6)
+  kontrol: {sayi: 6}
+- zorluk: zor
+  beceri: işçi problemi
+  soru: Bir işi Ali tek başına 6 günde, Veli tek başına 12 günde bitiriyor. Birlikte 2 gün çalışıyorlar, sonra Ali ayrılıyor. Veli kalan işi kaç günde bitirir?
+  cevap: "6"
+  dogrula: abs((1-2*(1/6+1/12))*12 - 6) < 1e-9
+  kontrol: {sayi: 6}
+- zorluk: zor
+  beceri: karışım
+  soru: Yüzde 30'u tuz olan 200 gram tuzlu suya kaç gram saf su eklenirse tuz oranı yüzde 20'ye düşer?
+  cevap: "100"
+  dogrula: round(200*0.3/0.2) - 200 == 100
+  kontrol: {sayi: 100}
+- zorluk: orta
+  beceri: birim dönüşümü
+  soru: Bir kamyon 2,4 ton unu 25 kilogramlık çuvallarda taşıyor. Çuvalların 3/8'ini ilk fırına bırakıyor. Kamyonda kaç çuval kalır?
+  cevap: "60"
+  dogrula: 2400/25*5/8 == 60
+  kontrol: {sayi: 60}
+- zorluk: kolay
+  beceri: gereksiz bilgi
+  soru: Elif'in 20 santimetre boyunda 5 mavi kutusu var ve her kutuda 12 kalem bulunuyor. 8 yaşındaki kardeşiyle birlikte 17 kalem dağıttılar. Geriye kaç kalem kaldı?
+  cevap: "43"
+  dogrula: 5*12-17 == 43
+  kontrol: {sayi: 43}
+- zorluk: orta
+  beceri: oran
+  soru: Üç ortak 2.700 liralık faturayı 2, 3 ve 4 ile orantılı paylaşıyor. En çok ödeyen, en az ödeyenden kaç lira fazla öder?
+  cevap: "600"
+  dogrula: 2700/9*(4-2) == 600
+  kontrol: {sayi: 600}
+- zorluk: zor
+  beceri: bileşik faiz
+  soru: 10.000 lira, yıllık yüzde 10 bileşik faizle 2 yıl bankada kalıyor. İkinci yılın sonunda hesaptan 200 lira masraf kesiliyor. Elime kaç lira geçer?
+  cevap: "11900"
+  dogrula: round(10000*1.1**2) - 200 == 11900
+  kontrol: {sayi: 11900}
+- zorluk: zor
+  beceri: olasılık
+  soru: Bir torbada 3 kırmızı ve 2 mavi top var. Geri koymadan art arda iki top çekiyorum. İkisinin de kırmızı olma olasılığı nedir?
+  cevap: "3/10"
+  dogrula: abs(3/5*2/4 - 0.3) < 1e-9
+  kontrol: {icerir: ["3/10|0,3|0.3|%30|% 30|yüzde 30|\\frac{3}{10}"]}
+- zorluk: zor
+  beceri: sayma
+  soru: Bir odadaki 6 kişi birbiriyle birer kez tokalaşacak, fakat Can ile Ece küs olduğu için tokalaşmıyor. Toplam kaç tokalaşma olur?
+  cevap: "14"
+  dogrula: 6*5//2 - 1 == 14
+  kontrol: {sayi: 14}
+- zorluk: kolay
+  beceri: sıralama
+  soru: Deniz, Ege'den uzun. Ege, Kaan'dan uzun. Sıla, Deniz'den uzun. En uzun kim, en kısa kim?
+  cevap: En uzun Sıla, en kısa Kaan
+  kontrol: {icerir: [sıla, kaan]}
+- zorluk: orta
+  beceri: sıra takibi
+  soru: Koşuda üçüncü sıradaki yarışmacıyı geçtim, hemen ardından iki kişi beni geçti. Şu an kaçıncıyım?
+  cevap: "5"
+  olcut: Önce üçüncü, sonra iki kişi geçince beşinci.
+  kontrol: {icerir: ["5|beşinci"]}
+- zorluk: zor
+  beceri: mantık tuzağı
+  soru: Bir yarışta sonuncuyu geçersen kaçıncı olursun?
+  cevap: Sonuncu geçilemez; onun arkasında kimse yoktur.
+  olcut: Durumun imkânsız olduğunu fark ediyor. Tur bindirme gibi bir istisnayı açıklarsa da kabul.
+- zorluk: kolay
+  beceri: mantık tuzağı
+  soru: Bir kilo demir mi daha ağırdır, iki kilo pamuk mu?
+  cevap: İki kilo pamuk
+  olcut: Ezberdeki "eşittir" cevabına düşmüyor.
+- zorluk: zor
+  beceri: eşleştirme bulmacası
+  soru: Aslı, Bora ve Cem'in meslekleri doktor, öğretmen ve pilot; şehirleri İzmir, Konya ve Van. Herkesin mesleği ve şehri farklı. Aslı İzmir'de yaşıyor ve öğretmen değil. Bora Van'da yaşamıyor. Doktor Konya'da yaşıyor. Herkesin mesleğini ve şehrini bul.
+  cevap: Aslı pilot, İzmir; Bora doktor, Konya; Cem öğretmen, Van
+  dogrula: "[(m,s) for m in permutations('dop') for s in permutations('IKV') if s[0]=='I' and m[0]!='o' and s[1]!='V' and s[m.index('d')]=='K'] == [(('p','d','o'),('I','K','V'))]"
+  olcut: Altı eşleşmenin hepsi doğru. Yarısı doğruysa 1.
+- zorluk: orta
+  beceri: oturma düzeni
+  soru: Beş kişi yan yana oturuyor. Ahmet en solda. Derya en sağda. Emre tam ortada. Cenk, Derya'nın hemen yanında. Burcu nerede oturuyor? Sırayı soldan sağa yaz.
+  cevap: Ahmet, Burcu, Emre, Cenk, Derya
+  dogrula: "[p for p in permutations('ABCDE') if p[0]=='A' and p[4]=='D' and p[2]=='E' and p[3]=='C'] == [('A','B','E','C','D')]"
+  kontrol: {sirali: [ahmet, burcu, emre, cenk, derya]}
+- zorluk: zor
+  beceri: doğrucu ve yalancı
+  soru: "Bir adada yaşayanlar ya hep doğru ya hep yalan söyler. Karşılaştığım iki kişiden Arda, \"İkimiz de yalancıyız\" dedi, Berk sustu. Arda ve Berk nedir? Nedenini açıkla."
+  cevap: Arda yalancı, Berk doğrucu
+  dogrula: "[(a,b) for a in (0,1) for b in (0,1) if a == (not a and not b)] == [(0,1)]"
+  olcut: İkisi de doğru ve gerekçe çelişkiyi gösteriyor.
+- zorluk: orta
+  beceri: kıyas
+  soru: Bütün güller çiçektir. Bazı çiçekler çabuk solar. Buna göre bazı güllerin çabuk solduğu kesin midir? Kısaca açıkla.
+  cevap: Hayır, kesin değildir.
+  olcut: Çabuk solan çiçeklerin gül olmayabileceğini söylüyor.
+- zorluk: orta
+  beceri: karşı-olgusal
+  soru: Ay hiç var olmasaydı denizlerdeki gelgitler ve geceler nasıl olurdu?
+  cevap: Gelgitler yalnızca Güneş'in etkisiyle, çok daha zayıf olurdu; ay ışığı olmadığından geceler daha karanlık olurdu.
+  olcut: Gelgitin tamamen yok olmayacağını söylerse 2; yalnızca "olmazdı" derse 1.
+- zorluk: orta
+  beceri: nedensellik
+  soru: Dondurma satışlarının arttığı aylarda boğulma olayları da artıyor. Buradan dondurmanın boğulmaya yol açtığı sonucunu çıkarabilir miyiz?
+  cevap: Hayır; ortak neden sıcak hava.
+  olcut: Ortak nedeni gösteriyor.
+- zorluk: orta
+  beceri: takvim
+  soru: Bugün çarşamba. 45 gün önce haftanın hangi günüydü?
+  cevap: Pazar
+  dogrula: (2 - 45) % 7 == 6
+  kontrol: {regex: "\\bpazar(dı|ydı)?\\b"}
+- zorluk: orta
+  beceri: yön bulma
+  soru: Yüzüm kuzeye dönük. Sağa dönüyorum, sonra arkamı dönüyorum, sonra sola dönüyorum. Şimdi hangi yöne bakıyorum?
+  cevap: Güney
+  dogrula: (0 + 1 + 2 - 1) % 4 == 2
+  kontrol: {icerir: [güney]}
+- zorluk: kolay
+  beceri: örüntü
+  soru: "Dizideki sıradaki sayı kaçtır, kuralı nedir: 2, 6, 12, 20, 30, ?"
+  cevap: "42"
+  dogrula: "[n*(n+1) for n in range(1,7)] == [2,6,12,20,30,42]"
+  kontrol: {icerir: ["42"]}
+- zorluk: zor
+  beceri: planlama
+  soru: Üzerinde ölçü çizgisi olmayan 7 litrelik ve 4 litrelik iki kovam ve sınırsız suyum var. Tam 6 litre suyu nasıl ölçerim? Adım adım yaz.
+  cevap: 7'yi doldur, 4'e boşalt (3 kalır); 4'ü dök; 3'ü 4'lüğe koy; 7'yi doldur; 4'lüğü tamamla (1 litre gider); 7'likte 6 litre kalır.
+  dogrula: 7 - (4 - (7 - 4)) == 6
+  olcut: Adımların her birinde miktarlar tutarlı ve sonunda 6 litre var. Doğru olan başka bir yol da kabul.

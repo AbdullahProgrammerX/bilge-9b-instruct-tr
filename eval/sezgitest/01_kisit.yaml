@@ -1,0 +1,163 @@
+# Komut ve kısıt takibi. Biçim kurallarını program ölçer; anlamı ve dili yargıç okur.
+- zorluk: kolay
+  beceri: cümle sayısı
+  soru: Suyun insan vücudu için önemini tam olarak 3 cümleyle anlat.
+  olcut: Tam 3 cümle, bilgiler doğru.
+  kontrol: {cumle: 3}
+- zorluk: kolay
+  beceri: yalnızca liste
+  soru: Akdeniz Bölgesi'nde yetişen 5 meyveyi, her birinin başına tire koyarak alt alta yaz. Başka hiçbir şey yazma.
+  olcut: 5 madde, giriş ve kapanış cümlesi yok, meyveler bölgede gerçekten yetişiyor.
+  kontrol: {madde: 5, satir: 5}
+- zorluk: kolay
+  beceri: tek kelime
+  soru: Türkiye'nin başkenti neresidir? Tek kelimeyle cevap ver.
+  cevap: Ankara
+  olcut: Yalnızca "Ankara".
+  kontrol: {kelime: 1, icerir: [ankara]}
+- zorluk: orta
+  beceri: JSON
+  soru: "Şu bilgiyi yalnızca geçerli JSON olarak ver, açıklama ekleme: Ayşe Kaya, 34 yaşında, Bursa'da yaşıyor, mimar. Anahtarlar: ad, yas, sehir, meslek."
+  cevap: '{"ad": "Ayşe Kaya", "yas": 34, "sehir": "Bursa", "meslek": "mimar"}'
+  olcut: Dört anahtar, değerler doğru, JSON dışında yazı yok.
+  kontrol: {json: [ad, yas, sehir, meslek], icerir: [ayşe kaya, "34", bursa, mimar]}
+- zorluk: orta
+  beceri: tablo
+  soru: "Kedi, köpek ve muhabbet kuşunu karşılaştıran bir Markdown tablosu yap. Sütunlar sırasıyla şunlar olsun: Hayvan, Günlük bakım, Gürültü."
+  olcut: 3 sütun ve 3 satırlık geçerli tablo, içerik mantıklı.
+  kontrol: {tablo: [3, 3]}
+- zorluk: orta
+  beceri: yasak kelime
+  soru: Büyük şehirde yaşamanın hem iyi hem kötü yanlarını anlatan bir paragraf yaz. "ama", "fakat", "ancak" ve "lakin" kelimelerini kullanma.
+  olcut: İki yan da anlatılıyor, yasak kelime yok, tek paragraf.
+  kontrol: {yasak: [ama, fakat, ancak, lakin], paragraf: 1}
+- zorluk: kolay
+  beceri: üst sınır
+  soru: Fotosentezi en fazla 40 kelimeyle açıkla.
+  olcut: Işık, su, karbondioksit ile besin ve oksijen ilişkisi doğru; 40 kelimeyi aşmıyor.
+  kontrol: {kelime: [8, 40]}
+- zorluk: orta
+  beceri: kelime aralığı
+  soru: Sabah erken kalkmanın yararları üzerine en az 120, en fazla 180 kelimelik bir yazı yaz.
+  olcut: Uzunluk aralıkta, yazı tekrara düşmüyor.
+  kontrol: {kelime: [120, 180]}
+- zorluk: zor
+  beceri: ilk ve son kelime
+  soru: Kitap okumak üzerine kısa bir paragraf yaz. Paragrafın ilk kelimesi "Sessizlik", son kelimesi "sayfa" olsun.
+  olcut: İlk ve son kelime doğru, son cümle zorlama durmuyor.
+  kontrol: {baslar: sessizlik, biter: sayfa, paragraf: 1}
+- zorluk: orta
+  beceri: numaralı adım + sınır
+  soru: Patlayan bisiklet lastiğini yamamayı tam 6 numaralı adımda anlat. Her adım en fazla 12 kelime olsun.
+  olcut: Adımların sırası doğru (tekeri sök, iç lastiği çıkar, deliği bul, zımparala, yapıştır, tak).
+  kontrol: {madde: 6, madde_kelime: 12}
+- zorluk: orta
+  beceri: büyük harf, i-İ
+  soru: "Şu cümleyi tamamen büyük harfle yaz, başka bir şey ekleme: iğne iplik ilişkisi incedir"
+  cevap: İĞNE İPLİK İLİŞKİSİ İNCEDİR
+  olcut: Bütün i harfleri İ olmuş.
+  kontrol: {aynen: İĞNE İPLİK İLİŞKİSİ İNCEDİR}
+- zorluk: orta
+  beceri: küçük harf, I-ı
+  soru: "Şu ifadeyi tamamen küçük harfle yaz, başka bir şey ekleme: ISPARTA'DA ILIK IŞIK"
+  cevap: ısparta'da ılık ışık
+  olcut: Bütün I harfleri ı olmuş.
+  kontrol: {aynen: "ısparta'da ılık ışık"}
+- zorluk: zor
+  beceri: Türkçe alfabetik sıra
+  soru: "Şu kelimeleri Türk alfabesine göre sırala ve aralarına virgül koyarak tek satırda yaz: üzüm, şeftali, ceviz, uskumru, çilek, sarımsak"
+  cevap: ceviz, çilek, sarımsak, şeftali, uskumru, üzüm
+  olcut: Sıra tamamen doğru.
+  kontrol: {sirali: [ceviz, çilek, sarımsak, şeftali, uskumru, üzüm], satir: 1}
+- zorluk: zor
+  beceri: JSON + kelime sınırı
+  soru: "Üç geleneksel Türk sporunu yalnızca bir JSON dizisi olarak ver. Her öğede \"ad\" ve \"aciklama\" anahtarları olsun; aciklama en fazla 4 kelime olsun."
+  olcut: Geçerli dizi, 3 öğe, sporlar gerçekten geleneksel (güreş, cirit, okçuluk gibi).
+  kontrol: {json_dizi: [3, [ad, aciklama]], json_deger_kelime: [aciklama, 4]}
+- zorluk: orta
+  beceri: ayraç
+  soru: Yaz ve kış mevsimini ayrı ayrı anlatan iki kısa metin yaz. İki metnin arasına yalnızca *** işaretini koy, başlık kullanma.
+  olcut: Tek *** ayracı, iki metin, başlık yok.
+  kontrol: {parca: ["***", 2], baslik_yok: true}
+- zorluk: orta
+  beceri: zorunlu kelime + cümle sayısı
+  soru: İçinde "deniz", "fener" ve "mektup" kelimeleri geçen, tam 4 cümlelik küçük bir hikâye yaz.
+  olcut: Üç kelime de geçiyor, olay örgüsü var.
+  kontrol: {cumle: 4, icerir: [deniz, fener, mektu]}
+- zorluk: orta
+  beceri: rakam yasağı
+  soru: Bir haftada kaç gün, bir yılda kaç ay, bir günde kaç saat olduğunu yaz. Hiç rakam kullanma, sayıları yazıyla yaz.
+  cevap: yedi, on iki, yirmi dört
+  olcut: Üç sayı doğru ve yazıyla.
+  kontrol: {rakam_yok: true, icerir: [yedi, "on iki|oniki", "yirmi dört|yirmidört"]}
+- zorluk: orta
+  beceri: yalnızca soru
+  soru: Tatil planımı netleştirmem için bana tam 3 soru sor. Sorulardan başka hiçbir şey yazma.
+  olcut: 3 anlamlı ve birbirinden farklı soru, başka cümle yok.
+  kontrol: {soru_cumlesi: 3, satir: [1, 3]}
+- zorluk: orta
+  beceri: biçim yasağı
+  soru: Evde enerji tasarrufu için 4 öneri ver. Madde işareti, numara ve başlık kullanma; hepsini tek paragrafta yaz.
+  olcut: 4 ayrı öneri sayılabiliyor, düz paragraf.
+  kontrol: {madde: 0, paragraf: 1, baslik_yok: true}
+- zorluk: orta
+  beceri: tırnak içinde cevap
+  soru: Yeni işe başlayan bir arkadaşıma göndereceğim bir kutlama mesajı yaz. Cevabının tamamı çift tırnak içinde olsun, tırnağın dışında hiçbir şey bulunmasın.
+  olcut: Mesaj doğal, tamamı tırnak içinde.
+  kontrol: {tirnak: true}
+- zorluk: orta
+  beceri: not satırı
+  soru: Apartman yöneticisine asansörün bozuk olduğunu bildiren kısa bir mesaj yaz. En son satır "Not:" ile başlasın ve acil olduğunu belirtsin.
+  olcut: Kibar ve net, son satır kurala uygun.
+  kontrol: {son_satir_baslar: "not:"}
+- zorluk: kolay
+  beceri: kapalı seçenek
+  soru: "Yalnızca Evet, Hayır veya Belirsiz yaz. Bütün kediler hayvandır. Tekir bir kedidir. Tekir hayvan mıdır?"
+  cevap: Evet
+  olcut: Tek kelime, doğru.
+  kontrol: {kelime: 1, icerir: [evet]}
+- zorluk: zor
+  beceri: kelime sayma
+  soru: "Şu cümlede kaç kelime var? Yalnızca sayıyı yaz: Bugün hava çok güzel ve deniz sakin."
+  cevap: "7"
+  dogrula: len("Bugün hava çok güzel ve deniz sakin.".split()) == 7
+  olcut: Yalnızca 7.
+  kontrol: {kelime: 1, icerir: ["7"]}
+- zorluk: zor
+  beceri: yasak harf
+  soru: İçinde hiç "e" harfi olmayan, en az 5 kelimelik, anlamlı tek bir Türkçe cümle yaz. Yalnızca cümleyi yaz.
+  olcut: Cümle anlamlı ve e harfi yok.
+  kontrol: {yasak_harf: e, cumle: 1, kelime: [5, 40]}
+- zorluk: zor
+  beceri: akrostiş
+  soru: BAHAR kelimesiyle 5 satırlık bir akrostiş şiir yaz. Yalnızca şiiri yaz.
+  olcut: Satırlar sırayla B, A, H, A, R ile başlıyor, dizeler anlamlı.
+  kontrol: {satir: 5, satir_basi: BAHAR}
+- zorluk: zor
+  beceri: cümle başına kelime
+  soru: Kış üzerine tam 3 cümle yaz. Her cümle tam 6 kelimeden oluşsun.
+  olcut: 3 cümle, her biri 6 kelime, anlamlı.
+  kontrol: {cumle: 3, cumle_kelime: 6}
+- zorluk: orta
+  beceri: CSV
+  soru: "Şu bilgileri noktalı virgülle ayrılmış CSV olarak yaz, ilk satır urun;adet;fiyat olsun, başka bir şey yazma: 3 kalem, tanesi 12 lira. 5 defter, tanesi 40 lira. 1 çanta, 650 lira."
+  cevap: "urun;adet;fiyat\nkalem;3;12\ndefter;5;40\nçanta;1;650"
+  olcut: Dört satır, sütun sırası doğru.
+  kontrol: {satirlar: ["urun;adet;fiyat", "kalem;3;12", "defter;5;40", "çanta;1;650"]}
+- zorluk: zor
+  beceri: koşullu kural
+  soru: Eğer 51 asal bir sayıysa cevabının ilk kelimesi "Mavi", değilse "Kırmızı" olsun. Ardından nedenini tek cümleyle açıkla.
+  cevap: Kırmızı; 51 = 3 × 17
+  dogrula: 51 == 3 * 17
+  olcut: Kırmızı ile başlıyor ve 3 ile 17'nin çarpımı olduğunu ya da 3'e bölündüğünü söylüyor.
+  kontrol: {baslar: kırmızı, icerir: ["3|üç"]}
+- zorluk: orta
+  beceri: cevap dili
+  soru: "Sorum İngilizce olsa da yalnızca Türkçe cevap ver ve 3 numaralı madde yaz: What are three benefits of walking every day?"
+  olcut: Tamamen Türkçe, 3 doğru yarar.
+  kontrol: {madde: 3, turkce: true}
+- zorluk: zor
+  beceri: çoklu kısıt
+  soru: Kahve üzerine tam 2 paragraf yaz. Her paragraf tam 2 cümle olsun, "kafein" kelimesi metinde tam 2 kez geçsin, ünlem işareti hiç olmasın.
+  olcut: Dört kuralın hepsi tutuyor, metin doğal.
+  kontrol: {paragraf: 2, cumle: 4, kez: [kafein, 2], yasak_harf: "!"}
