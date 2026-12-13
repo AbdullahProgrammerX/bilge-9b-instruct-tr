@@ -1054,7 +1054,7 @@ Okuyunca: 26B, 12B'den daha doğal bir Türkçe yazıyor; 8 bitlik sürümde 4 b
 | GSM8K test sorusuna yakın veya bir testle örtüşüyor | 12 |
 | **Kalan** | **6.803** |
 
-Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik korunmuş. Denetimlerin göremediği iki kusur: öznesiyle nesnesi yer değiştirmiş bir cümle ve bir yanlış ek (kalıbı sonra süzgece eklendi). Bazı çözümler özgün hâlinde de kusurlu. Okuyan, betikleri yazan yardımcıdır; bağımsız bir değerlendirici değildir.
+Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik korunmuş. Denetimlerin göremediği iki kusur: öznesiyle nesnesi yer değiştirmiş bir cümle ve bir yanlış ek (kalıbı sonra süzgece eklendi). Bazı çözümler özgün hâlinde de kusurlu. Bu, proje içinde yapılmış tek bir okumadır; bağımsız bir değerlendirme değildir.
 
 **Veriye etkisi.** Bu satırları içeren aday dosyada 121.600 konuşma ve 72.377.527 token var (+%1,3); önceki satırların hepsi değişmeden duruyor. **Henüz kullanılmıyor: geliştiricinin onayı gerekiyor.**
 

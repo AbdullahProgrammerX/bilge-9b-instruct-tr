@@ -1054,7 +1054,7 @@ Reading them: the 26B model writes more natural Turkish than the 12B; the 8-bit 
 | Close to a GSM8K test question, or overlap with a benchmark | 12 |
 | **Kept** | **6,803** |
 
-Reading 45 random items next to the English: the Turkish is natural and the mathematics is kept. Two faults that no check sees: one sentence with subject and object exchanged, and one wrong suffix (its pattern was then added to the filter). Some solutions are flawed in the original too. The reader was the assistant that wrote the scripts, not an independent judge.
+Reading 45 random items next to the English: the Turkish is natural and the mathematics is kept. Two faults that no check sees: one sentence with subject and object exchanged, and one wrong suffix (its pattern was then added to the filter). Some solutions are flawed in the original too. This was one reading inside the project, not an independent evaluation.
 
 **Effect on the data.** A candidate file with these rows holds 121,600 conversations and 72,377,527 tokens (+1.3 %); all earlier rows are unchanged. **Not adopted yet: it needs the author's approval.**
 
