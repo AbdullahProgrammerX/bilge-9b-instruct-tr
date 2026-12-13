@@ -27,6 +27,6 @@ E04,2026-12-12,evaluation,done,025,,local PC (GTX 1650 Ti),GGUF Q4_K_M llama.cpp
 D09,2026-12-12,data,done,026,,local,build_extra_v02.py; merge_v02.py,D08 + 4133 math + 2925 rules (EuroMultiSynth),114797 train / 1117 val; 71.4M tokens; gsm8k set (5874) rejected: translator unknown,docs/data_v02.json
 T04,2026-12-12,benchmark,done,028,,Colab A100 80GB,bench_config.py bf16 LoRA r16; 13.1 units/h,400 length samples of D09,full base batch 4: 2653 tok/s (7.5 h for 71.4M); 4bit batch 4: 2302,docs/runs/v02_trial/speed_a100_80gb.json
 D10,2026-12-12,data,done,028,,Colab A100 80GB; Kaggle CPU,translate_gsm8k.py llama.cpp b13171,openai/gsm8k train (MIT),accepted: 26B q8 38/40; 26B q4 30/30; 12B q4 27/30,docs/runs/v02_trial/
-D11,2026-12-13,data,done,029,,Kaggle T4x2; local,translate_gsm8k.py Gemma 4 26B QAT q4_0; build_gsm8k_tr.py,openai/gsm8k train (MIT),7473 translated; 6962 passed checks; 6803 kept; waiting for approval,docs/data_gsm8k_tr.json
+D11,2026-12-13,data,done,029,,Kaggle T4x2; local,translate_gsm8k.py Gemma 4 26B QAT q4_0; build_gsm8k_tr.py,openai/gsm8k train (MIT),7473 translated; 6962 passed checks; 6803 kept; approved,docs/data_gsm8k_tr.json
 T05,2026-12-13,diagnosis,done,029,,local CPU (tiny model),colab_train.py + train_sft.py bf16 options fp32 autocast off,120 rows,crash and lost session vs uninterrupted: weight difference 0.0,
 D12,2026-12-13,data,done,029,,local,order_v02.py --sets math rules gsm8k_tr,D09 + D11 (6803),121600 train / 1117 val; 72.4M tokens; approved v0.2 training file,docs/data_v02_order.json

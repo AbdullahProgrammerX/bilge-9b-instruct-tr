@@ -32,7 +32,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [026](#026--v02-data-checked-maths-and-verifiable-instructions-added-a-gsm8k-translation-rejected-for-its-unknown-translator) | 2026-12-12 | Data | 4,133 maths and 2,925 verifiable-instruction rows added: 114,797 conversations, 71.4M tokens; GSM8K translation rejected (unknown translator) |
 | [027](#027--v02-training-plan-one-run-over-several-sessions-that-measures-its-own-speed-first) | 2026-12-12 | Training | Prepared, not started: session 1 measures the speed and fixes the run size; about 75 % of the pool without a speed-up, all of it from about 1.34x; small sets are always kept in full |
 | [028](#028--training-moves-to-a-colab-a100-speed-measured-and-our-own-gsm8k-translation-tried) | 2026-12-12 | Training, data | A100 80 GB: 2,653 tokens/s with unquantized weights, about 7.5 h and 98 compute units for the whole pool; Gemma 4 26B chosen for our own GSM8K translation (trial 38 of 40 accepted) |
-| [029](#029--our-gsm8k-translation-filtered-and-a-colab-run-that-survives-a-lost-session) | 2026-12-13 | Data, training | 6,803 of 7,473 translated GSM8K training items pass all filters (+1.3 % tokens), waiting for approval; Colab training driver tested: a crashed and a lost session give exactly the weights of an uninterrupted run |
+| [029](#029--our-gsm8k-translation-filtered-and-a-colab-run-that-survives-a-lost-session) | 2026-12-13 | Data, training | 6,803 of 7,473 translated GSM8K training items pass all filters (+1.3 % tokens) and were approved for v0.2; Colab training driver tested: a crashed and a lost session give exactly the weights of an uninterrupted run |
 
 ---
 
@@ -1056,7 +1056,7 @@ Reading them: the 26B model writes more natural Turkish than the 12B; the 8-bit 
 
 Reading 45 random items next to the English: the Turkish is natural and the mathematics is kept. Two faults that no check sees: one sentence with subject and object exchanged, and one wrong suffix (its pattern was then added to the filter). Some solutions are flawed in the original too. This was one reading inside the project, not an independent evaluation.
 
-**Effect on the data.** A candidate file with these rows holds 121,600 conversations and 72,377,527 tokens (+1.3 %); all earlier rows are unchanged. **Not adopted yet: it needs the author's approval.**
+**Effect on the data.** A candidate file with these rows holds 121,600 conversations and 72,377,527 tokens (+1.3 %); all earlier rows are unchanged. **Approved by the author on 2026-12-13**, so this is the v0.2 training file (checksums in `scripts/v02_sha256.json`, composition in `docs/data_v02_order.json`).
 
 **Training on Colab (`scripts/colab_train.py`, `scripts/make_colab_train.py`).** Training writes to the local disk; every finished checkpoint is copied to Google Drive with a marker holding the file sizes, so a half-copied one is never used. A new session continues from the newest complete checkpoint; a crash is retried once. Settings from log 028 (unquantized, bf16, batch 4 × 8) and a full-precision AdamW instead of the 8-bit one, because the GPU has room for it.
 
@@ -1064,4 +1064,6 @@ Reading 45 random items next to the English: the Turkish is natural and the math
 
 **Limits.** bf16 training with the real model has not run on a GPU beyond the speed test. The short comparison (LoRA r=16 and r=64, 200 steps each) therefore comes first and includes a planned interruption. 200 steps can underestimate the larger rank. Training on GSM8K-style data can raise the GSM8K-TR test score by familiarity with the style; the model card has to say so.
 
-**Next.** Approval of the data, the short comparison, then the main run after a separate approval.
+**The comparison moved to Kaggle.** On 13 December Colab offered neither an A100 nor a G4. The two short runs therefore go side by side on two free T4s (job `rank`, `scripts/make_rank_data.py`): same 6,424 conversations, 200 steps, but a 4-bit base and fp16, and without the GSM8K rows. The planned interruption with the real model on Colab is not covered by this.
+
+**Next.** The result of the comparison, then the main run after a separate approval.

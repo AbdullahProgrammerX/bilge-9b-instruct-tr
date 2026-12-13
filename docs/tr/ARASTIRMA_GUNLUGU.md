@@ -32,7 +32,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [026](#026--v02-verisi-denetlenmiş-matematik-ve-doğrulanabilir-talimatlar-eklendi-çevirmeni-bilinmeyen-gsm8k-çevirisi-reddedildi) | 2026-12-12 | Veri | 4.133 matematik ve 2.925 doğrulanabilir talimat satırı eklendi: 114.797 sohbet, 71,4M token; GSM8K çevirisi reddedildi (çevirmeni bilinmiyor) |
 | [027](#027--v02-eğitim-planı-birkaç-oturuma-bölünen-ve-önce-kendi-hızını-ölçen-tek-bir-eğitim) | 2026-12-12 | Eğitim | Hazır, başlatılmadı: ilk oturum hızı ölçüp eğitimin boyunu belirler; hızlanma olmazsa havuzun yaklaşık %75'i, yaklaşık 1,34 kat hızlanmayla tamamı; küçük setler hep tam kalır |
 | [028](#028--eğitim-colab-a100e-taşınıyor-hız-ölçüldü-kendi-gsm8k-çevirimiz-denendi) | 2026-12-12 | Eğitim, veri | A100 80 GB: sıkıştırılmamış ağırlıklarla saniyede 2.653 token, havuzun tamamı yaklaşık 7,5 saat ve 98 işlem birimi; kendi GSM8K çevirimiz için Gemma 4 26B seçildi (denemede 40'ta 38 kabul) |
-| [029](#029--gsm8k-çevirimiz-süzüldü-ve-kopan-oturuma-dayanan-bir-colab-eğitimi) | 2026-12-13 | Veri, eğitim | Çevrilen 7.473 GSM8K eğitim sorusunun 6.803'ü bütün süzgeçlerden geçti (+%1,3 token), onay bekliyor; Colab eğitim sürücüsü denendi: çöken ve kaybolan oturum, kesintisiz eğitimle birebir aynı ağırlıkları veriyor |
+| [029](#029--gsm8k-çevirimiz-süzüldü-ve-kopan-oturuma-dayanan-bir-colab-eğitimi) | 2026-12-13 | Veri, eğitim | Çevrilen 7.473 GSM8K eğitim sorusunun 6.803'ü bütün süzgeçlerden geçti (+%1,3 token) ve v0.2 için onaylandı; Colab eğitim sürücüsü denendi: çöken ve kaybolan oturum, kesintisiz eğitimle birebir aynı ağırlıkları veriyor |
 
 ---
 
@@ -1056,7 +1056,7 @@ Okuyunca: 26B, 12B'den daha doğal bir Türkçe yazıyor; 8 bitlik sürümde 4 b
 
 Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik korunmuş. Denetimlerin göremediği iki kusur: öznesiyle nesnesi yer değiştirmiş bir cümle ve bir yanlış ek (kalıbı sonra süzgece eklendi). Bazı çözümler özgün hâlinde de kusurlu. Bu, proje içinde yapılmış tek bir okumadır; bağımsız bir değerlendirme değildir.
 
-**Veriye etkisi.** Bu satırları içeren aday dosyada 121.600 konuşma ve 72.377.527 token var (+%1,3); önceki satırların hepsi değişmeden duruyor. **Henüz kullanılmıyor: geliştiricinin onayı gerekiyor.**
+**Veriye etkisi.** Bu satırları içeren aday dosyada 121.600 konuşma ve 72.377.527 token var (+%1,3); önceki satırların hepsi değişmeden duruyor. **Geliştirici 13 Aralık 2026'da onayladı**; v0.2'nin eğitim dosyası artık bu (sağlama toplamları `scripts/v02_sha256.json`, bileşimi `docs/data_v02_order.json`).
 
 **Colab'da eğitim (`scripts/colab_train.py`, `scripts/make_colab_train.py`).** Eğitim yerel diske yazar; biten her kayıt, dosya boylarını içeren bir işaretle Google Drive'a kopyalanır, böylece yarım kopyalanmış kayıt hiç kullanılmaz. Yeni oturum en son tam kayıttan devam eder; çökme bir kez yeniden denenir. Ayarlar 028'den (sıkıştırılmamış, bf16, 4 × 8'lik grup); GPU'da yer olduğu için 8 bitlik AdamW yerine tam duyarlıklısı kullanılıyor.
 
@@ -1064,4 +1064,6 @@ Rastgele 45 soru İngilizcesiyle yan yana okundu: Türkçe doğal, matematik kor
 
 **Sınırlar.** Gerçek modelle bf16 eğitimi GPU'da hız testi dışında henüz çalışmadı. Bu yüzden önce kısa karşılaştırma yapılacak (LoRA r=16 ve r=64, 200'er adım); içinde planlı bir kesinti de var. 200 adım, büyük boyutu olduğundan zayıf gösterebilir. GSM8K tarzı veriyle eğitmek, tarza alışkanlık yoluyla GSM8K-TR test puanını yükseltebilir; model kartı bunu yazmalı.
 
-**Sırada.** Verinin onayı, kısa karşılaştırma, ardından ayrı bir onayla ana eğitim.
+**Karşılaştırma Kaggle'a taşındı.** 13 Aralık'ta Colab ne A100 ne G4 verdi. Bu yüzden iki kısa eğitim, ücretsiz iki T4'te yan yana yapılacak (`rank` işi, `scripts/make_rank_data.py`): aynı 6.424 konuşma, 200 adım; ancak 4 bitlik temel model ve fp16 ile, GSM8K satırları olmadan. Gerçek modelle Colab'daki planlı kesinti denemesi bunun kapsamında değil.
+
+**Sırada.** Karşılaştırmanın sonucu, ardından ayrı bir onayla ana eğitim.
