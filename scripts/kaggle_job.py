@@ -129,6 +129,24 @@ JOBS = {
                   "RUN='python scripts/translate_gsm8k.py --servers 1 --parallel 12 --hours 10 --max-total 9.5'\n"
                   "$RUN --model 26b-q8 --out /kaggle/working/gsm8k_tr.jsonl || $RUN --model 26b --out /kaggle/working/gsm8k_tr_q4.jsonl"],
     },
+    # LoRA rank for v0.2 (log 030): Colab had no A100 or G4 free, so both short runs go side by side on two free T4s
+    "rank": {
+        "title": "sezgi-rank",
+        "about": ("LoRA r=16 against r=64: same 6,424 conversations, 200 steps of 32, one T4 each, same session. "
+                  "4-bit base and fp16 as in v0.1. The data does not contain the GSM8K translation."),
+        "datasets": ["sezgi-rank-data"],
+        "steps": ["DATA=$(dirname $(find /kaggle/input -path '*sezgi-rank-data*' -name train.jsonl | head -1)); cd $DATA\n"
+                  "echo 'f5e71c8b94e9c9aae220a79367d67f885957bf115293d4ce7bf1c5876c114815  train.jsonl\n1ddb38b9185732606bab969f9267cc17abbe169478e679ea89c615d1d457027f  val.jsonl' | sha256sum -c",
+                  "DATA=$(dirname $(find /kaggle/input -path '*sezgi-rank-data*' -name train.jsonl | head -1)); free -g | head -2\n"
+                  "run() { CUDA_VISIBLE_DEVICES=$1 USE_HUB_KERNELS=0 python scripts/train_sft.py --model $MODEL --data $DATA --batch 1 "
+                  "--grad-accum 32 --lora-r $2 --lora-alpha $(($2 * 2)) --max-steps 200 --save-steps 50 --eval-steps 100 --max-val 400 "
+                  "--time-budget-hours 10 --out /kaggle/working/rank_r$2 > /kaggle/working/rank_r$2.log 2>&1; }\n"
+                  "run 0 16 & A=$!\nsleep 90; run 1 64 & B=$!\n"
+                  # one failed run must not discard the other one
+                  "wait $A || echo 'R16 FAILED'\nwait $B || echo 'R64 FAILED'\n"
+                  "tail -c 6000 /kaggle/working/rank_r16.log; tail -c 6000 /kaggle/working/rank_r64.log",
+                  "rm -rf /kaggle/working/rank_r*/checkpoint-*; ls -l /kaggle/working/rank_r*"],
+    },
     "gguf": {
         "title": "sezgi-v01-gguf",
         "about": ("Merge the v0.1 adapter into Bilge-9B-base and convert it to GGUF for llama.cpp. CPU session: no GPU quota. "
