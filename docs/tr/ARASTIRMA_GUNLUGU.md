@@ -39,6 +39,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [033](#033--40-gb-ve-üstü-kartlar-için-tek-eğitim-ayarı-ve-eğitimden-sonra-tam-rapor) | 2026-12-13 | Eğitim, değerlendirme | Ana eğitim 40 GB'lık A100'de de yapılabilir, ağırlıklar yine sıkıştırılmadan; eğitimden sonra iş modeli ölçüp bütün eğrileri ve matrisleri yazıyor |
 | [034](#034--v02-eğitildi-araç-çağırma-çok-daha-iyi-fen-biraz-daha-iyi-matematik-aynı-a-şıkkına-kayma-var) | 2026-12-14 | Eğitim, değerlendirme | v0.2, 8,6 saatte eğitildi, doğrulama kaybı 1,193; araç testi %69,4 (v0.1: %48,1), ARC +3 puan, matematik aynı, HellaSwag'de A şıkkına kaymayla Mert-Bilge'nin gerisinde; bilgisi eksik isteklerin çoğunda hâlâ değer uyduruyor |
 | [035](#035--beceri-testinin-otomatik-bölümü-v02-v01-ile-aynı-düzeyde-ve-mert-bilgenin-gerisinde-a100-sonuçları-t4te-de-geçerli) | 2026-12-14 | Değerlendirme | Beceri testinin 159 sorusundan 98'inde bütün denetimler geçti (v0.1: 99, Mert-Bilge: 112); A100'deki sınav sonuçları T4'te de çıktı; geliştirici için kör puanlama sayfası |
+| [036](#036--geliştiricinin-kör-puanları-16-açık-uçlu-soruda-v01-v02-ve-mert-bilge-arasında-ölçülebilir-fark-yok) | 2026-12-14 | Değerlendirme | 48 cevap model adı görülmeden puanlandı: 32 üzerinden v0.1 21, v0.2 19, Mert-Bilge 23, anlamlı fark yok; v0.2'nin kanıtlanmış kazancı araç çağırma |
 
 ---
 
@@ -1234,3 +1235,30 @@ Günlük 034'ün hiçbir sonucu değişmiyor. Yayımlanacak sayılar T4'tekiler,
 **Sınır.** Projeye yardım eden asistan, çalışmaları denetlerken bazı cevapları model adlarıyla birlikte gördü; bu yüzden kendi puanlaması tam kör sayılmaz. Geliştiricinin puanladığı bölüm bu nedenle daha önemli.
 
 **Sırada.** Geliştirici 48 cevabı puanlayacak. Günlük 034'teki şık sırası denetimi yapılacak. Ardından yayın kararı.
+
+## 036 · Geliştiricinin kör puanları: 16 açık uçlu soruda v0.1, v0.2 ve Mert-Bilge arasında ölçülebilir fark yok
+**Tarih:** 2026-12-14 · **Aşama:** Değerlendirme
+
+**Puanlama (E07).** Geliştirici 48 cevaba (16 açık uçlu soru, üç model) karışık sırada ve model adlarını görmeden 0, 1 ya da 2 puan verdi. Anahtar ancak sonra birleştirildi. Puanlar: `docs/runs/sezgitest/puan_gelistirici.json`.
+
+| | v0.1 | **v0.2** | Mert-Bilge |
+|---|---|---|---|
+| Puan, 32 üzerinden | 21 | **19** | 23 |
+| Tam puan | 9 | 7 | 10 |
+| Yanlış | 4 | 4 | 3 |
+
+v0.2, v0.1'e karşı: 2 soruda daha iyi, 3 soruda daha kötü, 11 soruda eşit (kesin işaret değiştirme testi, p = 0,75). Mert-Bilge'ye karşı: 1 daha iyi, 4 daha kötü, 11 eşit (p = 0,31).
+
+**Yorum.** On altı soru yalnızca çok büyük farkları gösterebilir; bunlar öyle değil. v0.2'nin açık uçlu cevapları v0.1'den daha iyi yazdığına dair bir belirti yok.
+
+**v0.2 nelerden puan kaybetti?**
+- Tekrar: kayıtlarda buzdolabı olmadığını buluyor, sonra aynı ürünleri bitmeden sıralıyor.
+- "Yarışmayı kim kazandı?" sorusuna, hangi yarışma olduğunu sormak yerine soruyu tekrarlayarak cevap veriyor.
+- Mantık: bazı güllerin çabuk solmak zorunda olduğu sonucuna varıyor. Mert-Bilge de aynı hatayı yapıyor.
+- Üç model de iki soruda başarısız: üşüyen misafirin imasını anlamak ve "Kolay gelsin"i doğal İngilizceye çevirmek.
+
+**Günlük 034–036'nın ortak sonucu.** v0.2'nin kanıtlanmış kazancı araç çağırma, fen sorularında da küçük bir artış. Sohbet, kurala uyma ve matematik v0.1 düzeyinde. "Her konuda en iyi Türkçe Bilge" yanlış bir iddia olurdu.
+
+**Sınır.** Tek yargıç, tek örneklem. Diğer cevaplar henüz puanlanmadı.
+
+**Sırada.** Geliştirici karar verecek: v0.2'yi bu sonuçlarla olduğu gibi yayımlamak ya da önce tekrara ve uydurulan değerlere karşı kısa bir düzeltme eğitimi denemek.

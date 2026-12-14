@@ -39,6 +39,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [033](#033--one-training-setting-for-40-gb-and-larger-cards-and-a-full-report-after-the-run) | 2026-12-13 | Training, evaluation | The main run may also use a 40 GB A100, still unquantized; after training the job measures the model and writes every curve and matrix |
 | [034](#034--v02-is-trained-tool-calling-much-better-science-slightly-better-maths-unchanged-and-a-bias-towards-option-a) | 2026-12-14 | Training, evaluation | v0.2 trained in 8.6 hours, validation loss 1.193; tool test 69.4 % (v0.1: 48.1 %), ARC +3 points, maths unchanged, HellaSwag behind Mert-Bilge with a bias towards option A; it still invents missing values in most incomplete requests |
 | [035](#035--skill-test-automatic-part-v02-is-level-with-v01-and-behind-mert-bilge-the-a100-results-hold-on-a-t4) | 2026-12-14 | Evaluation | All checks passed in 98 of 159 skill-test questions (v0.1: 99, Mert-Bilge: 112); the benchmark results of the A100 repeat on a T4; blind scoring page for the author |
+| [036](#036--the-authors-blind-scores-no-measurable-difference-between-v01-v02-and-mert-bilge-on-16-open-questions) | 2026-12-14 | Evaluation | 48 answers scored without model names: v0.1 21, v0.2 19, Mert-Bilge 23 of 32 points, no significant difference; the proven gain of v0.2 is tool calling |
 
 ---
 
@@ -1234,3 +1235,30 @@ No conclusion of log 034 changes. The T4 numbers are the ones to publish, since 
 **Limit.** The assistant that helps with the project has already seen some answers with the model names while checking the runs, so its own judging is not fully blind. This makes the author's part more important.
 
 **Next.** The author scores the 48 answers. The option-order check of log 034. Then the decision about the release.
+
+## 036 · The author's blind scores: no measurable difference between v0.1, v0.2 and Mert-Bilge on 16 open questions
+**Date:** 2026-12-14 · **Stage:** Evaluation
+
+**Judging (E07).** The author scored 48 answers (16 open questions, three models) with 0, 1 or 2 points, shuffled and without model names. The key was joined only afterwards. Scores: `docs/runs/sezgitest/puan_gelistirici.json`.
+
+| | v0.1 | **v0.2** | Mert-Bilge |
+|---|---|---|---|
+| Points, of 32 | 21 | **19** | 23 |
+| Full marks | 9 | 7 | 10 |
+| Wrong | 4 | 4 | 3 |
+
+v0.2 against v0.1: 2 questions better, 3 worse, 11 equal (exact sign-flip test, p = 0.75). Against Mert-Bilge: 1 better, 4 worse, 11 equal (p = 0.31).
+
+**Reading.** Sixteen questions can only show very large differences; these are not. There is no sign that v0.2 writes better open answers than v0.1.
+
+**What v0.2 lost points for.**
+- Repetition: it finds that the records contain no refrigerator, then lists the same products without end.
+- It answers "Who won the competition?" by repeating the question instead of asking which one.
+- Logic: it concludes that some roses must wilt quickly. Mert-Bilge makes the same error.
+- All three models fail on two questions: the hint of a guest who feels cold, and a natural English version of "Kolay gelsin".
+
+**Conclusion over logs 034 to 036.** The proven gain of v0.2 is tool calling, with a small one in science questions. Chat, rule following and maths are at the level of v0.1. "The best Turkish Bilge in everything" would be a wrong claim.
+
+**Limit.** One judge, one sample. The other answers have not been judged.
+
+**Next.** The author decides: release v0.2 as it is, with these results, or first try one short corrective training against repetition and invented values.
