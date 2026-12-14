@@ -154,6 +154,26 @@ JOBS = {
             "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary; python scripts/evaluate.py --out /kaggle/working/t4 --summary",
         ],
     },
+    "kivilcim": {
+        "title": "sezgi-kivilcim-testi",
+        "about": ("Mert-Bilge was renamed Kivilcim-Bilge-9B-Instruct-TR and got new weights on 2026-12-13 (two epochs, then DPO). "
+                  "The new version answers the same questions as all other models: the skill test on one T4, the benchmarks on the other."),
+        "datasets": ["sezgi-v02-adapter"],  # only for its eval_data folder
+        "inline": ["scripts/evaluate.py", "scripts/run_sezgitest.py", "bilgetr/sezgitest.py", "eval/sezgitest/items.jsonl"],
+        "mkdir": ["eval/sezgitest"],
+        "steps": [
+            "rm -rf /tmp/bilge-9b-base  # room for the other model\n"
+            "python -c \"from huggingface_hub import snapshot_download as d; print(d('merterbak/Kivilcim-Bilge-9B-Instruct-TR'))\"",
+            "DATA=$(dirname $(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name ARC-Challenge-TR.json | head -1))); ls -l $DATA\n"
+            "mkdir -p /kaggle/working/sezgitest /kaggle/working/t4\n"
+            "CUDA_VISIBLE_DEVICES=0 " + SKILL.format(model="merterbak/Kivilcim-Bilge-9B-Instruct-TR", tag="kivilcim") + " & A=$!\n"
+            "CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0 python scripts/evaluate.py --model merterbak/Kivilcim-Bilge-9B-Instruct-TR --tag kivilcim "
+            "--data $DATA --tasks tooltr gsm8k arc hellaswag piqa --limit gsm8k=400 --out /kaggle/working/t4 > /kaggle/working/t4/kivilcim.log 2>&1 & B=$!\n"
+            "wait $A || { echo 'SKILL TEST FAILED'; tail -40 /kaggle/working/sezgitest/kivilcim.log; }\n"
+            "wait $B || { echo 'BENCHMARKS FAILED'; tail -40 /kaggle/working/t4/kivilcim.log; }",
+            "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary; python scripts/evaluate.py --out /kaggle/working/t4 --summary",
+        ],
+    },
     "translate_test": {
         "title": "sezgi-ceviri-deneme",
         "about": "Trial of scripts/translate_gsm8k.py on the CPU (no GPU quota): 30 items with each Gemma 4 model (log 028).",
