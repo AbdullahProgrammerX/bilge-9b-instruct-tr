@@ -1,0 +1,26 @@
+{
+ "max_train": null,
+ "first": null,
+ "keep_sources": [
+  "identity"
+ ],
+ "max_len": 2048,
+ "epochs": 1.0,
+ "max_steps": -1,
+ "lr": 0.0002,
+ "batch": 2,
+ "grad_accum": 16,
+ "lora_r": 64,
+ "lora_alpha": 128,
+ "tool_token_init": "mean",
+ "precision": "bf16",
+ "base": "full",
+ "optim": "adamw_torch_fused",
+ "seed": 42,
+ "data_sha256": "11fec535f55e3045",
+ "train_examples": 121600,
+ "world_size": 1,
+ "torch": "2.14.1+cu130",
+ "transformers": "5.27.1",
+ "peft": "0.22.0"
+}

@@ -37,6 +37,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [031](#031--lora-boyutu-seçildi-r64-her-noktada-r16dan-iyi-ve-neredeyse-ek-maliyeti-yok) | 2026-12-13 | Eğitim | Aynı veride r=64, r=16'ya karşı: doğrulama kaybı 1,4211'e karşı 1,4463, 40 eğitim noktasının hepsinde daha düşük, hız aynı; v0.2 için seçildi; sürdürmenin eniyileyici durumunu koruduğu doğrulandı |
 | [032](#032--ana-eğitimden-önce-son-denetim-aynı-komut-öldürülüp-sürdürüldü-üç-koruma-eklendi) | 2026-12-13 | Eğitim | 121.600 satırın hepsi denetlendi; ana komut küçük modelle öldürülüp sürdürülünce ağırlıklar birebir aynı; kalıcı ara kayıtlar, bozulan eğitimi durdurma ve Drive'a yeniden deneme eklendi; ana eğitim onaylandı |
 | [033](#033--40-gb-ve-üstü-kartlar-için-tek-eğitim-ayarı-ve-eğitimden-sonra-tam-rapor) | 2026-12-13 | Eğitim, değerlendirme | Ana eğitim 40 GB'lık A100'de de yapılabilir, ağırlıklar yine sıkıştırılmadan; eğitimden sonra iş modeli ölçüp bütün eğrileri ve matrisleri yazıyor |
+| [034](#034--v02-eğitildi-araç-çağırma-çok-daha-iyi-fen-biraz-daha-iyi-matematik-aynı-a-şıkkına-kayma-var) | 2026-12-14 | Eğitim, değerlendirme | v0.2, 8,6 saatte eğitildi, doğrulama kaybı 1,193; araç testi %69,4 (v0.1: %48,1), ARC +3 puan, matematik aynı, HellaSwag'de A şıkkına kaymayla Mert-Bilge'nin gerisinde; bilgisi eksik isteklerin çoğunda hâlâ değer uyduruyor |
 
 ---
 
@@ -1158,3 +1159,41 @@ Adımlar, defterin içindeki dosyalarla ve küçük modelle baştan sona çalı�
 **Sınırlar.** Sıkıştırılmamış eğitim henüz gerçek bir 40 GB'lık kartta çalışmadı. Tahmini 32 GB sığmalı; 10–11 saatlik süre de tahmin. Önceki modeller T4'te çalıştı, v0.2 ise aynı 4 bit ayarıyla eğitim kartında çalışacak; 16 bit hesap kartlar arasında çok az farklı çıkabilir, bu yüzden birbirine yakın bir sonuç yayımlanmadan önce T4'te tekrarlanmalı.
 
 **Sırada.** A100 (40 ya da 80 GB) veya G4'te ana eğitim. Kendi haline bırakılmadan önce ilk 25 dakikası okunacak.
+
+## 034 · v0.2 eğitildi: araç çağırma çok daha iyi, fen biraz daha iyi, matematik aynı, A şıkkına kayma var
+**Tarih:** 2026-12-14 · **Aşama:** Eğitim, değerlendirme
+
+**Eğitim (S02).** Colab A100 80 GB, sıkıştırılmamış temel model, LoRA r=64, 121.600 konuşma, bir tur: 3.800 adım, 72.377.527 token, 8,57 saat, 2.346 token/sn, en çok 51,9 GB. Yeniden başlatma olmadı. Tarayıcının bağlantısı bir kez koptu, eğitim bundan etkilenmedi.
+
+**Öğrenme.** Doğrulama kaybı (400 satır) 1,364'ten (adım 400) her ölçümde düşerek 1,1925'e (adım 3.600) indi ve 1,1929'da bitti. Sonda düzleşti, ezberleme belirtisi yok. Yaklaşık her 50 adımda görülen gradyan sıçramaları, uzunluğa göre gruplamanın bir araya getirdiği çok kısa konuşmalardan geliyor.
+
+| 1.117 doğrulama satırının tümü | Ham Bilge | v0.2 |
+|---|---|---|
+| Kayıp | 1,698 | 1,256 |
+| Sıradaki tokeni bilme | %60,3 | %67,6 |
+
+**Sınavlar.** Bütün modellerde aynı sorular ve aynı 4 bit ayarı. v0.2 A100'de, diğerleri T4'te çalıştı.
+
+| Sınav | Soru | Ham Bilge | v0.1 | **v0.2** | Mert-Bilge | v0.2, v0.1'e karşı |
+|---|---|---|---|---|---|---|
+| ARC | 1.172 | %52,4 | %60,1 | **%63,1** | %59,9 | +3,0, p = 0,014 |
+| HellaSwag | 1.554 | %47,4 | %60,5 | %58,0 | **%68,7** | −2,4, p = 0,06 |
+| PIQA | 1.838 | %62,2 | %70,3 | %69,6 | %70,8 | −0,7, p = 0,49 |
+| GSM8K | 400 | %55,5 | %65,0 | %63,5 | %66,0 | −1,5, p = 0,63 |
+| Kendi araç testimiz | 160 | %36,9 | %48,1 | **%69,4** | %41,9 | +21,2, p < 0,001 |
+
+Mert-Bilge'ye karşı v0.2, ARC'de (p = 0,03) ve araçlarda (p < 0,001) daha iyi, HellaSwag'de (p < 0,001) daha kötü; PIQA ve GSM8K'de fark ayırt edilemiyor. p değerleri 15 karşılaştırma için düzeltilmedi; iki ARC sonucu böyle bir düzeltmeden sonra anlamlı kalmazdı.
+
+**Bulgular.**
+1. **Araç çağırma.** Bilgisi tam isteklerde 50'de 44 (v0.1: 43), iki çağrıda 15'te 13 (11), araç gerekmeyende 30'da 25 (11), sonuçtan sonra 15'te 14 (11). Tam isteklerdeki altı hatanın hepsi yanlış tarih.
+2. **Eksik bilgiyi hâlâ uyduruyor.** Bilgisi eksik 50 isteğin 15'inde soruyor (v0.1: 1), 32'sinde ise aracı çağırıyor; örneğin 18.500 TL'yi "Kayıtlı Alıcı" adlı birine havale etmeye kalkıyor. Ana ölçü olan çiftlerde 50'de 15 (v0.1: 1, Mert-Bilge: 4). Çağrılar onaysız çalıştırılmamalı.
+3. **Matematik gelişmedi,** oysa 6.803 çevrilmiş GSM8K eğitim problemi ve 4.133 başka matematik konuşması eklenmişti. 400 cevabın 13'ü sınıra kadar kendini tekrar ediyor ve 13'ü de yanlış.
+4. **A şıkkına kayma.** v0.2, HellaSwag sorularının %49'unda (doğrusu %24) ve PIQA sorularının %65'inde (doğrusu %50) A'yı seçiyor. Eğitim verisi bunu açıklamıyor: cevap harfi okunabilen 2.662 örneğin 533'ünde doğru cevap A. HellaSwag'de modelin en olası ilk tokeni soruların yalnızca %61'inde bir harf (v0.1: %92, Mert-Bilge: %100); yani sınav onu vermek istemediği bir cevap biçimine zorluyor. HellaSwag sonucunun ne kadarının bu kaymadan geldiği bilinmiyor.
+
+**Beceri testi, ilk bölüm (E05).** Ham Bilge, v0.1 ve Mert-Bilge, günlük 030'daki 329 soruyu Kaggle'da cevapladı. Otomatik denetimi olan 159 sorudan bütün denetimleri geçenler: ham Bilge 54, v0.1 99, Mert-Bilge 112 (v0.1 ile Mert-Bilge arası p = 0,04). v0.1 yedi cevabı bitiremedi. Bu, son puan değil; modellerin adı gizlenerek yapılacak puanlama henüz yapılmadı.
+
+**Düzeltilen.** Raporun hız grafiği boştu: yalnızca ekrana yazılan kayıtta bulunan bir alanı okuyordu, testi de aynı yanlış adı kullanıyordu.
+
+**Sınırlar.** Tek tohumla tek eğitim. v0.2, v0.1'den veri, veri miktarı ve LoRA boyutuyla ayrılıyor; bu yüzden hiçbir iyileşme bunlardan birine bağlanamaz. Yakın sonuçların T4'te tekrarı hâlâ yapılmadı.
+
+**Sırada.** v0.2, 329 soruyu T4'te cevaplayacak. Şık kayması ayrıca denetlenecek: aynı HellaSwag soruları, şıkların yeri döndürülerek dört modele de sorulacak; resmî sonuç yukarıdaki olarak kalacak. Ardından geliştirici yayına karar verecek.

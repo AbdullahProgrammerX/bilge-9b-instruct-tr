@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "model": "/root/.cache/huggingface/hub/models--BILGEM-AI--Bilge-9B-base/snapshots/80a1afcddd45b33cebad7924d3233316d33dde88",
+  "revision": null,
+  "adapter_sha256": "d154bad72981a1cf",
+  "template": "chatml",
+  "quant": "nf4-double",
+  "compute_dtype": "torch.float16",
+  "decoding": "greedy, repetition_penalty 1.0",
+  "max_new": {
+   "gsm8k": 512,
+   "tools": 512,
+   "tooltr": 512
+  },
+  "batch": 8
+ },
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "transformers": "5.27.1",
+ "torch": "2.14.1+cu130"
+}

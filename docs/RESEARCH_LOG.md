@@ -37,6 +37,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [031](#031--lora-rank-chosen-r64-is-better-than-r16-at-every-point-and-costs-almost-nothing) | 2026-12-13 | Training | r=64 against r=16 on the same data: validation loss 1.4211 against 1.4463, lower at all 40 training points, same speed; chosen for v0.2; resuming confirmed to keep the optimizer state |
 | [032](#032--last-check-before-the-main-run-the-exact-command-killed-and-resumed-and-three-safeguards) | 2026-12-13 | Training | All 121,600 rows checked; the main command, killed and resumed with a small model, gives identical weights; milestone checkpoints, a stop for broken runs and repeated Drive copies added; main run approved |
 | [033](#033--one-training-setting-for-40-gb-and-larger-cards-and-a-full-report-after-the-run) | 2026-12-13 | Training, evaluation | The main run may also use a 40 GB A100, still unquantized; after training the job measures the model and writes every curve and matrix |
+| [034](#034--v02-is-trained-tool-calling-much-better-science-slightly-better-maths-unchanged-and-a-bias-towards-option-a) | 2026-12-14 | Training, evaluation | v0.2 trained in 8.6 hours, validation loss 1.193; tool test 69.4 % (v0.1: 48.1 %), ARC +3 points, maths unchanged, HellaSwag behind Mert-Bilge with a bias towards option A; it still invents missing values in most incomplete requests |
 
 ---
 
@@ -1158,3 +1159,41 @@ The steps ran end to end from the files inside the notebook with the small model
 **Limits.** Unquantized training has not run on a real 40 GB card yet. An estimated 32 GB should fit; about 10 to 11 hours is an estimate too. The older models ran on a T4 and v0.2 will run on the training card, with the same 4-bit setting; 16-bit arithmetic can differ slightly between cards, so a close result must be repeated on a T4 before it is published.
 
 **Next.** The main run on an A100 (40 or 80 GB) or a G4. Its first 25 minutes are read before it is left alone.
+
+## 034 · v0.2 is trained: tool calling much better, science slightly better, maths unchanged, and a bias towards option A
+**Date:** 2026-12-14 · **Stage:** Training, evaluation
+
+**Run (S02).** Colab A100 80 GB, unquantized base, LoRA r=64, 121,600 conversations, one epoch: 3,800 steps, 72,377,527 tokens, 8.57 hours, 2,346 tokens/s, at most 51.9 GB. No restart. The browser lost its connection once; the run did not notice.
+
+**Learning.** Validation loss (400 rows) fell at every measurement from 1.364 (step 400) to 1.1925 (step 3,600) and ended at 1.1929. It was flat at the end, with no sign of overfitting. The gradient peaks about every 50 steps come from batches of very short conversations, which the length-grouped order puts together.
+
+| All 1,117 validation rows | Base | v0.2 |
+|---|---|---|
+| Loss | 1.698 | 1.256 |
+| Next token right | 60.3 % | 67.6 % |
+
+**Tests.** Same items and 4-bit setting for every model. v0.2 ran on the A100, the others on a T4.
+
+| Test | Items | Base | v0.1 | **v0.2** | Mert-Bilge | v0.2 against v0.1 |
+|---|---|---|---|---|---|---|
+| ARC | 1,172 | 52.4 % | 60.1 % | **63.1 %** | 59.9 % | +3.0, p = 0.014 |
+| HellaSwag | 1,554 | 47.4 % | 60.5 % | 58.0 % | **68.7 %** | −2.4, p = 0.06 |
+| PIQA | 1,838 | 62.2 % | 70.3 % | 69.6 % | 70.8 % | −0.7, p = 0.49 |
+| GSM8K | 400 | 55.5 % | 65.0 % | 63.5 % | 66.0 % | −1.5, p = 0.63 |
+| Own tool test | 160 | 36.9 % | 48.1 % | **69.4 %** | 41.9 % | +21.2, p < 0.001 |
+
+Against Mert-Bilge, v0.2 is better on ARC (p = 0.03) and tools (p < 0.001), worse on HellaSwag (p < 0.001), and not distinguishable on PIQA and GSM8K. The p values are not corrected for the 15 comparisons; the two ARC results would not survive a correction.
+
+**Findings.**
+1. **Tool calling.** Complete requests 44 of 50 (v0.1: 43), two calls 13 of 15 (11), no tool needed 25 of 30 (11), after a result 14 of 15 (11). All six errors on complete requests are wrong dates.
+2. **It still invents missing values.** It asks in 15 of 50 incomplete requests (v0.1: 1) and calls in 32, for example a transfer of 18,500 TL to the recipient "Kayıtlı Alıcı" (registered recipient). Pairs, the main metric: 15 of 50 (v0.1: 1, Mert-Bilge: 4). Calls must not be executed without confirmation.
+3. **Maths did not improve,** although 6,803 translated GSM8K training problems and 4,133 other maths conversations were added. 13 of 400 answers repeat themselves until the limit, and all 13 are wrong.
+4. **Bias towards option A.** v0.2 chooses A in 49 % of the HellaSwag items (right: 24 %) and in 65 % of the PIQA items (right: 50 %). The training data does not explain it: where the answer letter could be read, A is right in 533 of 2,662 cases. In HellaSwag a letter is its most likely first token in only 61 % of the items (v0.1: 92 %, Mert-Bilge: 100 %), so the test forces an answer form it does not want to give. How much of the HellaSwag result is this bias is not known.
+
+**Skill test, first part (E05).** Base, v0.1 and Mert-Bilge answered the 329 questions of log 030 on Kaggle. Questions with automatic checks where all checks pass, of 159: base 54, v0.1 99, Mert-Bilge 112 (v0.1 against Mert-Bilge p = 0.04). v0.1 did not finish 7 answers. This is not the score; the judging without names is still to be done.
+
+**Fixed.** The speed chart of the report was empty: it read a field that only the printed log contains, and the test used the same wrong name.
+
+**Limits.** One run with one seed. v0.2 differs from v0.1 in data, data amount and rank, so no improvement can be credited to one of them. A T4 repeat is still due for close results.
+
+**Next.** v0.2 answers the 329 questions on a T4. A separate check of the option bias: the same HellaSwag items with the options in rotated order, for all four models; the result above stays as the official one. Then the author decides about the release.

@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import colab_job  # noqa: E402
 import report_run as rr  # noqa: E402
 
-LOG = [{"step": s, "loss": 2 - s / 100, "grad_norm": 1.0, "learning_rate": 1e-4, "tokens_per_sec": 2000.0} for s in range(5, 55, 5)]
+LOG = [{"step": s, "loss": 2 - s / 100, "grad_norm": 1.0, "learning_rate": 1e-4, "train_tokens_per_second": 2000.0} for s in range(5, 55, 5)]
 
 
 def jsonl(f, rows):

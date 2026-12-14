@@ -191,7 +191,7 @@ def loss_chart(log, out):
 
 def health_chart(log, out):
     fig, ax = axes("Eğitimin sağlığı", 3, (12, 3.4))
-    for a, (k, t) in zip(ax, (("learning_rate", "öğrenme hızı"), ("grad_norm", "gradyan büyüklüğü"), ("tokens_per_sec", "hız (token/sn, oturum ortalaması)"))):
+    for a, (k, t) in zip(ax, (("learning_rate", "öğrenme hızı"), ("grad_norm", "gradyan büyüklüğü"), ("train_tokens_per_second", "hız (token/sn, oturum ortalaması)"))):
         x, y = points(log, k)
         a.plot(x, y, color="#257de0", lw=1.5)
         a.set_title(L(t), fontsize=10)

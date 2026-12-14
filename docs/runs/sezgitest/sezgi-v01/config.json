@@ -1,0 +1,18 @@
+{
+ "settings": {
+  "model": "/tmp/bilge-9b-base",
+  "revision": null,
+  "adapter_sha256": "043bb6205d5387f2",
+  "template": "chatml",
+  "quant": "nf4-double",
+  "compute_dtype": "torch.float16",
+  "questions_sha256": "06f94f25f8330c7ce5cf02a6c20cdd821e883196497519d575be42f25d4e6b2f",
+  "decoding": "greedy, repetition_penalty 1.0",
+  "max_new": 1024,
+  "batch": 8,
+  "system_prompt": null
+ },
+ "gpu": "Tesla T4",
+ "transformers": "5.27.1",
+ "torch": "2.11.0+cu130"
+}
