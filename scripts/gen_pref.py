@@ -6,7 +6,7 @@
 Token ids go in and come out, so no template or tokenizer of the server can change a prompt. Answer 0 is greedy, the others
 are sampled (temperature 0.8, top_p 0.95, no other sampler, no repetition penalty). All prompts get answer 0 first, then all
 get answer 1, and so on: a session that ends early still covers every group. Started again, it continues.
-Held-out prompts (10 % of each group, chosen by a hash of the id) get only the greedy answer; they never enter training.
+Held-out prompts (10 % of each group, chosen by a hash of the id) are answered too, but only to measure: they never enter training.
 """
 from __future__ import annotations
 
@@ -110,7 +110,7 @@ def run(a) -> None:
                 have.add((d["id"], d["k"]))
             except ValueError:  # half a line from a lost session
                 pass
-    todo = [(r, k) for k in range(a.samples) for r in rows if (k == 0 or not r["held_out"]) and (r["id"], k) not in have]
+    todo = [(r, k) for k in range(a.samples) for r in rows if (r["id"], k) not in have]
     gpus = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout)
     server = fetch_server(a.work)
     procs = [start(server, a.gguf, g, 8100 + g, a.parallel, a.work) for g in range(gpus)]
@@ -166,7 +166,7 @@ def main() -> None:
     p.add_argument("--requests", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--work", type=Path, default=Path("/tmp/pref"))
-    p.add_argument("--samples", type=int, default=5, help="answers per training prompt, the greedy one included")
+    p.add_argument("--samples", type=int, default=5, help="answers per prompt, the greedy one included")
     p.add_argument("--parallel", type=int, default=12, help="per GPU")
     p.add_argument("--hours", type=float, default=7)
     p.add_argument("--limit", type=int)

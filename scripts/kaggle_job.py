@@ -273,7 +273,7 @@ JOBS = {
     "pref_answers": {
         "title": "sezgi-v03-cevaplar",
         "about": ("Sezgi v0.2 writes up to five answers to each prompt of the preference pool (logs 038 and 039). Prompts only from "
-                  "training sources; 10 % are held out and get one answer. A trial of 40 prompts runs first."),
+                  "training sources; 10 % are held out and only measure the result. A trial of 40 prompts runs first."),
         "light": True,
         "datasets": ["sezgi-v03-sorular"],
         "inputs": ["sezgi-v02-gguf"],

@@ -5,7 +5,7 @@ wrong    a check fails in a way a program can be sure about, or the answer repea
 unsure   everything else; never used
 
 A pair is one right and one wrong answer OF THE MODEL to the same prompt, at most --per-prompt of them, matched by length so
-that "longer" or "shorter" is not what the model learns. Held-out prompts give no pairs; they measure the result later.
+that "longer" or "shorter" is not what the model learns. Pairs of held-out prompts go to a file of their own (val_pairs.jsonl); they only measure.
 
   python scripts/score_pref.py --answers outputs/kaggle_pref_answers/answers.jsonl --out data/pref
 """
@@ -119,20 +119,21 @@ def main() -> None:
                 (greedy[g + (" (held out)" if i in held else "")] if r["k"] == 0 else sampled[g])[r["verdict"]] += 1
                 if r["verdict"] != RIGHT:
                     why[g][f"{r['verdict']}: {r['reason']}"] += 1
-            if i in held:
-                continue
             right, wrong = ([r["text"] for r in rows if r["verdict"] == v] for v in (RIGHT, WRONG))
-            solved[g]["both" if right and wrong else "only right" if right else "only wrong" if wrong else "none"] += 1
+            solved[g + (" (held out)" if i in held else "")]["both" if right and wrong else "only right" if right else "only wrong" if wrong else "none"] += 1
             pairs += [{"id": i, "group": g, "chosen": x, "rejected": y} for x, y in make_pairs(right, wrong, a.per_prompt)]
     random.Random(39).shuffle(pairs)
-    (a.out / "pairs.jsonl").write_bytes("".join(json.dumps({**x, "messages": prompts[x["id"]]["messages"], "tools": prompts[x["id"]]["tools"]},
-                                                           ensure_ascii=False) + "\n" for x in pairs).encode())
+    val = [x for x in pairs if x["id"] in held]
+    pairs = [x for x in pairs if x["id"] not in held]
+    for name, part in (("pairs", pairs), ("val_pairs", val)):
+        (a.out / f"{name}.jsonl").write_bytes("".join(json.dumps({**x, "messages": prompts[x["id"]]["messages"], "tools": prompts[x["id"]]["tools"]},
+                                                                 ensure_ascii=False) + "\n" for x in part).encode())
     by = defaultdict(list)
     for x in pairs:
         by[x["group"]].append(x)
     report = {"greedy": greedy, "sampled": sampled, "prompts_by_outcome": solved, "reasons": {g: dict(c.most_common(8)) for g, c in why.items()},
               "pairs": {g: {"pairs": len(v), "prompts": len({x["id"] for x in v}), "mean_characters_chosen": round(sum(len(x["chosen"]) for x in v) / len(v)),
-                            "mean_characters_rejected": round(sum(len(x["rejected"]) for x in v) / len(v))} for g, v in by.items()}, "pairs_total": len(pairs)}
+                            "mean_characters_rejected": round(sum(len(x["rejected"]) for x in v) / len(v))} for g, v in by.items()}, "pairs_total": len(pairs), "held_out_pairs": len(val)}
     a.report.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=1))
 
