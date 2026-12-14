@@ -38,6 +38,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [032](#032--last-check-before-the-main-run-the-exact-command-killed-and-resumed-and-three-safeguards) | 2026-12-13 | Training | All 121,600 rows checked; the main command, killed and resumed with a small model, gives identical weights; milestone checkpoints, a stop for broken runs and repeated Drive copies added; main run approved |
 | [033](#033--one-training-setting-for-40-gb-and-larger-cards-and-a-full-report-after-the-run) | 2026-12-13 | Training, evaluation | The main run may also use a 40 GB A100, still unquantized; after training the job measures the model and writes every curve and matrix |
 | [034](#034--v02-is-trained-tool-calling-much-better-science-slightly-better-maths-unchanged-and-a-bias-towards-option-a) | 2026-12-14 | Training, evaluation | v0.2 trained in 8.6 hours, validation loss 1.193; tool test 69.4 % (v0.1: 48.1 %), ARC +3 points, maths unchanged, HellaSwag behind Mert-Bilge with a bias towards option A; it still invents missing values in most incomplete requests |
+| [035](#035--skill-test-automatic-part-v02-is-level-with-v01-and-behind-mert-bilge-the-a100-results-hold-on-a-t4) | 2026-12-14 | Evaluation | All checks passed in 98 of 159 skill-test questions (v0.1: 99, Mert-Bilge: 112); the benchmark results of the A100 repeat on a T4; blind scoring page for the author |
 
 ---
 
@@ -1197,3 +1198,39 @@ Against Mert-Bilge, v0.2 is better on ARC (p = 0.03) and tools (p < 0.001), wors
 **Limits.** One run with one seed. v0.2 differs from v0.1 in data, data amount and rank, so no improvement can be credited to one of them. A T4 repeat is still due for close results.
 
 **Next.** v0.2 answers the 329 questions on a T4. A separate check of the option bias: the same HellaSwag items with the options in rotated order, for all four models; the result above stays as the official one. Then the author decides about the release.
+
+## 035 · Skill test, automatic part: v0.2 is level with v0.1 and behind Mert-Bilge; the A100 results hold on a T4
+**Date:** 2026-12-14 · **Stage:** Evaluation
+
+**Run (E06).** Kaggle, two T4s, the adapter of log 034 (checksum verified). One card: the 329 locked questions. The other: the benchmarks of log 034 again, because the older models had been measured on a T4.
+
+**Same results on both cards.**
+
+| Correct | Items | A100 | T4 | Items judged differently |
+|---|---|---|---|---|
+| ARC | 1,172 | 739 | 739 | 2 |
+| HellaSwag | 1,554 | 902 | 902 | 2 |
+| PIQA | 1,838 | 1,280 | 1,278 | 8 |
+| GSM8K | 400 | 254 | 259 | 9 |
+| Own tool test | 160 | 111 | 111 | 0 |
+
+No conclusion of log 034 changes. The T4 numbers are the ones to publish, since all four models then ran on the same type of card (`docs/runs/v02_main/t4/`).
+
+**Skill test.** Questions with automatic checks where all checks pass, of 159:
+
+| Base | v0.1 | **v0.2** | Mert-Bilge |
+|---|---|---|---|
+| 54 | 99 | **98** | 112 |
+
+- v0.2 against v0.1: 16 questions won, 17 lost, p = 1.0. **Six times the data and a larger rank gave no measurable gain in following rules, code and short reasoning.**
+- v0.2 against Mert-Bilge: 9 won, 23 lost, p = 0.02.
+- v0.2 does not finish 7 answers, like v0.1; Mert-Bilge finishes all.
+- Examples of errors: it forgets the name given earlier in the conversation, uses a library that the question forbids, answers in English although Turkish was demanded, and takes 1/7 instead of 2/7 of the passengers.
+
+**What this does not say.** The checks cover rules and short results, not how good, natural or true an open answer is. 170 questions have no automatic check at all. The judging decides.
+
+**Judging.** `scripts/make_judging.py` builds an offline page for the author: 16 open questions from nine groups, the answers of v0.1, v0.2 and Mert-Bilge, 48 in shuffled order, without names. The key stays in a separate file.
+
+**Limit.** The assistant that helps with the project has already seen some answers with the model names while checking the runs, so its own judging is not fully blind. This makes the author's part more important.
+
+**Next.** The author scores the 48 answers. The option-order check of log 034. Then the decision about the release.

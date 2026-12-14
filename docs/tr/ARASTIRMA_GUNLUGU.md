@@ -38,6 +38,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [032](#032--ana-eğitimden-önce-son-denetim-aynı-komut-öldürülüp-sürdürüldü-üç-koruma-eklendi) | 2026-12-13 | Eğitim | 121.600 satırın hepsi denetlendi; ana komut küçük modelle öldürülüp sürdürülünce ağırlıklar birebir aynı; kalıcı ara kayıtlar, bozulan eğitimi durdurma ve Drive'a yeniden deneme eklendi; ana eğitim onaylandı |
 | [033](#033--40-gb-ve-üstü-kartlar-için-tek-eğitim-ayarı-ve-eğitimden-sonra-tam-rapor) | 2026-12-13 | Eğitim, değerlendirme | Ana eğitim 40 GB'lık A100'de de yapılabilir, ağırlıklar yine sıkıştırılmadan; eğitimden sonra iş modeli ölçüp bütün eğrileri ve matrisleri yazıyor |
 | [034](#034--v02-eğitildi-araç-çağırma-çok-daha-iyi-fen-biraz-daha-iyi-matematik-aynı-a-şıkkına-kayma-var) | 2026-12-14 | Eğitim, değerlendirme | v0.2, 8,6 saatte eğitildi, doğrulama kaybı 1,193; araç testi %69,4 (v0.1: %48,1), ARC +3 puan, matematik aynı, HellaSwag'de A şıkkına kaymayla Mert-Bilge'nin gerisinde; bilgisi eksik isteklerin çoğunda hâlâ değer uyduruyor |
+| [035](#035--beceri-testinin-otomatik-bölümü-v02-v01-ile-aynı-düzeyde-ve-mert-bilgenin-gerisinde-a100-sonuçları-t4te-de-geçerli) | 2026-12-14 | Değerlendirme | Beceri testinin 159 sorusundan 98'inde bütün denetimler geçti (v0.1: 99, Mert-Bilge: 112); A100'deki sınav sonuçları T4'te de çıktı; geliştirici için kör puanlama sayfası |
 
 ---
 
@@ -1197,3 +1198,39 @@ Mert-Bilge'ye karşı v0.2, ARC'de (p = 0,03) ve araçlarda (p < 0,001) daha iyi
 **Sınırlar.** Tek tohumla tek eğitim. v0.2, v0.1'den veri, veri miktarı ve LoRA boyutuyla ayrılıyor; bu yüzden hiçbir iyileşme bunlardan birine bağlanamaz. Yakın sonuçların T4'te tekrarı hâlâ yapılmadı.
 
 **Sırada.** v0.2, 329 soruyu T4'te cevaplayacak. Şık kayması ayrıca denetlenecek: aynı HellaSwag soruları, şıkların yeri döndürülerek dört modele de sorulacak; resmî sonuç yukarıdaki olarak kalacak. Ardından geliştirici yayına karar verecek.
+
+## 035 · Beceri testinin otomatik bölümü: v0.2, v0.1 ile aynı düzeyde ve Mert-Bilge'nin gerisinde; A100 sonuçları T4'te de geçerli
+**Tarih:** 2026-12-14 · **Aşama:** Değerlendirme
+
+**Çalışma (E06).** Kaggle, iki T4, günlük 034'teki adaptör (sağlama toplamı doğrulandı). Bir kartta kilitli 329 soru, diğerinde günlük 034'ün sınavları yeniden; çünkü önceki modeller T4'te ölçülmüştü.
+
+**İki kartta da aynı sonuç.**
+
+| Doğru | Soru | A100 | T4 | Farklı değerlendirilen soru |
+|---|---|---|---|---|
+| ARC | 1.172 | 739 | 739 | 2 |
+| HellaSwag | 1.554 | 902 | 902 | 2 |
+| PIQA | 1.838 | 1.280 | 1.278 | 8 |
+| GSM8K | 400 | 254 | 259 | 9 |
+| Kendi araç testimiz | 160 | 111 | 111 | 0 |
+
+Günlük 034'ün hiçbir sonucu değişmiyor. Yayımlanacak sayılar T4'tekiler, çünkü böylece dört model de aynı kart türünde çalışmış oluyor (`docs/runs/v02_main/t4/`).
+
+**Beceri testi.** Otomatik denetimi olan 159 sorudan bütün denetimleri geçenler:
+
+| Ham Bilge | v0.1 | **v0.2** | Mert-Bilge |
+|---|---|---|---|
+| 54 | 99 | **98** | 112 |
+
+- v0.2, v0.1'e karşı: 16 soru kazandı, 17 soru kaybetti, p = 1,0. **Altı kat veri ve daha büyük LoRA; kurala uyma, kod ve kısa akıl yürütmede ölçülebilir bir kazanç sağlamadı.**
+- v0.2, Mert-Bilge'ye karşı: 9 kazandı, 23 kaybetti, p = 0,02.
+- v0.2 de v0.1 gibi 7 cevabı bitiremiyor; Mert-Bilge hepsini bitiriyor.
+- Hata örnekleri: konuşmada daha önce söylenen adı unutuyor, sorunun yasakladığı kütüphaneyi kullanıyor, Türkçe istendiği halde İngilizce cevap veriyor, yolcuların 2/7'si yerine 1/7'sini alıyor.
+
+**Bu neyi söylemiyor.** Denetimler kuralları ve kısa sonuçları ölçüyor; açık uçlu bir cevabın ne kadar iyi, doğal ya da doğru olduğunu değil. 170 sorunun hiç otomatik denetimi yok. Kararı puanlama verecek.
+
+**Puanlama.** `scripts/make_judging.py`, geliştirici için internetsiz çalışan bir sayfa üretiyor: dokuz gruptan 16 açık uçlu soru; v0.1, v0.2 ve Mert-Bilge'nin cevapları, toplam 48, karışık sırada ve adsız. Anahtar ayrı bir dosyada duruyor.
+
+**Sınır.** Projeye yardım eden asistan, çalışmaları denetlerken bazı cevapları model adlarıyla birlikte gördü; bu yüzden kendi puanlaması tam kör sayılmaz. Geliştiricinin puanladığı bölüm bu nedenle daha önemli.
+
+**Sırada.** Geliştirici 48 cevabı puanlayacak. Günlük 034'teki şık sırası denetimi yapılacak. Ardından yayın kararı.
