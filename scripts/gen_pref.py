@@ -70,7 +70,8 @@ def fetch_server(work: Path) -> Path:
 def start(server: Path, gguf: str, gpu: int, port: int, parallel: int, work: Path) -> subprocess.Popen:
     libs = ":".join(sorted({str(p.parent) for p in server.parent.parent.rglob("*.so*")}))
     log = work / f"server{gpu}.log"
-    cmd = [str(server), "-m", gguf, "--host", "127.0.0.1", "--port", str(port), "-np", str(parallel), "-c", str(SLOT * parallel), "-ngl", "99"]
+    cmd = [str(server), "-m", gguf, "--host", "127.0.0.1", "--port", str(port), "-np", str(parallel), "-c", str(SLOT * parallel), "-ngl", "99",
+           "--override-kv", "tokenizer.ggml.pre=str:llama-bpe"]  # this release does not know "bilge"; it only ever sees token ids
     p = subprocess.Popen(cmd, stdout=log.open("w"), stderr=subprocess.STDOUT, env={
         **os.environ, "CUDA_VISIBLE_DEVICES": str(gpu), "LD_LIBRARY_PATH": libs + ":" + os.environ.get("LD_LIBRARY_PATH", "")})
     for _ in range(600):

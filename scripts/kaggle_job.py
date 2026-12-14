@@ -247,14 +247,18 @@ JOBS = {
         "gpu": False,
         "inline": ["bilgetr/chat_template.jinja", "scripts/export_merged.py", "scripts/check_gguf_tokenizer.py"],
         "steps": [
+            # b13171, the newest release, does not know the Bilge tokenizer: use the commit of log 022. The check comes before the long merge.
+            "git init -q /tmp/llama.cpp && cd /tmp/llama.cpp && git remote add origin https://github.com/ggml-org/llama.cpp\n"
+            "git fetch -q --depth 1 origin 65c49a2e29a4d87e03e2de4ad4a95141409a17e6 && git checkout -q FETCH_HEAD && git log -1 --oneline\n"
+            "pip install -q ./gguf-py\n"
+            "mkdir -p /tmp/base_tok && cp $MODEL/*.json /tmp/base_tok/\n"
+            "python convert_hf_to_gguf.py /tmp/base_tok --vocab-only --outfile /tmp/vocab.gguf 2>&1 | tail -5\n"
+            "cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF > /tmp/cmake.log || { tail -30 /tmp/cmake.log; exit 1; }\n"
+            "cmake --build build -j 4 --target llama-quantize llama-tokenize llama-completion > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }",
             "ADAPTER=$(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name adapter_model.safetensors | head -1))\n"
             "echo \"d154bad72981a1cf3b65b19d1e960ee3eadbf1028267aa6a611acf33bfe625ca  $ADAPTER/adapter_model.safetensors\" | sha256sum -c\n"
             "USE_HUB_KERNELS=0 python scripts/export_merged.py --model $MODEL --adapter $ADAPTER --out /tmp/sezgi --dtype float16\n"
-            "mkdir -p /tmp/base_tok && cp $MODEL/*.json /tmp/base_tok/ && rm -rf $MODEL",
-            "cd /tmp && git clone -q --depth 1 --branch b13171 https://github.com/ggml-org/llama.cpp && cd llama.cpp && git log -1 --oneline\n"
-            "pip install -q ./gguf-py\n"
-            "cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF > /tmp/cmake.log || { tail -30 /tmp/cmake.log; exit 1; }\n"
-            "cmake --build build -j 4 --target llama-quantize llama-tokenize llama-completion > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }",
+            "rm -rf $MODEL",
             "cd /tmp/llama.cpp\n"
             "python convert_hf_to_gguf.py /tmp/sezgi --outtype f16 --outfile /tmp/sezgi-f16.gguf 2>&1 | grep -v 'blk\\.' | tail -20\n"
             "rm -rf /tmp/sezgi\n"
