@@ -79,6 +79,22 @@ def test_whole_program_with_a_tiny_model(tmp_path):
     last = s["history"][-1]
     assert last["held_out_improved"] == 1.0 and last["held_out_loss"] < 0.6 and last["chosen_change"] > last["rejected_change"]
     assert {"adapter_model.safetensors", "tool_tokens.safetensors"} <= {f.name for f in (tmp_path / f"run/step-{last['step']}").iterdir()}
+    # a lost session: only the first save is left; the continued run ends with the same weights
+    from safetensors.torch import load_file
+    first, full = s["history"][0]["step"], tmp_path / f"run/step-{last['step']}"
+    code = (f"import sys, train_dpo as t\nkeep = t.save_state\ndef cut(out, step, data):\n    keep(out, step, data)\n    sys.exit('lost')\n"
+            "t.save_state = cut\nt.main()")
+    args = [*cmd[2:cmd.index("--out") + 1], str(tmp_path / "cut"), *cmd[cmd.index("--out") + 2:]]
+    p = subprocess.run([sys.executable, "-c", code, *args], capture_output=True, text=True, cwd=ROOT / "scripts")
+    assert "lost" in p.stderr and (tmp_path / f"cut/state-{first}/state.pt").exists() and not (tmp_path / "cut/summary.json").exists()
+    other = subprocess.run([*cmd[:2], *args, "--beta", "0.2"], capture_output=True, text=True)
+    assert other.returncode and "['beta']" in other.stderr
+    p = subprocess.run([*cmd[:2], *args], capture_output=True, text=True)
+    assert p.returncode == 0 and f"continues after step {first}" in p.stdout, p.stderr[-2000:]
+    for f in ("adapter_model.safetensors", "tool_tokens.safetensors"):
+        x, y = load_file(full / f), load_file(tmp_path / f"cut/step-{last['step']}" / f)
+        assert all(torch.allclose(x[k].float(), y[k].float(), atol=1e-6) for k in x)
+    assert [h["step"] for h in json.loads((tmp_path / "cut/summary.json").read_text())["history"]] == [h["step"] for h in s["history"]]
     (tmp_path / "val_pairs.jsonl").write_text(json.dumps(row(10)) + "\n")  # a training prompt among the held-out ones is refused
     p = subprocess.run([*cmd[:cmd.index("--out") + 1], str(tmp_path / "run2")], capture_output=True, text=True)
     assert p.returncode and "held-out prompt" in p.stderr

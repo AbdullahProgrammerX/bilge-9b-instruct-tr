@@ -5,6 +5,8 @@ loss = -log sigmoid(beta * ((chosen - rejected) now - (chosen - rejected) of v0.
 Against damage and overfitting: the reference is v0.2 itself, so every step away from it has a price; the small NLL term keeps
 the right answers likely (plain DPO can lower both); no dropout, so the first step starts exactly at the reference; the held-out
 pairs are measured at every save; every save stays, and the best one is chosen by answers to held-out prompts, not by this loss.
+Started again after a lost session, it continues from the newest save (state-N: optimizer, schedule, reference values) and
+refuses to do so with other pairs or settings. Nothing is random after the batch plan, so the result is the same run.
 
   python scripts/train_dpo.py --model $MODEL --adapter v02/adapter --data data/pref --out run
 """
@@ -15,6 +17,7 @@ import hashlib
 import json
 import math
 import random
+import shutil
 import sys
 import time
 from collections import defaultdict
@@ -70,6 +73,22 @@ def dpo_loss(lp, count, ref, beta: float, sft: float):
     return (-F.logsigmoid(margin) - sft * c / count.chunk(2)[0]).mean(), margin.detach()
 
 
+def save_state(out: Path, step: int, data: dict) -> None:
+    """Written under another name first, so that a folder called state-N is always complete. Only the newest one stays."""
+    tmp = out / "state.tmp"
+    tmp.mkdir(exist_ok=True)
+    torch.save(data, tmp / "state.pt")
+    tmp.rename(out / f"state-{step}")
+    for d in out.glob("state-*"):
+        if d.name != f"state-{step}":
+            shutil.rmtree(d, ignore_errors=True)
+
+
+def newest_state(out: Path) -> tuple[int, dict | None]:
+    steps = sorted(int(d.name.split("-")[1]) for d in out.glob("state-*") if (d / "state.pt").exists() and (out / f"step-{d.name.split('-')[1]}").exists())
+    return (steps[-1], torch.load(out / f"state-{steps[-1]}/state.pt", map_location="cpu", weights_only=True)) if steps else (0, None)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
@@ -94,6 +113,12 @@ def main() -> None:
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     if (a.out / "summary.json").exists():
         sys.exit(f"{a.out} already holds a finished run")
+    done, state = newest_state(a.out)
+    run = {k: str(v) for k, v in vars(a).items() if k not in ("out", "model", "adapter", "data")}
+    run |= {f: hashlib.sha256((a.data / f"{f}.jsonl").read_bytes()).hexdigest() for f in ("pairs", "val_pairs")}
+    run["adapter"] = hashlib.sha256((Path(a.adapter) / "adapter_model.safetensors").read_bytes()).hexdigest()
+    if state and state["run"] != run:
+        sys.exit(f"{a.out} belongs to a run with other pairs or settings: {[k for k in run if run[k] != state['run'].get(k)]}")
     torch.manual_seed(a.seed)
     dev, dtype = "cuda" if torch.cuda.is_available() else "cpu", getattr(torch, a.dtype)
     tok = AutoTokenizer.from_pretrained(a.model)
@@ -106,10 +131,11 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained(a.model, dtype=dtype, quantization_config=quant, device_map={"": dev}, attn_implementation="sdpa")
     model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
-    cfg = LoraConfig.from_pretrained(a.adapter)
+    start = a.out / f"step-{done}" if state else a.adapter
+    cfg = LoraConfig.from_pretrained(start)
     cfg.lora_dropout, cfg.inference_mode = 0.0, False
-    model = PeftModel.from_pretrained(model, a.adapter, config=cfg, is_trainable=True)
-    if not tool_tokens.load_into(model, a.adapter, trainable=True):
+    model = PeftModel.from_pretrained(model, start, config=cfg, is_trainable=True)
+    if not tool_tokens.load_into(model, start, trainable=True):
         sys.exit("the adapter has no tool-token rows")
     params = [p for p in model.parameters() if p.requires_grad]
     for p in params:
@@ -129,10 +155,16 @@ def main() -> None:
         model.train()
 
     t0 = time.time()
-    measure(train + val)
-    for x in train + val:
-        x["ref"] = x["now"]
-    print(f"{len(train)} pairs, {len(val)} held out; reference measured in {(time.time() - t0) / 60:.1f} min", flush=True)
+    if state:
+        for x, ref in zip(train + val, state["ref"], strict=True):
+            x["ref"] = tuple(ref)
+        print(f"continues after step {done}", flush=True)
+    else:
+        measure(train + val)
+        for x in train + val:
+            x["ref"] = x["now"]
+        print(f"{len(train)} pairs, {len(val)} held out; reference measured in {(time.time() - t0) / 60:.1f} min", flush=True)
+    measured = time.time() - t0
     plan = [b for e in range(a.epochs) for b in batches(train, a.batch, a.seed + e)]
     steps = min(a.max_steps or math.inf, math.ceil(len(plan) / a.grad_accum))
     marks = {round(steps * (i + 1) / a.saves) for i in range(a.saves)}
@@ -140,7 +172,10 @@ def main() -> None:
     opt = torch.optim.AdamW(params, lr=a.lr, weight_decay=0.0)
     sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: (s + 1) / warm if s < warm else 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, steps - warm))))
     a.out.mkdir(parents=True, exist_ok=True)
-    history = []
+    history, before = (state["history"], state["seconds"]) if state else ([], 0.0)
+    if state:
+        opt.load_state_dict(state["opt"])
+        sched.load_state_dict(state["sched"])
 
     def evaluate(step: int) -> dict:
         measure(val)
@@ -160,10 +195,13 @@ def main() -> None:
         tool_tokens.save(model, d)
         history.append(evaluate(step))
         (a.out / "history.json").write_text(json.dumps(history, indent=1), encoding="utf-8")
+        save_state(a.out, step, {"run": run, "opt": opt.state_dict(), "sched": sched.state_dict(), "ref": [list(x["ref"]) for x in train + val],
+                                 "history": history, "seconds": before + time.time() - t0})
         print("SAVED", json.dumps(history[-1], ensure_ascii=False), flush=True)
 
-    t1, seen = time.time(), 0
-    for step in range(1, steps + 1):
+    t1, seen, step_seconds = time.time(), 0, []
+    for step in range(done + 1, steps + 1):
+        t_step = time.time()
         group = plan[(step - 1) * a.grad_accum:step * a.grad_accum]
         pairs = sum(map(len, group))
         total, won = 0.0, 0
@@ -183,11 +221,14 @@ def main() -> None:
         opt.zero_grad(set_to_none=True)
         s = time.time() - t1
         if step % 5 == 0 or step == 1:
-            print(f"step {step}/{steps} loss {total:.4f} improved {won}/{pairs} grad {norm:.2f} {seen / s:.0f} tokens/s, {s / step * (steps - step) / 60:.0f} min left", flush=True)
+            print(f"step {step}/{steps} loss {total:.4f} improved {won}/{pairs} grad {norm:.2f} {seen / s:.0f} tokens/s, {s / (step - done) * (steps - step) / 60:.0f} min left", flush=True)
+        step_seconds.append(time.time() - t_step)
         if step in marks:
             save(step)
     out = {"args": {k: str(v) if isinstance(v, Path) else v for k, v in vars(a).items()}, "pairs": len(train), "held_out_pairs": len(val), "steps": steps,
-           "pairs_sha256": hashlib.sha256((a.data / "pairs.jsonl").read_bytes()).hexdigest(), "hours": round((time.time() - t0) / 3600, 3),
+           "pairs_sha256": hashlib.sha256((a.data / "pairs.jsonl").read_bytes()).hexdigest(), "hours": round((before + time.time() - t0) / 3600, 3),
+           "pairs_measured_per_sec": None if state else round((len(train) + len(val)) / measured, 3),
+           "sec_per_step": round(sum(step_seconds[1:]) / len(step_seconds[1:]), 3) if len(step_seconds) > 1 else None,
            "max_gpu_mem_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2) if dev == "cuda" else None, "history": history}
     (a.out / "summary.json").write_text(json.dumps(out, indent=1), encoding="utf-8")
     print("DONE", json.dumps({k: out[k] for k in ("pairs", "steps", "hours", "max_gpu_mem_gb")}), flush=True)
