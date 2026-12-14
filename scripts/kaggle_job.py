@@ -134,6 +134,26 @@ JOBS = {
             "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary",
         ],
     },
+    "sezgitest_v02": {
+        "title": "sezgi-v02-testler",
+        "about": ("Sezgi v0.2 (log 034): the 329 locked questions of the skill test on one T4; on the other, the benchmarks of the "
+                  "training day again, because the older models were measured on a T4 and v0.2 on an A100."),
+        "datasets": ["sezgi-v02-adapter"],
+        "inline": ["scripts/evaluate.py", "scripts/run_sezgitest.py", "bilgetr/sezgitest.py", "eval/sezgitest/items.jsonl"],
+        "mkdir": ["eval/sezgitest"],
+        "steps": [
+            "IN=$(dirname $(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name adapter_model.safetensors | head -1))); ls -l $IN $IN/adapter $IN/eval_data\n"
+            "echo \"d154bad72981a1cf3b65b19d1e960ee3eadbf1028267aa6a611acf33bfe625ca  $IN/adapter/adapter_model.safetensors\" | sha256sum -c\n"
+            "mkdir -p /kaggle/working/sezgitest /kaggle/working/t4\n"
+            "CUDA_VISIBLE_DEVICES=0 " + SKILL.format(model="$MODEL --adapter $IN/adapter", tag="sezgi-v02") + " & A=$!\n"
+            "CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0 python scripts/evaluate.py --model $MODEL --adapter $IN/adapter --tag sezgi-v02 "
+            "--data $IN/eval_data --tasks tooltr gsm8k arc hellaswag piqa --limit gsm8k=400 --out /kaggle/working/t4 > /kaggle/working/t4/sezgi-v02.log 2>&1 & B=$!\n"
+            # one failed half must not discard the other one
+            "wait $A || { echo 'SKILL TEST FAILED'; tail -40 /kaggle/working/sezgitest/sezgi-v02.log; }\n"
+            "wait $B || { echo 'BENCHMARKS FAILED'; tail -40 /kaggle/working/t4/sezgi-v02.log; }",
+            "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary; python scripts/evaluate.py --out /kaggle/working/t4 --summary",
+        ],
+    },
     "translate_test": {
         "title": "sezgi-ceviri-deneme",
         "about": "Trial of scripts/translate_gsm8k.py on the CPU (no GPU quota): 30 items with each Gemma 4 model (log 028).",
