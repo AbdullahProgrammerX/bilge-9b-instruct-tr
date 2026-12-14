@@ -40,6 +40,8 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [034](#034--v02-is-trained-tool-calling-much-better-science-slightly-better-maths-unchanged-and-a-bias-towards-option-a) | 2026-12-14 | Training, evaluation | v0.2 trained in 8.6 hours, validation loss 1.193; tool test 69.4 % (v0.1: 48.1 %), ARC +3 points, maths unchanged, HellaSwag behind Mert-Bilge with a bias towards option A; it still invents missing values in most incomplete requests |
 | [035](#035--skill-test-automatic-part-v02-is-level-with-v01-and-behind-mert-bilge-the-a100-results-hold-on-a-t4) | 2026-12-14 | Evaluation | All checks passed in 98 of 159 skill-test questions (v0.1: 99, Mert-Bilge: 112); the benchmark results of the A100 repeat on a T4; blind scoring page for the author |
 | [036](#036--the-authors-blind-scores-no-measurable-difference-between-v01-v02-and-mert-bilge-on-16-open-questions) | 2026-12-14 | Evaluation | 48 answers scored without model names: v0.1 21, v0.2 19, Mert-Bilge 23 of 32 points, no significant difference; the proven gain of v0.2 is tool calling |
+| [037](#037--the-new-mert-bilge-kıvılcım-is-ahead-of-v02-on-arc-and-hellaswag-v02-is-ahead-on-tools-part-of-the-gap-is-answer-form) | 2026-12-14 | Evaluation, data inspection | Kıvılcım (new Mert-Bilge) against v0.2: ARC 69.4 to 63.1 and HellaSwag 68.3 to 58.0, tools 43.8 to 69.4, no significant difference on PIQA, GSM8K and the skill test; much of the ARC gap lies in items where v0.2 does not want to answer with a letter |
+| [038](#038--prompt-pool-for-the-preference-training-5000-prompts-whose-answers-a-program-can-check) | 2026-12-14 | Data | 5,000 prompts in nine groups whose answers a program can check; benchmark and test questions excluded; nothing generated or trained yet |
 
 ---
 
@@ -1262,3 +1264,74 @@ v0.2 against v0.1: 2 questions better, 3 worse, 11 equal (exact sign-flip test, 
 **Limit.** One judge, one sample. The other answers have not been judged.
 
 **Next.** The author decides: release v0.2 as it is, with these results, or first try one short corrective training against repetition and invented values.
+
+## 037 · The new Mert-Bilge (Kıvılcım) is ahead of v0.2 on ARC and HellaSwag, v0.2 is ahead on tools; part of the gap is answer form
+**Date:** 2026-12-14 · **Stage:** Evaluation, data inspection
+
+**Why.** Mert-Bilge was renamed `merterbak/Kivilcim-Bilge-9B-Instruct-TR` and got new weights on 2026-12-13. Its model card describes 200,233 conversations, two epochs and a preference training (DPO) with 1,957 pairs. All "Mert-Bilge" results up to log 036 belong to the older version.
+
+**Run (E08).** Kaggle, two T4s, revision `18219d3c`, its own chat template, the same items and 4-bit setting as v0.2. Comparison: `scripts/compare_rival.py`, `docs/runs/kivilcim/comparison.json`.
+
+| Test | Items | **v0.2** | Mert-Bilge, old | Kıvılcım | Kıvılcım against v0.2 |
+|---|---|---|---|---|---|
+| ARC | 1,172 | 63.1 % | 59.9 % | **69.4 %** | +6.3, p < 0.001 |
+| HellaSwag | 1,554 | 58.0 % | 68.7 % | **68.3 %** | +10.3, p < 0.001 |
+| PIQA | 1,838 | 69.5 % | 70.8 % | 69.0 % | −0.5, p = 0.64 |
+| GSM8K | 400 | 64.8 % | 66.0 % | 68.2 % | +3.5, p = 0.14 |
+| Own tool test | 160 | **69.4 %** | 41.9 % | 43.8 % | −25.6, p < 0.001 |
+| Skill test, automatic part | 159 | 98 | 112 | 103 | 23 won, 18 lost, p = 0.53 |
+
+**Tools in detail** (v0.2 / Kıvılcım): complete requests 44 / 20 of 50, missing value 15 / 20 of 50, two calls 13 / 0 of 15, no tool needed 25 / 27 of 30, after a result 14 / 3 of 15, pairs 15 / 4 of 50.
+
+**Where the ARC gap comes from.** The question ends with "write only the letter". In 413 of the 1,172 ARC items, v0.2's most likely first token is not a letter; Kıvılcım's always is.
+
+| ARC items | Number | v0.2 | Kıvılcım |
+|---|---|---|---|
+| v0.2 wants to start with a letter | 759 | 70.4 % | 72.1 % |
+| v0.2 wants to start with something else | 413 | 49.6 % | 64.4 % |
+
+About 61 of the 74 items between the two models lie in the second group. In HellaSwag it is about 87 of 160. So v0.2 often does not follow the instruction about the answer form, and the test then forces a letter. This is a hypothesis, not a proof: these items are also harder for Kıvılcım, and nobody has read what v0.2 would write instead.
+
+**Inspection of the v0.2 training data.**
+- *Repetition.* 354 of about 303,000 answers were flagged. The sampled ones were mostly legitimate (songs, tables, code), and sampled answers without final punctuation were complete. The data does not explain the loops.
+- *Missing values.* About 11,200 tool conversations call at once; about 1,103 ask for a value first. The asking examples exist, but they are one in eleven. An earlier statement in this project that there were none was wrong: it had looked at one source only.
+
+**Conclusion.** Removing rows or adding more of the same kind is unlikely to help. The next attempt is a preference training on v0.2's own answers: several answers to one prompt, right and wrong separated by automatic checks.
+
+**Consequence for honesty.** The plan now reacts to errors seen in ARC, HellaSwag, the tool test and the skill test. Their questions stay out of training, but they are no longer untouched tests for the next version. This will be stated with its results, and a benchmark not used so far will be added.
+
+**Limits.** The p values are not corrected for the number of comparisons. The open answers of Kıvılcım have not been judged.
+
+**Next.** A prompt pool for the preference data, with counts and examples for the author's approval before any training.
+
+## 038 · Prompt pool for the preference training: 5,000 prompts whose answers a program can check
+**Date:** 2026-12-14 · **Stage:** Data
+
+**Aim.** v0.2 will write several answers to each prompt, and automatic checks will separate right from wrong ones. This step (D14) collects the prompts only. No answer has been generated and nothing has been trained.
+
+| Group | Prompts | Right means |
+|---|---|---|
+| Maths (translated GSM8K training problems) | 900 | the known final number |
+| Rules about the form of the answer | 1,200 | the rule is kept (13 kinds, code of the skill test) |
+| Rule given in the first turn, question later | 250 | the same |
+| Detail of the first turn asked for later | 150 | the detail is in the answer |
+| Multiple choice, only the letter wanted | 600 | exactly one letter, the right one |
+| Tool call with all values present | 500 | the right tool with the values of the request |
+| Tool call with a missing value | 600 | asks, does not call |
+| Tools offered, none needed | 300 | does not call |
+| Ordinary questions | 500 | finishes without endless repetition |
+
+**Sources.** The v0.2 training pool, and EuroMultiSynth questions not used so far. Validation rows were not used. Prompts that share long word sequences with a benchmark, or seven words in a row with the tool test or the skill test, are dropped (2 cases). Counts: `docs/data_pref_prompts.json`, script: `scripts/build_pref_prompts.py`.
+
+**Corrected after reading the first draft.**
+- Requests that only needed a confirmation had been counted as "missing value". Now the later call must use a required value that appears only in the second message: 783 candidates instead of 1,402.
+- About 70 % of the unused EuroMultiSynth questions mention Istanbul. They now get at most one place in eight.
+- Some prompts named two home cities. They are removed.
+
+**Limits.**
+- The rule kinds resemble those of the skill test and use the same checking code. The questions differ, but a gain there will partly be practice in the same kind of task.
+- The right letters and the reference answers come from the training data; a few may be wrong.
+- The checks say nothing about style or truth of open answers.
+- Code is missing: there are no Turkish programming questions with tests in the pool yet.
+
+**Next.** The author looks at the examples. After approval v0.2 writes the answers on Kaggle; the pairs are shown again before training.

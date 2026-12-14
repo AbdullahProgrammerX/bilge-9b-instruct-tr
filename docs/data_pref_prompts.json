@@ -1,0 +1,52 @@
+{
+ "kept": {
+  "math": 900,
+  "rules": 1200,
+  "keep_rule": 250,
+  "recall": 150,
+  "letter": 600,
+  "tool_call": 500,
+  "tool_ask": 600,
+  "tool_none": 300,
+  "open": 500
+ },
+ "total": 5000,
+ "candidates": {
+  "tool_none": 2735,
+  "open": 14541,
+  "tool_call": 3728,
+  "math": 6803,
+  "letter": 1420,
+  "tool_ask": 783,
+  "unused EuroMultiSynth questions without a rule of their own": 29701,
+  "of these about Istanbul": 20813,
+  "rules": 1201,
+  "keep_rule": 251,
+  "recall": 150
+ },
+ "dropped": {
+  "own tests": 2
+ },
+ "letters": {
+  "E": 81,
+  "C": 144,
+  "A": 114,
+  "D": 103,
+  "B": 158
+ },
+ "rule_kinds": {
+  "yasak_harf+kelime": 108,
+  "biter": 96,
+  "soru_cumlesi+cumle": 124,
+  "madde+madde_kelime+satir": 103,
+  "json": 114,
+  "baslar": 113,
+  "kelime": 189,
+  "madde+satir": 105,
+  "cumle": 87,
+  "paragraf": 98,
+  "tablo": 110,
+  "rakam_yok": 120,
+  "baslik_yok+madde": 83
+ }
+}

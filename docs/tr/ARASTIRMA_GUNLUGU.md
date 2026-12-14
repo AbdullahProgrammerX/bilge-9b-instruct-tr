@@ -40,6 +40,8 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [034](#034--v02-eğitildi-araç-çağırma-çok-daha-iyi-fen-biraz-daha-iyi-matematik-aynı-a-şıkkına-kayma-var) | 2026-12-14 | Eğitim, değerlendirme | v0.2, 8,6 saatte eğitildi, doğrulama kaybı 1,193; araç testi %69,4 (v0.1: %48,1), ARC +3 puan, matematik aynı, HellaSwag'de A şıkkına kaymayla Mert-Bilge'nin gerisinde; bilgisi eksik isteklerin çoğunda hâlâ değer uyduruyor |
 | [035](#035--beceri-testinin-otomatik-bölümü-v02-v01-ile-aynı-düzeyde-ve-mert-bilgenin-gerisinde-a100-sonuçları-t4te-de-geçerli) | 2026-12-14 | Değerlendirme | Beceri testinin 159 sorusundan 98'inde bütün denetimler geçti (v0.1: 99, Mert-Bilge: 112); A100'deki sınav sonuçları T4'te de çıktı; geliştirici için kör puanlama sayfası |
 | [036](#036--geliştiricinin-kör-puanları-16-açık-uçlu-soruda-v01-v02-ve-mert-bilge-arasında-ölçülebilir-fark-yok) | 2026-12-14 | Değerlendirme | 48 cevap model adı görülmeden puanlandı: 32 üzerinden v0.1 21, v0.2 19, Mert-Bilge 23, anlamlı fark yok; v0.2'nin kanıtlanmış kazancı araç çağırma |
+| [037](#037--yeni-mert-bilge-kıvılcım-arc-ve-hellaswagda-v02nin-önünde-v02-araç-kullanmada-önde-farkın-bir-bölümü-cevap-biçiminden) | 2026-12-14 | Değerlendirme, veri incelemesi | Kıvılcım (yeni Mert-Bilge), v0.2'ye karşı: ARC 69,4'e 63,1 ve HellaSwag 68,3'e 58,0, araçlar 43,8'e 69,4; PIQA, GSM8K ve beceri testinde anlamlı fark yok; ARC farkının çoğu, v0.2'nin harfle cevap vermek istemediği sorularda |
+| [038](#038--tercih-eğitiminin-soru-havuzu-cevabını-bir-programın-denetleyebildiği-5000-soru) | 2026-12-14 | Veri | Cevabını bir programın denetleyebildiği dokuz türde 5.000 soru; sınav ve test soruları dışarıda; henüz cevap üretilmedi, eğitim yapılmadı |
 
 ---
 
@@ -1262,3 +1264,74 @@ v0.2, v0.1'e karşı: 2 soruda daha iyi, 3 soruda daha kötü, 11 soruda eşit (
 **Sınır.** Tek yargıç, tek örneklem. Diğer cevaplar henüz puanlanmadı.
 
 **Sırada.** Geliştirici karar verecek: v0.2'yi bu sonuçlarla olduğu gibi yayımlamak ya da önce tekrara ve uydurulan değerlere karşı kısa bir düzeltme eğitimi denemek.
+
+## 037 · Yeni Mert-Bilge (Kıvılcım) ARC ve HellaSwag'da v0.2'nin önünde, v0.2 araç kullanmada önde; farkın bir bölümü cevap biçiminden
+**Tarih:** 2026-12-14 · **Aşama:** Değerlendirme, veri incelemesi
+
+**Neden?** Mert-Bilge'nin adı `merterbak/Kivilcim-Bilge-9B-Instruct-TR` oldu ve 2026-12-13'te yeni ağırlıklar yüklendi. Model kartına göre 200.233 konuşma, iki tur ve 1.957 çiftle tercih eğitimi (DPO) kullanılmış. Günlük 036'ya kadarki bütün "Mert-Bilge" sonuçları eski sürüme ait.
+
+**Çalışma (E08).** Kaggle, iki T4, sürüm `18219d3c`, kendi sohbet şablonu, v0.2 ile aynı sorular ve aynı 4 bit ayarı. Karşılaştırma: `scripts/compare_rival.py`, `docs/runs/kivilcim/comparison.json`.
+
+| Test | Soru | **v0.2** | Mert-Bilge, eski | Kıvılcım | Kıvılcım, v0.2'ye karşı |
+|---|---|---|---|---|---|
+| ARC | 1.172 | %63,1 | %59,9 | **%69,4** | +6,3, p < 0,001 |
+| HellaSwag | 1.554 | %58,0 | %68,7 | **%68,3** | +10,3, p < 0,001 |
+| PIQA | 1.838 | %69,5 | %70,8 | %69,0 | −0,5, p = 0,64 |
+| GSM8K | 400 | %64,8 | %66,0 | %68,2 | +3,5, p = 0,14 |
+| Kendi araç testimiz | 160 | **%69,4** | %41,9 | %43,8 | −25,6, p < 0,001 |
+| Beceri testi, otomatik bölüm | 159 | 98 | 112 | 103 | 23 kazandı, 18 kaybetti, p = 0,53 |
+
+**Araçlar ayrıntılı** (v0.2 / Kıvılcım): eksiksiz istek 50'de 44 / 20, eksik bilgi 50'de 15 / 20, iki çağrı 15'te 13 / 0, araç gerekmeyen 30'da 25 / 27, sonuç geldikten sonra 15'te 14 / 3, çiftler 50'de 15 / 4.
+
+**ARC farkı nereden geliyor?** Soru "Yalnızca doğru seçeneğin harfini yaz" diye bitiyor. 1.172 ARC sorusunun 413'ünde v0.2'nin en olası ilk parçası harf değil; Kıvılcım'da her zaman harf.
+
+| ARC soruları | Sayı | v0.2 | Kıvılcım |
+|---|---|---|---|
+| v0.2 harfle başlamak istiyor | 759 | %70,4 | %72,1 |
+| v0.2 başka bir şeyle başlamak istiyor | 413 | %49,6 | %64,4 |
+
+İki model arasındaki 74 soruluk farkın yaklaşık 61'i ikinci grupta. HellaSwag'da bu, 160 sorunun yaklaşık 87'si. Yani v0.2 cevap biçimiyle ilgili talimata sık sık uymuyor, test de onu harf seçmeye zorluyor. Bu bir varsayım, kanıt değil: bu sorular Kıvılcım için de daha zor ve v0.2'nin onun yerine ne yazacağını henüz kimse okumadı.
+
+**v0.2 eğitim verisinin incelenmesi.**
+- *Tekrar.* Yaklaşık 303.000 cevaptan 354'ü işaretlendi. Bakılan örneklerin çoğu yerindeydi (şarkı, tablo, kod); sonunda noktalama olmayan örnek cevaplar da tamdı. Döngüleri veri açıklamıyor.
+- *Eksik bilgi.* Yaklaşık 11.200 araç konuşması hemen çağrı yapıyor; yaklaşık 1.103'ü önce eksik bilgiyi soruyor. Soran örnekler var, ama on birde bir. Bu projede daha önce söylenen "hiç yok" ifadesi yanlıştı: yalnızca tek kaynağa bakılmıştı.
+
+**Sonuç.** Satır silmenin ya da aynı türden veri eklemenin işe yaraması beklenmiyor. Sıradaki deneme, v0.2'nin kendi cevaplarıyla tercih eğitimi: bir soruya birkaç cevap, doğru ile yanlış otomatik denetimlerle ayrılacak.
+
+**Dürüstlük açısından sonucu.** Plan artık ARC, HellaSwag, araç testi ve beceri testinde görülen hatalara göre kuruluyor. Bu testlerin soruları eğitime girmiyor, ama sonraki sürüm için el değmemiş test de sayılmazlar. Bu, sonuçlarla birlikte yazılacak ve şimdiye kadar kullanılmamış bir test eklenecek.
+
+**Sınırlar.** p değerleri karşılaştırma sayısına göre düzeltilmedi. Kıvılcım'ın açık uçlu cevapları puanlanmadı.
+
+**Sırada.** Tercih verisi için soru havuzu; eğitimden önce sayılar ve örneklerle geliştiricinin onayına sunulacak.
+
+## 038 · Tercih eğitiminin soru havuzu: cevabını bir programın denetleyebildiği 5.000 soru
+**Tarih:** 2026-12-14 · **Aşama:** Veri
+
+**Amaç.** v0.2 her soruya birkaç cevap yazacak, otomatik denetimler doğruyu yanlıştan ayıracak. Bu adımda (D14) yalnızca sorular toplandı. Henüz cevap üretilmedi, eğitim yapılmadı.
+
+| Tür | Soru | Doğru sayılma ölçütü |
+|---|---|---|
+| Matematik (çevrilmiş GSM8K eğitim soruları) | 900 | bilinen son sayı |
+| Cevabın biçimiyle ilgili kurallar | 1.200 | kurala uyulması (13 tür, beceri testinin kodu) |
+| Kural ilk mesajda, soru sonra | 250 | aynısı |
+| İlk mesajdaki bilginin sonradan sorulması | 150 | bilginin cevapta geçmesi |
+| Çoktan seçmeli, yalnızca harf isteniyor | 600 | tek ve doğru harf |
+| Bütün bilgileri tam araç isteği | 500 | doğru araç, istekteki değerler |
+| Bilgisi eksik araç isteği | 600 | çağrı yapmadan sorması |
+| Araç tanımlı ama gerekmiyor | 300 | çağrı yapmaması |
+| Sıradan sorular | 500 | sonsuz tekrara düşmeden bitmesi |
+
+**Kaynaklar.** v0.2'nin eğitim havuzu ve EuroMultiSynth'in şimdiye kadar kullanılmamış soruları. Doğrulama satırları kullanılmadı. Bir sınavla uzun kelime dizileri, araç testi ya da beceri testiyle art arda yedi kelime paylaşan sorular çıkarılıyor (2 soru). Sayılar: `docs/data_pref_prompts.json`, betik: `scripts/build_pref_prompts.py`.
+
+**İlk taslak okunduktan sonra düzeltilenler.**
+- Yalnızca onay gerektiren istekler "eksik bilgi" sayılmıştı. Artık sonraki çağrının, ancak ikinci mesajda geçen zorunlu bir değer kullanması gerekiyor: 1.402 yerine 783 aday.
+- EuroMultiSynth'in kullanılmamış sorularının yaklaşık %70'i İstanbul'dan söz ediyor. Artık en fazla sekiz sorudan biri öyle.
+- Bazı sorularda iki ayrı oturulan şehir geçiyordu. Bunlar çıkarıldı.
+
+**Sınırlar.**
+- Kural türleri beceri testindekilere benziyor ve aynı denetim kodunu kullanıyor. Sorular farklı, ama oradaki bir kazancın bir bölümü aynı tür görevde alıştırma yapmaktan gelecek.
+- Doğru harfler ve örnek cevaplar eğitim verisinden geliyor; birkaçı yanlış olabilir.
+- Denetimler, açık uçlu cevapların üslubu ya da doğruluğu hakkında bir şey söylemiyor.
+- Kod eksik: havuzda henüz testli Türkçe programlama sorusu yok.
+
+**Sırada.** Geliştirici örneklere bakacak. Onaydan sonra v0.2 cevapları Kaggle'da yazacak; oluşan çiftler eğitimden önce yeniden gösterilecek.

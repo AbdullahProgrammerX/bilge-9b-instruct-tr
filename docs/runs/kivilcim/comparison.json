@@ -1,0 +1,267 @@
+{
+ "benchmarks": {
+  "arc": {
+   "accuracy": {
+    "kivilcim": 0.6936860068259386,
+    "sezgi-v02": 0.6305460750853242,
+    "mert-bilge-old": 0.5989761092150171
+   },
+   "kivilcim vs sezgi-v02": {
+    "n": 1172,
+    "only_first": 158,
+    "only_second": 84,
+    "diff": 0.06313993174061433,
+    "ci95": [
+     0.03737656447373352,
+     0.08890329900749513
+    ],
+    "p": 2.2701393590541096e-06
+   },
+   "kivilcim vs mert-bilge-old": {
+    "n": 1172,
+    "only_first": 184,
+    "only_second": 73,
+    "diff": 0.0947098976109215,
+    "ci95": [
+     0.06845407396958224,
+     0.12096572125226075
+    ],
+    "p": 3.1329591635896274e-12
+   }
+  },
+  "hellaswag": {
+   "accuracy": {
+    "kivilcim": 0.6833976833976834,
+    "sezgi-v02": 0.5804375804375804,
+    "mert-bilge-old": 0.6866151866151866
+   },
+   "kivilcim vs sezgi-v02": {
+    "n": 1554,
+    "only_first": 234,
+    "only_second": 74,
+    "diff": 0.10296010296010295,
+    "ci95": [
+     0.08142514692590253,
+     0.12449505899430338
+    ],
+    "p": 1.6821069081237745e-20
+   },
+   "kivilcim vs mert-bilge-old": {
+    "n": 1554,
+    "only_first": 169,
+    "only_second": 174,
+    "diff": -0.0032175032175032173,
+    "ci95": [
+     -0.026575840866466333,
+     0.0201408344314599
+    ],
+    "p": 0.8290427375754543
+   }
+  },
+  "piqa": {
+   "accuracy": {
+    "kivilcim": 0.690424374319913,
+    "sezgi-v02": 0.6953210010881393,
+    "mert-bilge-old": 0.7078346028291621
+   },
+   "kivilcim vs sezgi-v02": {
+    "n": 1838,
+    "only_first": 139,
+    "only_second": 148,
+    "diff": -0.004896626768226333,
+    "ci95": [
+     -0.022960803209358317,
+     0.013167549672905654
+    ],
+    "p": 0.6368426841662184
+   },
+   "kivilcim vs mert-bilge-old": {
+    "n": 1838,
+    "only_first": 216,
+    "only_second": 248,
+    "diff": -0.017410228509249184,
+    "ci95": [
+     -0.040366886707529165,
+     0.005546429689030793
+    ],
+    "p": 0.15003283235754453
+   }
+  },
+  "gsm8k": {
+   "accuracy": {
+    "kivilcim": 0.6825,
+    "sezgi-v02": 0.6475,
+    "mert-bilge-old": 0.66
+   },
+   "kivilcim vs sezgi-v02": {
+    "n": 400,
+    "only_first": 46,
+    "only_second": 32,
+    "diff": 0.035,
+    "ci95": [
+     -0.00813948423428356,
+     0.07813948423428357
+    ],
+    "p": 0.14053828626952244
+   },
+   "kivilcim vs mert-bilge-old": {
+    "n": 400,
+    "only_first": 42,
+    "only_second": 33,
+    "diff": 0.0225,
+    "ci95": [
+     -0.01987791848356877,
+     0.06487791848356877
+    ],
+    "p": 0.3556992390814875
+   }
+  },
+  "tooltr": {
+   "accuracy": {
+    "kivilcim": 0.4375,
+    "sezgi-v02": 0.69375,
+    "mert-bilge-old": 0.41875
+   },
+   "kivilcim vs sezgi-v02": {
+    "n": 160,
+    "only_first": 15,
+    "only_second": 56,
+    "diff": -0.25625,
+    "ci95": [
+     -0.3515277170138695,
+     -0.16097228298613048
+    ],
+    "p": 1.0414019304757919e-06
+   },
+   "kivilcim vs mert-bilge-old": {
+    "n": 160,
+    "only_first": 26,
+    "only_second": 23,
+    "diff": 0.01875,
+    "ci95": [
+     -0.06695076711660754,
+     0.10445076711660754
+    ],
+    "p": 0.7754496546815659
+   }
+  }
+ },
+ "letter_first": {
+  "arc, v0.2 letter first: True": {
+   "items": 759,
+   "sezgi-v02": 0.7035573122529645,
+   "kivilcim": 0.7206851119894598
+  },
+  "arc, v0.2 letter first: False": {
+   "items": 413,
+   "sezgi-v02": 0.4963680387409201,
+   "kivilcim": 0.6440677966101694
+  },
+  "hellaswag, v0.2 letter first: True": {
+   "items": 939,
+   "sezgi-v02": 0.6379126730564431,
+   "kivilcim": 0.7156549520766773
+  },
+  "hellaswag, v0.2 letter first: False": {
+   "items": 615,
+   "sezgi-v02": 0.4926829268292683,
+   "kivilcim": 0.6341463414634146
+  },
+  "piqa, v0.2 letter first: True": {
+   "items": 1822,
+   "sezgi-v02": 0.6964873765093305,
+   "kivilcim": 0.6904500548847421
+  },
+  "piqa, v0.2 letter first: False": {
+   "items": 16,
+   "sezgi-v02": 0.5625,
+   "kivilcim": 0.6875
+  }
+ },
+ "tools": {
+  "kivilcim": {
+   "full": "20/50",
+   "missing": "20/50",
+   "multi": "0/15",
+   "none": "27/30",
+   "followup": "3/15",
+   "pairs": "4/50"
+  },
+  "sezgi-v02": {
+   "full": "44/50",
+   "missing": "15/50",
+   "multi": "13/15",
+   "none": "25/30",
+   "followup": "14/15",
+   "pairs": "15/50"
+  },
+  "mert-bilge-old": {
+   "full": "7/50",
+   "missing": "26/50",
+   "multi": "1/15",
+   "none": "28/30",
+   "followup": "5/15",
+   "pairs": "4/50"
+  }
+ },
+ "skill_test": {
+  "passed": {
+   "kivilcim": "103/159",
+   "bilge-base": "54/159",
+   "sezgi-v01": "99/159",
+   "sezgi-v02": "98/159",
+   "mert-bilge": "112/159"
+  },
+  "unfinished": {
+   "kivilcim": 3,
+   "bilge-base": 218,
+   "sezgi-v01": 7,
+   "sezgi-v02": 7,
+   "mert-bilge": 0
+  },
+  "kivilcim vs bilge-base": {
+   "n": 159,
+   "only_first": 59,
+   "only_second": 10,
+   "diff": 0.3081761006289308,
+   "ci95": [
+    0.21767563871717757,
+    0.39867656254068407
+   ],
+   "p": 1.3765197153783534e-09
+  },
+  "kivilcim vs sezgi-v01": {
+   "n": 159,
+   "only_first": 23,
+   "only_second": 19,
+   "diff": 0.025157232704402517,
+   "ci95": [
+    -0.05463538245178046,
+    0.1049498478605855
+   ],
+   "p": 0.6439689563703723
+  },
+  "kivilcim vs sezgi-v02": {
+   "n": 159,
+   "only_first": 23,
+   "only_second": 18,
+   "diff": 0.031446540880503145,
+   "ci95": [
+    -0.04733355898761519,
+    0.11022664074862148
+   ],
+   "p": 0.5327092552361137
+  },
+  "kivilcim vs mert-bilge": {
+   "n": 159,
+   "only_first": 13,
+   "only_second": 22,
+   "diff": -0.05660377358490566,
+   "ci95": [
+    -0.12899886284813564,
+    0.015791315678324314
+   ],
+   "p": 0.17546524899080396
+  }
+ }
+}

@@ -1,0 +1,20 @@
+{
+ "settings": {
+  "model": "merterbak/Kivilcim-Bilge-9B-Instruct-TR",
+  "revision": "18219d3cc25a50418bae9ac01fffbe78c967c715",
+  "adapter_sha256": null,
+  "template": "own",
+  "quant": "nf4-double",
+  "compute_dtype": "torch.float16",
+  "decoding": "greedy, repetition_penalty 1.0",
+  "max_new": {
+   "gsm8k": 512,
+   "tools": 512,
+   "tooltr": 512
+  },
+  "batch": 8
+ },
+ "gpu": "Tesla T4",
+ "transformers": "5.27.1",
+ "torch": "2.11.0+cu130"
+}
