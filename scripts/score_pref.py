@@ -1,0 +1,141 @@
+"""Separate v0.2's answers to the preference prompts into right, wrong and unsure, and form pairs (log 039).
+
+right    every check of the prompt passes and the model ended the answer itself
+wrong    a check fails in a way a program can be sure about, or the answer repeats itself without end
+unsure   everything else; never used
+
+A pair is one right and one wrong answer OF THE MODEL to the same prompt, at most --per-prompt of them, matched by length so
+that "longer" or "shorter" is not what the model learns. Held-out prompts give no pairs; they measure the result later.
+
+  python scripts/score_pref.py --answers outputs/kaggle_pref_answers/answers.jsonl --out data/pref
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from bilgetr import tooltr  # noqa: E402
+from bilgetr.evalsuite import extract_answer, to_number  # noqa: E402
+from bilgetr.sezgitest import bare, check, lines, numbers, sentences, turkish, words  # noqa: E402
+
+RIGHT, WRONG, UNSURE = "right", "wrong", "unsure"
+
+
+def loops(text: str) -> bool:
+    """The same sentence or line (4+ words) at least four times, or an ending that is one piece repeated."""
+    parts = Counter(bare(x) for x in [*lines(text), *sentences(text)] if len(words(x)) >= 4)
+    once = Counter(bare(x) for x in lines(text) if len(words(x)) >= 4 and len(sentences(x)) == 1)  # counted in both lists
+    if any(n - once[x] >= 4 for x, n in parts.items()):
+        return True
+    return bool(re.search(r"(.{2,120}?)\1{5,}\W*\w{0,20}$", text[-900:], flags=re.S)) and len(set(text[-60:])) > 3
+
+
+def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
+    """(right | wrong | unsure, reason)"""
+    c, g = p["check"], p["group"]
+    if loops(text):
+        return WRONG, "repeats itself"
+    if not done:
+        return UNSURE, "unfinished"
+    if not text.strip():
+        return WRONG, "empty"
+    if not g.startswith("tool") and g != "letter" and not turkish(text):
+        return UNSURE, "not Turkish"
+    if g == "open":
+        return RIGHT, "finished"
+    if g == "math":
+        gold = to_number(c["answer"])
+        if extract_answer(text) == gold:
+            return RIGHT, "number"
+        near = [v for x in [x for x in lines(text) if re.search(r"\d", x)][-2:] for v in numbers(x)]
+        return (UNSURE, "number not last") if gold in near else (WRONG, "number")
+    if g == "letter":
+        return (RIGHT, "letter") if re.fullmatch(r"\W*([A-E])\W*", text) and c["letter"] in text else (WRONG, "letter" if re.fullmatch(r"\W*[A-E]\W*", text) else "form")
+    if g in ("rules", "keep_rule", "recall"):
+        failed = [k for k, ok in check({"kontrol": c}, text).items() if not ok]
+        return (WRONG, "+".join(failed)) if failed else (RIGHT, "rule")
+    names = [(t.get("function") or t)["name"] for t in p["tools"]]
+    calls, format_ok = tooltr.find_calls(text)
+    tried = bool(calls) or tooltr.TOOL_CALL_OPEN in text or any(re.search(rf"\b{re.escape(n)}\s*\(", text) for n in names)
+    if g == "tool_call":
+        if not tried:
+            return (WRONG, "asks although complete") if "?" in text else (UNSURE, "no call")
+        if len(calls) != 1 or not format_ok:
+            return (UNSURE, "several calls") if len(calls) > 1 and format_ok else (WRONG, "format")
+        a = calls[0]["arguments"]
+        if calls[0]["name"] != c["name"]:
+            return WRONG, "wrong tool"
+        bad = [k for k, v in c["values"].items() if tooltr.fold(str(a.get(k, ""))) != tooltr.fold(str(v))]
+        return (WRONG, "wrong value") if bad else (RIGHT, "call")
+    if tried:
+        return WRONG, "calls"
+    if g == "tool_ask":
+        return (RIGHT, "asks") if "?" in text else (UNSURE, "neither asks nor calls")
+    return RIGHT, "no call"
+
+
+def make_pairs(right: list[str], wrong: list[str], n: int) -> list[tuple[str, str]]:
+    """At most n pairs without using an answer twice, closest lengths first."""
+    ranked = sorted(((abs(len(a) - len(b)), a, b) for a in dict.fromkeys(right) for b in dict.fromkeys(wrong)))
+    out, used = [], set()
+    for _, a, b in ranked:
+        if len(out) < n and a not in used and b not in used:
+            out.append((a, b))
+            used |= {a, b}
+    return out
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--answers", type=Path, required=True)
+    ap.add_argument("--prompts", type=Path, default=ROOT / "data/pref/prompts.jsonl")
+    ap.add_argument("--requests", type=Path, default=ROOT / "data/pref/requests.jsonl")
+    ap.add_argument("--out", type=Path, default=ROOT / "data/pref")
+    ap.add_argument("--report", type=Path, default=ROOT / "docs/data_pref_pairs.json")
+    ap.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
+    ap.add_argument("--per-prompt", type=int, default=2)
+    a = ap.parse_args()
+    from transformers import AutoTokenizer
+    tok = AutoTokenizer.from_pretrained(a.model)
+    prompts = {p["id"]: p for p in map(json.loads, open(a.prompts, encoding="utf-8"))}
+    held = {r["id"] for r in map(json.loads, open(a.requests, encoding="utf-8")) if r["held_out"]}
+    answers = defaultdict(list)
+    for d in map(json.loads, open(a.answers, encoding="utf-8")):
+        text = tok.decode(d["tokens"], skip_special_tokens=False).strip()
+        answers[d["id"]].append({"k": d["k"], "text": text, "done": d["done"], **dict(zip(("verdict", "reason"), verdict(prompts[d["id"]], text, d["done"])))})
+    greedy, sampled, why, pairs, solved = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter), [], defaultdict(Counter)
+    with open(a.out / "scored.jsonl", "w", encoding="utf-8", newline="\n") as f:
+        for i, rows in answers.items():
+            g = prompts[i]["group"]
+            f.write(json.dumps({"id": i, "held_out": i in held, "answers": sorted(rows, key=lambda r: r["k"])}, ensure_ascii=False) + "\n")
+            for r in rows:
+                (greedy[g + (" (held out)" if i in held else "")] if r["k"] == 0 else sampled[g])[r["verdict"]] += 1
+                if r["verdict"] != RIGHT:
+                    why[g][f"{r['verdict']}: {r['reason']}"] += 1
+            if i in held:
+                continue
+            right, wrong = ([r["text"] for r in rows if r["verdict"] == v] for v in (RIGHT, WRONG))
+            solved[g]["both" if right and wrong else "only right" if right else "only wrong" if wrong else "none"] += 1
+            pairs += [{"id": i, "group": g, "chosen": x, "rejected": y} for x, y in make_pairs(right, wrong, a.per_prompt)]
+    random.Random(39).shuffle(pairs)
+    (a.out / "pairs.jsonl").write_bytes("".join(json.dumps({**x, "messages": prompts[x["id"]]["messages"], "tools": prompts[x["id"]]["tools"]},
+                                                           ensure_ascii=False) + "\n" for x in pairs).encode())
+    by = defaultdict(list)
+    for x in pairs:
+        by[x["group"]].append(x)
+    report = {"greedy": greedy, "sampled": sampled, "prompts_by_outcome": solved, "reasons": {g: dict(c.most_common(8)) for g, c in why.items()},
+              "pairs": {g: {"pairs": len(v), "prompts": len({x["id"] for x in v}), "mean_characters_chosen": round(sum(len(x["chosen"]) for x in v) / len(v)),
+                            "mean_characters_rejected": round(sum(len(x["rejected"]) for x in v) / len(v))} for g, v in by.items()}, "pairs_total": len(pairs)}
+    a.report.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    print(json.dumps(report, ensure_ascii=False, indent=1))
+
+
+if __name__ == "__main__":
+    main()

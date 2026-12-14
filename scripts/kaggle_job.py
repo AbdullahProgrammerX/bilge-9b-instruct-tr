@@ -239,6 +239,54 @@ JOBS = {
             "--temp 0 --repeat-penalty 1.0 -no-cnv < /dev/null 2>/dev/null; ls -l /kaggle/working",
         ],
     },
+    "gguf_v02": {
+        "title": "sezgi-v02-gguf",
+        "about": ("Merge the v0.2 adapter into Bilge-9B-base and convert it to GGUF (8-bit for writing the preference answers, log 039; "
+                  "Q4_K_M as a release candidate). CPU session: no GPU quota."),
+        "datasets": ["sezgi-v02-adapter"],
+        "gpu": False,
+        "inline": ["bilgetr/chat_template.jinja", "scripts/export_merged.py", "scripts/check_gguf_tokenizer.py"],
+        "steps": [
+            "ADAPTER=$(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name adapter_model.safetensors | head -1))\n"
+            "echo \"d154bad72981a1cf3b65b19d1e960ee3eadbf1028267aa6a611acf33bfe625ca  $ADAPTER/adapter_model.safetensors\" | sha256sum -c\n"
+            "USE_HUB_KERNELS=0 python scripts/export_merged.py --model $MODEL --adapter $ADAPTER --out /tmp/sezgi --dtype float16\n"
+            "mkdir -p /tmp/base_tok && cp $MODEL/*.json /tmp/base_tok/ && rm -rf $MODEL",
+            "cd /tmp && git clone -q --depth 1 --branch b13171 https://github.com/ggml-org/llama.cpp && cd llama.cpp && git log -1 --oneline\n"
+            "pip install -q ./gguf-py\n"
+            "cmake -B build -DCMAKE_BUILD_TYPE=Release -DLLAMA_CURL=OFF > /tmp/cmake.log || { tail -30 /tmp/cmake.log; exit 1; }\n"
+            "cmake --build build -j 4 --target llama-quantize llama-tokenize llama-completion > /tmp/build.log 2>&1 || { tail -40 /tmp/build.log; exit 1; }",
+            "cd /tmp/llama.cpp\n"
+            "python convert_hf_to_gguf.py /tmp/sezgi --outtype f16 --outfile /tmp/sezgi-f16.gguf 2>&1 | grep -v 'blk\\.' | tail -20\n"
+            "rm -rf /tmp/sezgi\n"
+            "# the chat template already writes the first <|im_start|>\n"
+            "python gguf-py/gguf/scripts/gguf_set_metadata.py /tmp/sezgi-f16.gguf tokenizer.ggml.add_bos_token false --force\n"
+            "for q in Q8_0 Q4_K_M; do build/bin/llama-quantize /tmp/sezgi-f16.gguf /kaggle/working/Sezgi-Bilge-9B-v0.2-$q.gguf $q 2>&1 | tail -3; done",
+            "for q in Q8_0 Q4_K_M; do\n"
+            "python scripts/check_gguf_tokenizer.py --gguf /kaggle/working/Sezgi-Bilge-9B-v0.2-$q.gguf --model /tmp/base_tok "
+            "--llama-tokenize /tmp/llama.cpp/build/bin/llama-tokenize; done",
+            "printf '<|im_start|>user\\nSen kimsin? Seni kim geliştirdi?<|im_end|>\\n<|im_start|>assistant\\n' > /tmp/p.txt\n"
+            "timeout 900 /tmp/llama.cpp/build/bin/llama-completion -m /kaggle/working/Sezgi-Bilge-9B-v0.2-Q4_K_M.gguf -f /tmp/p.txt -n 80 "
+            "--temp 0 --repeat-penalty 1.0 -no-cnv < /dev/null 2>/dev/null\n"
+            "cd /kaggle/working && rm -rf bilge && ls -l . && sha256sum *.gguf",
+        ],
+    },
+    "pref_answers": {
+        "title": "sezgi-v03-cevaplar",
+        "about": ("Sezgi v0.2 writes up to five answers to each prompt of the preference pool (logs 038 and 039). Prompts only from "
+                  "training sources; 10 % are held out and get one answer. A trial of 40 prompts runs first."),
+        "light": True,
+        "datasets": ["sezgi-v03-sorular"],
+        "inputs": ["sezgi-v02-gguf"],
+        "inline": ["scripts/gen_pref.py"],
+        "steps": [
+            "nvidia-smi -L\n"
+            "GGUF=$(find /kaggle/input -name 'Sezgi-Bilge-9B-v0.2-Q8_0.gguf' | head -1); REQ=$(find /kaggle/input -name requests.jsonl | head -1); ls -l $GGUF $REQ\n"
+            "time cp $GGUF /tmp/model.gguf\n"
+            "python scripts/gen_pref.py run --gguf /tmp/model.gguf --requests $REQ --out /tmp/trial.jsonl --limit 40 --samples 2\n"
+            "sleep 10; python scripts/gen_pref.py run --gguf /tmp/model.gguf --requests $REQ --out /kaggle/working/answers.jsonl --samples 5 --hours 7\n"
+            "wc -l /kaggle/working/answers.jsonl",
+        ],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"
