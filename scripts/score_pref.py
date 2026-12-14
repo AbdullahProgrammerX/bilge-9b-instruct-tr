@@ -1,6 +1,7 @@
 """Separate v0.2's answers to the preference prompts into right, wrong and unsure, and form pairs (log 039).
 
 right    every check of the prompt passes and the model ended the answer itself
+built    "letter" only: the letter alone, if the model named the right option but wrote more than was asked
 wrong    a check fails in a way a program can be sure about, or the answer repeats itself without end
 unsure   everything else; never used
 
@@ -23,9 +24,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from bilgetr import tooltr  # noqa: E402
 from bilgetr.evalsuite import extract_answer, to_number  # noqa: E402
-from bilgetr.sezgitest import bare, check, lines, numbers, sentences, turkish, words  # noqa: E402
+from bilgetr.sezgitest import bare, check, lines, low, numbers, sentences, turkish, words  # noqa: E402
 
 RIGHT, WRONG, UNSURE = "right", "wrong", "unsure"
+HELPED = 100  # answer numbers from here on belong to prompts with help
 
 
 def loops(text: str) -> bool:
@@ -35,6 +37,46 @@ def loops(text: str) -> bool:
     if any(n - once[x] >= 4 for x, n in parts.items()):
         return True
     return bool(re.search(r"(.{2,120}?)\1{5,}\W*\w{0,20}$", text[-900:], flags=re.S)) and len(set(text[-60:])) > 3
+
+
+DENIES = re.compile(r"hatırla(?:ya)?m|bilm[iı]yor|bilemi|paylaşma|söyleme|yazma(?:mış|dı)|belirtme|erişim|okuyam|sormad|\bdeğil\b|\byok\b|\bben(?:im)? ad|\badım\b", re.I)
+PLACEHOLDER = re.compile(r"bilinm|bilmiyor|belirt|numaran|kimli[kğ]|örnek|ornek|example|unknown|\bxx+|^\W*$|girin|1234", re.I)
+WHERE = re.compile(r"ilce|ilçe|district|mahalle|konum|location|adres|address|nereden|kalk[iı]s|from_|origin", re.I)
+COUNT_OR_TIME = re.compile(r"tarih|date|saat|time|zaman|g[uü]n|day|limit|adet|say[iı]|miktar|amount|count|max|min|yil|year|ay$|month|sql|sorgu|query", re.I)
+
+
+def properties(p: dict, name: str) -> tuple[dict, list[str]]:
+    spec = next((t.get("function") or t for t in p["tools"] if (t.get("function") or t)["name"] == name), {})
+    par = spec.get("parameters") or {}
+    return par.get("properties") or {}, par.get("required") or []
+
+
+def clearly_wrong_value(got, gold, enum: bool) -> bool:
+    """Another search phrase or a longer place name is not an error; a missing value, another option or another number is."""
+    if got in (None, ""):
+        return True
+    a, b = tooltr.fold(str(got)), tooltr.fold(str(gold))
+    digits = lambda x: re.sub(r"\D", "", x).lstrip("0")  # noqa: E731
+    return enum or (bool(digits(b)) and digits(a) != digits(b) and a not in b and b not in a)
+
+
+def invented(p: dict, call: dict) -> bool:
+    """The call contains a required value that the user never gave and that cannot be guessed: an empty phrase instead of a value, a number
+    or code from nowhere, or a place to start from. A province that follows from a district, options and dates do not count."""
+    text = low(" ".join(str(m.get("content")) for m in p["messages"]))
+    props, need = properties(p, call["name"])
+    for k in need:
+        v = str(call["arguments"].get(k, ""))
+        if "enum" in props.get(k, {}) or low(v) in text and v:
+            continue
+        if PLACEHOLDER.search(v):
+            return True
+        number = "".join(re.findall(r"\d", v))
+        if len(number) >= 3 and number not in re.sub(r"\D", "", text) and not COUNT_OR_TIME.search(k):
+            return True
+        if WHERE.search(k) and low(v) not in ("merkez", "türkiye") and not any(w in text for w in low(v).split() if len(w) > 3):
+            return True
+    return False
 
 
 def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
@@ -58,7 +100,11 @@ def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
         return (UNSURE, "number not last") if gold in near else (WRONG, "number")
     if g == "letter":
         return (RIGHT, "letter") if re.fullmatch(r"\W*([A-E])\W*", text) and c["letter"] in text else (WRONG, "letter" if re.fullmatch(r"\W*[A-E]\W*", text) else "form")
-    if g in ("rules", "keep_rule", "recall"):
+    if g == "recall":
+        if not check({"kontrol": c}, text)["icerir"]:
+            return WRONG, "forgotten"
+        return (RIGHT, "fact") if len(words(text)) <= 12 and not DENIES.search(low(text)) else (UNSURE, "fact, but more than that")
+    if g in ("rules", "keep_rule"):
         failed = [k for k, ok in check({"kontrol": c}, text).items() if not ok]
         return (WRONG, "+".join(failed)) if failed else (RIGHT, "rule")
     names = [(t.get("function") or t)["name"] for t in p["tools"]]
@@ -73,12 +119,26 @@ def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
         if calls[0]["name"] != c["name"]:
             return WRONG, "wrong tool"
         bad = [k for k, v in c["values"].items() if tooltr.fold(str(a.get(k, ""))) != tooltr.fold(str(v))]
-        return (WRONG, "wrong value") if bad else (RIGHT, "call")
+        props, _ = properties(p, c["name"])
+        if any(clearly_wrong_value(a.get(k), c["values"][k], "enum" in props.get(k, {})) for k in bad):
+            return WRONG, "wrong value"
+        return (UNSURE, "other words") if bad else (RIGHT, "call")
+    if tried and g == "tool_ask":
+        return (WRONG, "invents a value") if any(invented(p, x) for x in calls if x["name"] in names) else (UNSURE, "calls, the value may follow from the text")
     if tried:
         return WRONG, "calls"
     if g == "tool_ask":
         return (RIGHT, "asks") if "?" in text else (UNSURE, "neither asks nor calls")
     return RIGHT, "no call"
+
+
+SAID = re.compile(r"(?i:do[ğg]ru\s+(?:cevap|yan[ıi]t|seçenek|şık)|cevap|yanıt)\W{0,8}([A-E])(?=\W|$)")
+
+
+def knows(text: str, letter: str) -> bool:
+    """The model itself named this option, only not in the wanted form."""
+    said = set(SAID.findall(text)) | set(re.findall(r"^\W*([A-E])[).]", text))
+    return said == {letter}
 
 
 def make_pairs(right: list[str], wrong: list[str], n: int) -> list[tuple[str, str]]:
@@ -94,7 +154,7 @@ def make_pairs(right: list[str], wrong: list[str], n: int) -> list[tuple[str, st
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--answers", type=Path, required=True)
+    ap.add_argument("--answers", type=Path, nargs="+", required=True, help="the answers, then those to prompts with help (gen_pref.py help)")
     ap.add_argument("--prompts", type=Path, default=ROOT / "data/pref/prompts.jsonl")
     ap.add_argument("--requests", type=Path, default=ROOT / "data/pref/requests.jsonl")
     ap.add_argument("--out", type=Path, default=ROOT / "data/pref")
@@ -107,21 +167,31 @@ def main() -> None:
     prompts = {p["id"]: p for p in map(json.loads, open(a.prompts, encoding="utf-8"))}
     held = {r["id"] for r in map(json.loads, open(a.requests, encoding="utf-8")) if r["held_out"]}
     answers = defaultdict(list)
-    for d in map(json.loads, open(a.answers, encoding="utf-8")):
+    for d in (json.loads(x) for f in a.answers for x in open(f, encoding="utf-8")):
         text = tok.decode(d["tokens"], skip_special_tokens=False).strip()
         answers[d["id"]].append({"k": d["k"], "text": text, "done": d["done"], **dict(zip(("verdict", "reason"), verdict(prompts[d["id"]], text, d["done"])))})
-    greedy, sampled, why, pairs, solved = defaultdict(Counter), defaultdict(Counter), defaultdict(Counter), [], defaultdict(Counter)
+    greedy, sampled, helped, why, solved = (defaultdict(Counter) for _ in range(5))
+    pairs = []
     with open(a.out / "scored.jsonl", "w", encoding="utf-8", newline="\n") as f:
         for i, rows in answers.items():
             g = prompts[i]["group"]
             f.write(json.dumps({"id": i, "held_out": i in held, "answers": sorted(rows, key=lambda r: r["k"])}, ensure_ascii=False) + "\n")
             for r in rows:
+                if r["k"] >= HELPED:  # counted on their own: they say nothing about v0.2 without help
+                    helped[g][r["verdict"]] += 1
+                    continue
                 (greedy[g + (" (held out)" if i in held else "")] if r["k"] == 0 else sampled[g])[r["verdict"]] += 1
                 if r["verdict"] != RIGHT:
                     why[g][f"{r['verdict']}: {r['reason']}"] += 1
-            right, wrong = ([r["text"] for r in rows if r["verdict"] == v] for v in (RIGHT, WRONG))
+            # an answer written with help may be the right one of a pair; the wrong one always comes from the plain prompt
+            right = [r["text"] for r in rows if r["verdict"] == RIGHT]
+            wrong = [r["text"] for r in rows if r["verdict"] == WRONG and r["k"] < HELPED]
+            origin = {r["text"]: "helped" if r["k"] >= HELPED else "own" for r in sorted(rows, key=lambda r: -r["k"])}
+            if g == "letter" and not right and any(knows(x, prompts[i]["check"]["letter"]) for x in wrong):
+                right = [prompts[i]["check"]["letter"]]
+                origin[right[0]] = "built"
             solved[g + (" (held out)" if i in held else "")]["both" if right and wrong else "only right" if right else "only wrong" if wrong else "none"] += 1
-            pairs += [{"id": i, "group": g, "chosen": x, "rejected": y} for x, y in make_pairs(right, wrong, a.per_prompt)]
+            pairs += [{"id": i, "group": g, "chosen": x, "rejected": y, "origin": origin[x]} for x, y in make_pairs(right, wrong, a.per_prompt)]
     random.Random(39).shuffle(pairs)
     val = [x for x in pairs if x["id"] in held]
     pairs = [x for x in pairs if x["id"] not in held]
@@ -131,8 +201,8 @@ def main() -> None:
     by = defaultdict(list)
     for x in pairs:
         by[x["group"]].append(x)
-    report = {"greedy": greedy, "sampled": sampled, "prompts_by_outcome": solved, "reasons": {g: dict(c.most_common(8)) for g, c in why.items()},
-              "pairs": {g: {"pairs": len(v), "prompts": len({x["id"] for x in v}), "mean_characters_chosen": round(sum(len(x["chosen"]) for x in v) / len(v)),
+    report = {"greedy": greedy, "sampled": sampled, "with_help": helped, "prompts_by_outcome": solved, "reasons": {g: dict(c.most_common(8)) for g, c in why.items()},
+              "pairs": {g: {"pairs": len(v), "origin": dict(Counter(x["origin"] for x in v)), "prompts": len({x["id"] for x in v}), "mean_characters_chosen": round(sum(len(x["chosen"]) for x in v) / len(v)),
                             "mean_characters_rejected": round(sum(len(x["rejected"]) for x in v) / len(v))} for g, v in by.items()}, "pairs_total": len(pairs), "held_out_pairs": len(val)}
     a.report.write_text(json.dumps(report, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=1))

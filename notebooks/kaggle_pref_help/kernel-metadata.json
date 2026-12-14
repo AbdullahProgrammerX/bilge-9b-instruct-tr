@@ -1,0 +1,18 @@
+{
+  "id": "doganabdullah/sezgi-v03-cevaplar-2",
+  "title": "sezgi-v03-cevaplar-2",
+  "code_file": "job.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "doganabdullah/sezgi-v03-sorular-2"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "doganabdullah/sezgi-v02-gguf"
+  ]
+}

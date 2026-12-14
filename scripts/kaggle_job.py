@@ -291,6 +291,24 @@ JOBS = {
             "wc -l /kaggle/working/answers.jsonl",
         ],
     },
+    "pref_help": {
+        "title": "sezgi-v03-cevaplar-2",
+        "about": ("Second round of the preference data (log 039): prompts to which Sezgi v0.2 gave no right answer are asked once more with "
+                  "help (the rule is stressed, or the model corrects its own answer). The answers are checked against the original prompts."),
+        "light": True,
+        "live": True,
+        "datasets": ["sezgi-v03-sorular-2"],
+        "inputs": ["sezgi-v02-gguf"],
+        "inline": ["scripts/gen_pref.py"],
+        "steps": [
+            "nvidia-smi -L\n"
+            "GGUF=$(find /kaggle/input -name 'Sezgi-Bilge-9B-v0.2-Q8_0.gguf' | head -1); REQ=$(find /kaggle/input -name requests_help.jsonl | head -1); ls -l $GGUF $REQ\n"
+            "cp $GGUF /tmp/model.gguf\n"
+            "python scripts/gen_pref.py run --gguf /tmp/model.gguf --requests $REQ --out /tmp/trial.jsonl --limit 40 --samples 1\n"
+            "sleep 10; python scripts/gen_pref.py run --gguf /tmp/model.gguf --requests $REQ --out /kaggle/working/answers_help.jsonl --samples 4 --hours 3.5\n"
+            "wc -l /kaggle/working/answers_help.jsonl",
+        ],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"
@@ -357,8 +375,15 @@ print(torch.__version__, transformers.__version__, peft.__version__, accelerate.
     if job.get("mkdir"):
         cells.append(("code", f"for d in {job['mkdir']}: os.makedirs(d, exist_ok=True)"))
     cells += [("code", f"%%writefile {f}\n" + (ROOT / f).read_text(encoding="utf-8")) for f in job.get("inline", [])]
-    # %%bash: no IPython $var/{expr} expansion, output streams to the log; set -eo pipefail stops the job
-    cells += [("code", "%%bash\nset -eo pipefail\n" + step) for step in job["steps"]]
+    # %%bash: no IPython $var/{expr} expansion; set -eo pipefail stops the job. Its output reaches the log only when the cell ends;
+    # a "live" job prints line by line, so `kaggle kernels logs -f` shows the progress.
+    if job.get("live"):
+        for i, step in enumerate(job["steps"]):
+            cells += [("code", f"%%writefile step{i}.sh\nset -eo pipefail\n{step}"),
+                      ("code", f"import subprocess\np = subprocess.Popen(['bash', 'step{i}.sh'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')\n"
+                               "for line in p.stdout:\n    print(line, end='', flush=True)\nassert p.wait() == 0, 'the step failed'")]
+    else:
+        cells += [("code", "%%bash\nset -eo pipefail\n" + step) for step in job["steps"]]
     return {"cells": [{"cell_type": t, "metadata": {}, "source": s,
                        **({"outputs": [], "execution_count": None} if t == "code" else {})} for t, s in cells],
             "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},

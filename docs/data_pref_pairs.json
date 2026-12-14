@@ -1,0 +1,379 @@
+{
+ "greedy": {
+  "math": {
+   "right": 579,
+   "wrong": 218,
+   "unsure": 16
+  },
+  "math (held out)": {
+   "right": 70,
+   "wrong": 15,
+   "unsure": 2
+  },
+  "rules": {
+   "wrong": 1033,
+   "right": 43,
+   "unsure": 3
+  },
+  "rules (held out)": {
+   "wrong": 117,
+   "right": 4
+  },
+  "keep_rule (held out)": {
+   "wrong": 17,
+   "right": 6
+  },
+  "keep_rule": {
+   "right": 102,
+   "wrong": 125
+  },
+  "recall": {
+   "right": 72,
+   "wrong": 32,
+   "unsure": 33
+  },
+  "recall (held out)": {
+   "right": 8,
+   "unsure": 3,
+   "wrong": 2
+  },
+  "letter": {
+   "right": 103,
+   "wrong": 432
+  },
+  "letter (held out)": {
+   "right": 15,
+   "wrong": 50
+  },
+  "tool_call": {
+   "right": 408,
+   "wrong": 13,
+   "unsure": 30
+  },
+  "tool_call (held out)": {
+   "right": 45,
+   "unsure": 4
+  },
+  "tool_ask": {
+   "right": 239,
+   "wrong": 84,
+   "unsure": 226
+  },
+  "tool_ask (held out)": {
+   "right": 19,
+   "unsure": 23,
+   "wrong": 9
+  },
+  "tool_none": {
+   "right": 250,
+   "wrong": 14,
+   "unsure": 1
+  },
+  "tool_none (held out)": {
+   "right": 33,
+   "wrong": 2
+  },
+  "open": {
+   "right": 435,
+   "unsure": 9,
+   "wrong": 9
+  },
+  "open (held out)": {
+   "right": 47
+  }
+ },
+ "sampled": {
+  "math": {
+   "right": 2180,
+   "unsure": 112,
+   "wrong": 1308
+  },
+  "rules": {
+   "wrong": 4621,
+   "right": 172,
+   "unsure": 7
+  },
+  "keep_rule": {
+   "wrong": 592,
+   "right": 408
+  },
+  "recall": {
+   "right": 263,
+   "unsure": 198,
+   "wrong": 139
+  },
+  "letter": {
+   "right": 467,
+   "wrong": 1927,
+   "unsure": 6
+  },
+  "tool_call": {
+   "right": 1711,
+   "unsure": 204,
+   "wrong": 85
+  },
+  "tool_ask": {
+   "right": 1024,
+   "unsure": 1035,
+   "wrong": 341
+  },
+  "tool_none": {
+   "right": 1157,
+   "wrong": 42,
+   "unsure": 1
+  },
+  "open": {
+   "right": 1950,
+   "unsure": 48,
+   "wrong": 2
+  }
+ },
+ "with_help": {},
+ "prompts_by_outcome": {
+  "math": {
+   "only right": 288,
+   "both": 442,
+   "only wrong": 83
+  },
+  "math (held out)": {
+   "both": 33,
+   "only right": 42,
+   "only wrong": 12
+  },
+  "rules": {
+   "only wrong": 987,
+   "both": 84,
+   "only right": 8
+  },
+  "rules (held out)": {
+   "only wrong": 111,
+   "both": 9,
+   "only right": 1
+  },
+  "keep_rule (held out)": {
+   "only wrong": 12,
+   "both": 9,
+   "only right": 2
+  },
+  "keep_rule": {
+   "both": 86,
+   "only wrong": 86,
+   "only right": 55
+  },
+  "recall": {
+   "only right": 61,
+   "only wrong": 35,
+   "both": 37,
+   "none": 4
+  },
+  "recall (held out)": {
+   "only right": 5,
+   "both": 5,
+   "only wrong": 3
+  },
+  "letter": {
+   "only right": 91,
+   "only wrong": 50,
+   "both": 394
+  },
+  "letter (held out)": {
+   "only right": 12,
+   "both": 51,
+   "only wrong": 2
+  },
+  "tool_call": {
+   "only right": 389,
+   "both": 35,
+   "none": 18,
+   "only wrong": 9
+  },
+  "tool_call (held out)": {
+   "only right": 46,
+   "only wrong": 1,
+   "none": 2
+  },
+  "tool_ask": {
+   "only right": 279,
+   "only wrong": 87,
+   "none": 132,
+   "both": 51
+  },
+  "tool_ask (held out)": {
+   "only right": 26,
+   "none": 12,
+   "both": 5,
+   "only wrong": 8
+  },
+  "tool_none": {
+   "only right": 249,
+   "both": 10,
+   "only wrong": 6
+  },
+  "tool_none (held out)": {
+   "only right": 32,
+   "only wrong": 2,
+   "both": 1
+  },
+  "open": {
+   "only right": 439,
+   "only wrong": 1,
+   "both": 10,
+   "none": 3
+  },
+  "open (held out)": {
+   "only right": 47
+  }
+ },
+ "reasons": {
+  "math": {
+   "wrong: number": 1513,
+   "unsure: number not last": 119,
+   "wrong: repeats itself": 28,
+   "unsure: unfinished": 10,
+   "unsure: not Turkish": 1
+  },
+  "rules": {
+   "wrong: kelime": 801,
+   "wrong: rakam_yok": 476,
+   "wrong: baslar": 473,
+   "wrong: json": 446,
+   "wrong: yasak_harf+kelime": 419,
+   "wrong: soru_cumlesi+cumle": 401,
+   "wrong: biter": 390,
+   "wrong: tablo": 386
+  },
+  "keep_rule": {
+   "wrong: kelime": 107,
+   "wrong: tablo": 98,
+   "wrong: biter": 79,
+   "wrong: yasak_harf+kelime": 67,
+   "wrong: soru_cumlesi": 65,
+   "wrong: paragraf": 60,
+   "wrong: rakam_yok": 53,
+   "wrong: madde+satir": 38
+  },
+  "recall": {
+   "unsure: fact, but more than that": 232,
+   "wrong: forgotten": 173,
+   "unsure: not Turkish": 2
+  },
+  "letter": {
+   "wrong: form": 2290,
+   "wrong: letter": 105,
+   "wrong: repeats itself": 14,
+   "unsure: unfinished": 6
+  },
+  "tool_call": {
+   "unsure: other words": 164,
+   "unsure: several calls": 52,
+   "wrong: asks although complete": 38,
+   "wrong: wrong tool": 33,
+   "unsure: no call": 22,
+   "wrong: wrong value": 20,
+   "wrong: format": 6,
+   "wrong: repeats itself": 1
+  },
+  "tool_ask": {
+   "unsure: calls, the value may follow from the text": 991,
+   "wrong: invents a value": 433,
+   "unsure: neither asks nor calls": 293,
+   "wrong: repeats itself": 1
+  },
+  "tool_none": {
+   "wrong: calls": 53,
+   "wrong: repeats itself": 5,
+   "unsure: unfinished": 2
+  },
+  "open": {
+   "unsure: not Turkish": 55,
+   "wrong: repeats itself": 11,
+   "unsure: unfinished": 2
+  }
+ },
+ "pairs": {
+  "math": {
+   "pairs": 639,
+   "origin": {
+    "own": 639
+   },
+   "prompts": 442,
+   "mean_characters_chosen": 250,
+   "mean_characters_rejected": 270
+  },
+  "letter": {
+   "pairs": 394,
+   "origin": {
+    "built": 371,
+    "own": 23
+   },
+   "prompts": 394,
+   "mean_characters_chosen": 1,
+   "mean_characters_rejected": 224
+  },
+  "rules": {
+   "pairs": 109,
+   "origin": {
+    "own": 109
+   },
+   "prompts": 84,
+   "mean_characters_chosen": 1415,
+   "mean_characters_rejected": 1464
+  },
+  "tool_call": {
+   "pairs": 41,
+   "origin": {
+    "own": 41
+   },
+   "prompts": 35,
+   "mean_characters_chosen": 151,
+   "mean_characters_rejected": 220
+  },
+  "keep_rule": {
+   "pairs": 132,
+   "origin": {
+    "own": 132
+   },
+   "prompts": 86,
+   "mean_characters_chosen": 890,
+   "mean_characters_rejected": 1027
+  },
+  "tool_none": {
+   "pairs": 11,
+   "origin": {
+    "own": 11
+   },
+   "prompts": 10,
+   "mean_characters_chosen": 1093,
+   "mean_characters_rejected": 2005
+  },
+  "tool_ask": {
+   "pairs": 59,
+   "origin": {
+    "own": 59
+   },
+   "prompts": 51,
+   "mean_characters_chosen": 142,
+   "mean_characters_rejected": 153
+  },
+  "recall": {
+   "pairs": 46,
+   "origin": {
+    "own": 46
+   },
+   "prompts": 37,
+   "mean_characters_chosen": 39,
+   "mean_characters_rejected": 225
+  },
+  "open": {
+   "pairs": 10,
+   "origin": {
+    "own": 10
+   },
+   "prompts": 10,
+   "mean_characters_chosen": 1474,
+   "mean_characters_rejected": 3709
+  }
+ },
+ "pairs_total": 1441,
+ "held_out_pairs": 131
+}

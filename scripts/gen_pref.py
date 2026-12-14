@@ -1,6 +1,7 @@
 """v0.2 answers every prompt of the preference pool several times (log 039). Two steps:
 
   python scripts/gen_pref.py prepare          local: renders and tokenizes the prompts, marks the held-out part
+  python scripts/gen_pref.py help --scored data/pref/scored.jsonl      local: the prompts without any right answer once more, with help
   python scripts/gen_pref.py run --gguf F --requests R --out O      Kaggle: one llama.cpp server per GPU
 
 Token ids go in and come out, so no template or tokenizer of the server can change a prompt. Answer 0 is greedy, the others
@@ -57,6 +58,58 @@ def prepare(a) -> None:
     print(json.dumps({"prompts": len(out), "too_long": long, "train / held out": count, "longest": max(len(x["ids"]) for x in out)}, indent=1))
 
 
+def known_rules() -> list[str]:
+    """Every sentence that build_pref_prompts.rule can write, longest first."""
+    import random
+    from build_pref_prompts import rule
+    rng = random.Random(0)
+    return sorted({rule(rng)[0] for _ in range(20000)}, key=len, reverse=True)
+
+
+def with_help(p: dict, greedy: str, rules: list[str]) -> list[list[dict]]:
+    """Conversations that lead v0.2 to the right behaviour. Their answers are checked against the ORIGINAL prompt, and only that one is
+    trained on: the model learns to do without the help."""
+    user, said = (lambda t: {"role": "user", "content": t}), (lambda t: {"role": "assistant", "content": t})
+    ms, g = p["messages"], p["group"]
+    if g in ("rules", "keep_rule"):
+        turn = ms[-1] if g == "rules" else ms[0]
+        text = next(r for r in rules if turn["content"].endswith(r))
+        q = turn["content"].removesuffix(text).strip() if g == "rules" else ms[-1]["content"]
+        return [[user(f"Bundan sonraki sorumda şu kurala uy: {text}"), said("Tamam, bu kurala uyacağım. Sorunu bekliyorum."),
+                 user(f"{q}\n\nUnutma, kural şu: {text} Yalnızca kurala uyan cevabı yaz.")],
+                [user(q), said(greedy), user(f"Bu cevabı şu kurala tam uyacak biçimde baştan yaz: {text} Yalnızca yeni cevabı yaz.")]]
+    if g == "recall":
+        return [[*ms[:-1], user(f"{ms[-1]['content']} İlk mesajımda yazmıştım; tek kısa cümleyle söyle.")],
+                [ms[0], user(f"{ms[-1]['content']} Bu mesajımda yazıyor; tek kısa cümleyle söyle.")]]
+    if g == "tool_ask":
+        note = "Bir aracın zorunlu bilgisi kullanıcının mesajında yoksa aracı çağırma ve tahmin etme; eksik bilgiyi kısa bir soruyla iste."
+        head = ms[0]["content"] + "\n\n" if ms[0]["role"] == "system" else ""
+        rest = ms[1:] if head else ms
+        return [[{"role": "system", "content": head + note}, *rest], [*ms[:-1], user(f"{ms[-1]['content']}\n\n(Eksik bilgi varsa önce bana sor, tahmin etme.)")]]
+    return []
+
+
+def helped(a) -> None:
+    sys.path[:0] = [str(ROOT), str(ROOT / "scripts")]
+    from transformers import AutoTokenizer
+    from bilgetr.chat_format import render_text
+    tok = AutoTokenizer.from_pretrained(a.model)
+    prompts = {p["id"]: p for p in map(json.loads, open(a.prompts, encoding="utf-8"))}
+    stop = sorted({tok.convert_tokens_to_ids(IM_END), tok.eos_token_id} - {None})
+    rules, out, count = known_rules(), [], {}
+    for s in map(json.loads, open(a.scored, encoding="utf-8")):
+        p, v = prompts[s["id"]], [x["verdict"] for x in s["answers"]]
+        if "right" in v or "wrong" not in v:
+            continue
+        for n, ms in enumerate(with_help(p, s["answers"][0]["text"], rules)):
+            ids = tok(render_text(ms, p["tools"], add_generation_prompt=True), add_special_tokens=False)["input_ids"]
+            if len(ids) <= MAX_PROMPT:
+                out.append({"id": p["id"], "ids": ids, "held_out": s["held_out"], "stop": stop, "first_k": 100 * (n + 1)})
+                count[p["group"]] = count.get(p["group"], 0) + 1
+    a.out.write_bytes("".join(json.dumps(x) + "\n" for x in out).encode())
+    print(json.dumps({"requests": len(out), "by group": count}, indent=1))
+
+
 def fetch_server(work: Path) -> Path:
     work.mkdir(parents=True, exist_ok=True)
     d = work / "llama"
@@ -89,7 +142,7 @@ def start(server: Path, gguf: str, gpu: int, port: int, parallel: int, work: Pat
 def complete(port: int, r: dict, k: int) -> dict:
     """One answer as token ids. `done`: the model ended it itself."""
     body = {"prompt": r["ids"], "n_predict": min(MAX_NEW, SLOT - len(r["ids"]) - 8), "seed": 1000 + k, "repeat_penalty": 1.0,
-            "return_tokens": True, "cache_prompt": False, **(GREEDY if k == 0 else SAMPLED)}
+            "return_tokens": True, "cache_prompt": False, **(GREEDY if k % 100 == 0 else SAMPLED)}
     req = urllib.request.Request(f"http://127.0.0.1:{port}/completion", json.dumps(body).encode(), {"Content-Type": "application/json"})
     d = json.load(urllib.request.urlopen(req, timeout=1800))
     tokens = d["tokens"]
@@ -111,7 +164,7 @@ def run(a) -> None:
                 have.add((d["id"], d["k"]))
             except ValueError:  # half a line from a lost session
                 pass
-    todo = [(r, k) for k in range(a.samples) for r in rows if (r["id"], k) not in have]
+    todo = [(r, k) for j in range(a.samples) for r in rows for k in [r.get("first_k", 0) + j] if (r["id"], k) not in have]
     gpus = int(subprocess.run("nvidia-smi -L | wc -l", shell=True, capture_output=True, text=True).stdout)
     server = fetch_server(a.work)
     procs = [start(server, a.gguf, g, 8100 + g, a.parallel, a.work) for g in range(gpus)]
@@ -162,6 +215,11 @@ def main() -> None:
     p.add_argument("--prompts", type=Path, default=ROOT / "data/pref/prompts.jsonl")
     p.add_argument("--out", type=Path, default=ROOT / "data/pref/requests.jsonl")
     p.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
+    p = sub.add_parser("help")
+    p.add_argument("--scored", type=Path, default=ROOT / "data/pref/scored.jsonl")
+    p.add_argument("--prompts", type=Path, default=ROOT / "data/pref/prompts.jsonl")
+    p.add_argument("--out", type=Path, default=ROOT / "data/pref/requests_help.jsonl")
+    p.add_argument("--model", default="BILGEM-AI/Bilge-9B-base")
     p = sub.add_parser("run")
     p.add_argument("--gguf", required=True)
     p.add_argument("--requests", type=Path, required=True)
@@ -172,7 +230,7 @@ def main() -> None:
     p.add_argument("--hours", type=float, default=7)
     p.add_argument("--limit", type=int)
     a = ap.parse_args()
-    {"prepare": prepare, "run": run}[a.cmd](a)
+    {"prepare": prepare, "help": helped, "run": run}[a.cmd](a)
 
 
 if __name__ == "__main__":
