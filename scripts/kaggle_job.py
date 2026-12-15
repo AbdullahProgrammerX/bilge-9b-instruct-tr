@@ -309,6 +309,28 @@ JOBS = {
             "wc -l /kaggle/working/answers_help.jsonl",
         ],
     },
+    "select_v03": {
+        "title": "sezgi-v03-kayit-secimi",
+        "about": ("Which save of the preference training becomes v0.3 (log 039): v0.2 and the saves after 74, 111 and 148 steps answer the "
+                  "491 held-out preference prompts, loaded like every tested model (nf4, T4), two models per GPU one after the other."),
+        "live": True,
+        "datasets": ["sezgi-v02-adapter", "sezgi-v03-adapters"],
+        "inline": ["scripts/select_save.py", "scripts/score_pref.py", "eval/pref_heldout/prompts.jsonl"],
+        "mkdir": ["eval/pref_heldout"],
+        "steps": [
+            "V02=$(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name adapter_model.safetensors | head -1))\n"
+            "V03=$(dirname $(dirname $(find /kaggle/input -path '*sezgi-v03-adapters*' -name adapter_model.safetensors | head -1))); ls -l $V02 $V03/*\n"
+            "echo \"d154bad72981a1cf3b65b19d1e960ee3eadbf1028267aa6a611acf33bfe625ca  $V02/adapter_model.safetensors\" | sha256sum -c\n"
+            "mkdir -p /kaggle/working/select\n"
+            "S='python scripts/select_save.py --model '$MODEL' --prompts eval/pref_heldout/prompts.jsonl --out /kaggle/working/select'\n"
+            "(export CUDA_VISIBLE_DEVICES=0 USE_HUB_KERNELS=0; $S --adapter $V02 --tag v02 && $S --adapter $V03/step-74 --tag step-074) > /kaggle/working/select/gpu0.log 2>&1 & A=$!\n"
+            "(export CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0; $S --adapter $V03/step-111 --tag step-111 && $S --adapter $V03/step-148 --tag step-148) > /kaggle/working/select/gpu1.log 2>&1 & B=$!\n"
+            "while kill -0 $A 2>/dev/null || kill -0 $B 2>/dev/null; do sleep 300; tail -n 1 /kaggle/working/select/gpu0.log /kaggle/working/select/gpu1.log; done\n"
+            "wait $A || { echo 'GPU0 FAILED'; tail -40 /kaggle/working/select/gpu0.log; }\n"
+            "wait $B || { echo 'GPU1 FAILED'; tail -40 /kaggle/working/select/gpu1.log; }",
+            "python scripts/select_save.py --out /kaggle/working/select --prompts eval/pref_heldout/prompts.jsonl --summary",
+        ],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"
