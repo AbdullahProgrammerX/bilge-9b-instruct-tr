@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 from pathlib import Path
 
@@ -43,6 +44,9 @@ TOOLTR = ("USE_HUB_KERNELS=0 python scripts/evaluate.py --model {model} --tag {t
 
 SKILL = ("USE_HUB_KERNELS=0 python scripts/run_sezgitest.py --model {model} --tag {tag} "
          "--out /kaggle/working/sezgitest > /kaggle/working/sezgitest/{tag}.log 2>&1")
+
+# the save of run v03c chosen by select_v03c and the first 16 hex of its sha256 (set when the selection is known)
+V03_SAVE, V03_SHA = os.environ.get("V03_SAVE", "step-0"), os.environ.get("V03_SHA", "0" * 16)
 
 JOBS = {
     "pilot2": {
@@ -151,6 +155,26 @@ JOBS = {
             # one failed half must not discard the other one
             "wait $A || { echo 'SKILL TEST FAILED'; tail -40 /kaggle/working/sezgitest/sezgi-v02.log; }\n"
             "wait $B || { echo 'BENCHMARKS FAILED'; tail -40 /kaggle/working/t4/sezgi-v02.log; }",
+            "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary; python scripts/evaluate.py --out /kaggle/working/t4 --summary",
+        ],
+    },
+    "tests_v03": {
+        "title": "sezgi-v03-testler",
+        "about": ("Sezgi v0.3 (log 039): the save chosen by the rule fixed beforehand takes the tests v0.2 and Kivilcim took, on the same "
+                  "GPUs (T4) and loaded the same way: the skill test on one T4, the benchmarks and the tool test on the other."),
+        "datasets": ["sezgi-v02-adapter", "sezgi-v03c-saves"],  # v02 only for its eval_data folder
+        "inline": ["scripts/evaluate.py", "scripts/run_sezgitest.py", "bilgetr/sezgitest.py", "eval/sezgitest/items.jsonl"],
+        "mkdir": ["eval/sezgitest"],
+        "steps": [
+            "DATA=$(dirname $(dirname $(find /kaggle/input -path '*sezgi-v02-adapter*' -name ARC-Challenge-TR.json | head -1)))\n"
+            "AD=$(dirname $(find /kaggle/input -path '*sezgi-v03c-saves*/" + V03_SAVE + "/*' -name adapter_model.safetensors | head -1)); ls -l $AD\n"
+            "sha256sum $AD/adapter_model.safetensors | grep -q ^" + V03_SHA + "\n"
+            "mkdir -p /kaggle/working/sezgitest /kaggle/working/t4\n"
+            "CUDA_VISIBLE_DEVICES=0 " + SKILL.format(model="$MODEL --adapter $AD", tag="sezgi-v03") + " & A=$!\n"
+            "CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0 python scripts/evaluate.py --model $MODEL --adapter $AD --tag sezgi-v03 "
+            "--data $DATA --tasks tooltr gsm8k arc hellaswag piqa --limit gsm8k=400 --out /kaggle/working/t4 > /kaggle/working/t4/sezgi-v03.log 2>&1 & B=$!\n"
+            "wait $A || { echo 'SKILL TEST FAILED'; tail -40 /kaggle/working/sezgitest/sezgi-v03.log; }\n"
+            "wait $B || { echo 'BENCHMARKS FAILED'; tail -40 /kaggle/working/t4/sezgi-v03.log; }",
             "python scripts/run_sezgitest.py --out /kaggle/working/sezgitest --summary; python scripts/evaluate.py --out /kaggle/working/t4 --summary",
         ],
     },
