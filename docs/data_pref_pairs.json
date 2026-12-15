@@ -66,13 +66,14 @@
    "wrong": 9
   },
   "tool_none": {
-   "right": 250,
+   "right": 239,
    "wrong": 14,
-   "unsure": 1
+   "unsure": 12
   },
   "tool_none (held out)": {
-   "right": 33,
-   "wrong": 2
+   "right": 32,
+   "wrong": 2,
+   "unsure": 1
   },
   "open": {
    "right": 435,
@@ -115,14 +116,14 @@
    "wrong": 85
   },
   "tool_ask": {
-   "right": 1024,
-   "unsure": 1035,
+   "right": 1017,
+   "unsure": 1042,
    "wrong": 341
   },
   "tool_none": {
-   "right": 1157,
+   "right": 1119,
    "wrong": 42,
-   "unsure": 1
+   "unsure": 39
   },
   "open": {
    "right": 1950,
@@ -148,8 +149,8 @@
   },
   "tool_ask": {
    "wrong": 358,
-   "unsure": 181,
-   "right": 221
+   "unsure": 185,
+   "right": 217
   }
  },
  "prompts_by_outcome": {
@@ -227,9 +228,10 @@
    "only wrong": 3
   },
   "tool_none": {
-   "only right": 249,
-   "both": 10,
-   "only wrong": 6
+   "only right": 242,
+   "both": 9,
+   "only wrong": 7,
+   "none": 7
   },
   "tool_none (held out)": {
    "only right": 32,
@@ -298,11 +300,13 @@
   "tool_ask": {
    "unsure: calls, the value may follow from the text": 991,
    "wrong: invents a value": 433,
-   "unsure: neither asks nor calls": 293,
+   "unsure: neither asks nor calls": 287,
+   "unsure: says it did something, or a blank to fill": 13,
    "wrong: repeats itself": 1
   },
   "tool_none": {
    "wrong: calls": 53,
+   "unsure: says it did something, or a blank to fill": 50,
    "wrong: repeats itself": 5,
    "unsure: unfinished": 2
   },
@@ -313,25 +317,48 @@
   }
  },
  "pairs": {
-  "rules": {
-   "pairs": 1445,
+  "tool_ask": {
+   "pairs": 168,
    "origin": {
-    "helped": 1336,
-    "own": 109
+    "helped": 109,
+    "own": 59
+   },
+   "prompts": 122,
+   "mean_characters_chosen": 148,
+   "mean_characters_rejected": 140
+  },
+  "math": {
+   "pairs": 639,
+   "origin": {
+    "own": 639
+   },
+   "prompts": 442,
+   "mean_characters_chosen": 250,
+   "mean_characters_rejected": 270
+  },
+  "rules": {
+   "pairs": 816,
+   "origin": {
+    "helped": 666,
+    "own": 77,
+    "helped+unfenced": 66,
+    "own+unfenced": 7
    },
    "prompts": 816,
-   "mean_characters_chosen": 931,
-   "mean_characters_rejected": 1542
+   "mean_characters_chosen": 968,
+   "mean_characters_rejected": 1476
   },
-  "letter": {
-   "pairs": 394,
+  "keep_rule": {
+   "pairs": 188,
    "origin": {
-    "built": 371,
-    "own": 23
+    "own": 118,
+    "helped": 58,
+    "helped+unfenced": 1,
+    "own+unfenced": 11
    },
-   "prompts": 394,
-   "mean_characters_chosen": 1,
-   "mean_characters_rejected": 224
+   "prompts": 121,
+   "mean_characters_chosen": 761,
+   "mean_characters_rejected": 880
   },
   "recall": {
    "pairs": 90,
@@ -343,34 +370,15 @@
    "mean_characters_chosen": 35,
    "mean_characters_rejected": 193
   },
-  "math": {
-   "pairs": 639,
+  "letter": {
+   "pairs": 394,
    "origin": {
-    "own": 639
+    "built": 371,
+    "own": 23
    },
-   "prompts": 442,
-   "mean_characters_chosen": 250,
-   "mean_characters_rejected": 270
-  },
-  "tool_ask": {
-   "pairs": 168,
-   "origin": {
-    "helped": 109,
-    "own": 59
-   },
-   "prompts": 122,
-   "mean_characters_chosen": 149,
-   "mean_characters_rejected": 140
-  },
-  "keep_rule": {
-   "pairs": 188,
-   "origin": {
-    "own": 129,
-    "helped": 59
-   },
-   "prompts": 121,
-   "mean_characters_chosen": 761,
-   "mean_characters_rejected": 880
+   "prompts": 394,
+   "mean_characters_chosen": 1,
+   "mean_characters_rejected": 224
   },
   "tool_call": {
    "pairs": 41,
@@ -391,15 +399,15 @@
    "mean_characters_rejected": 3709
   },
   "tool_none": {
-   "pairs": 11,
+   "pairs": 10,
    "origin": {
-    "own": 11
+    "own": 10
    },
-   "prompts": 10,
-   "mean_characters_chosen": 1093,
-   "mean_characters_rejected": 2005
+   "prompts": 9,
+   "mean_characters_chosen": 1163,
+   "mean_characters_rejected": 2193
   }
  },
- "pairs_total": 2986,
- "held_out_pairs": 308
+ "pairs_total": 2356,
+ "held_out_pairs": 232
 }

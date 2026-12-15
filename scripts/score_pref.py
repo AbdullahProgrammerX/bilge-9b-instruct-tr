@@ -27,6 +27,7 @@ from bilgetr.evalsuite import extract_answer, to_number  # noqa: E402
 from bilgetr.sezgitest import bare, check, lines, low, numbers, sentences, turkish, words  # noqa: E402
 
 RIGHT, WRONG, UNSURE = "right", "wrong", "unsure"
+PER_PROMPT = {"rules": 1}  # rules would be half of all pairs, and their chosen answers are mostly shorter (log 039)
 HELPED = 100  # answer numbers from here on belong to prompts with help
 
 
@@ -46,6 +47,8 @@ META = re.compile(r"yeni (?:cevap|yanıt)|önceki (?:cevab|yanıt|mesaj)|ilk (?:
                   r"(?:yeniden|baştan|tamamen|güncelle|düzenle|aşağıda|istediğ|belirttiğ|kural)|kural(?:a|ına|lara|ınıza|ınız) (?:uy|göre)|kural gereği|"
                   r"bu kural|isteğin(?:iz)?(?:e)? (?:doğrultusunda|uygun)|istediğin(?:iz)? (?:şekil|kısıt|kriter|kural|biçim)|istemiştin|\baz önce|"
                   r"belirttiğin(?:iz)? (?:kural|kısıt|kriter|şekil|biçim)|(?:güncelledim|düzenledim|yeniden yazdım|baştan yazdım)")
+# without a call nothing has been done: "hallettim", "kaydettim", "işaretledim" are then untrue (log 039)
+CLAIMS = re.compile(r"\b(?:hallettim|kaydettim|işaretledim|oluşturdum|ayarladım|gönderdim|tamamladım|ayırttım|yaptım)\b")
 PLACEHOLDER = re.compile(r"bilinm|bilmiyor|belirt|numaran|kimli[kğ]|örnek|ornek|example|unknown|\bxx+|^\W*$|girin|1234", re.I)
 WHERE = re.compile(r"ilce|ilçe|district|mahalle|konum|location|adres|address|nereden|kalk[iı]s|from_|origin", re.I)
 COUNT_OR_TIME = re.compile(r"tarih|date|saat|time|zaman|g[uü]n|day|limit|adet|say[iı]|miktar|amount|count|max|min|yil|year|ay$|month|sql|sorgu|query", re.I)
@@ -140,6 +143,8 @@ def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
         return (WRONG, "invents a value") if any(invented(p, x) for x in calls if x["name"] in names) else (UNSURE, "calls, the value may follow from the text")
     if tried:
         return WRONG, "calls"
+    if CLAIMS.search(low(text)) or re.search(r"\[[^\]\n]{3,30}\]", text):
+        return UNSURE, "says it did something, or a blank to fill"
     if g == "tool_ask":
         return (RIGHT, "asks") if "?" in text else (UNSURE, "neither asks nor calls")
     return RIGHT, "no call"
@@ -152,6 +157,18 @@ def knows(text: str, letter: str) -> bool:
     """The model itself named this option, only not in the wanted form."""
     said = set(SAID.findall(text)) | set(re.findall(r"^\W*([A-E])[).]", text))
     return said == {letter}
+
+
+def unfence(text: str) -> str:
+    """ "Yalnızca geçerli bir JSON nesnesi döndür" means the JSON alone: a right answer in a ```json block is chosen without the block."""
+    m = re.fullmatch(r"\s*```(?:json)?\s*\n(.*?)\n\s*```\s*", text, flags=re.S)
+    if not m:
+        return text
+    try:
+        json.loads(m.group(1))
+    except ValueError:  # the block holds more than one JSON value: left as it is
+        return text
+    return m.group(1).strip()
 
 
 def make_pairs(right: list[str], wrong: list[str], n: int) -> list[tuple[str, str]]:
@@ -204,7 +221,9 @@ def main() -> None:
                 right = [prompts[i]["check"]["letter"]]
                 origin[right[0]] = "built"
             solved[g + (" (held out)" if i in held else "")]["both" if right and wrong else "only right" if right else "only wrong" if wrong else "none"] += 1
-            pairs += [{"id": i, "group": g, "chosen": x, "rejected": y, "origin": origin[x]} for x, y in make_pairs(right, wrong, a.per_prompt)]
+            for x, y in make_pairs(right, wrong, PER_PROMPT.get(g, a.per_prompt)):
+                bare_json = unfence(x) if "json" in prompts[i]["check"] else x
+                pairs.append({"id": i, "group": g, "chosen": bare_json, "rejected": y, "origin": origin[x] + ("+unfenced" if bare_json != x else "")})
     random.Random(39).shuffle(pairs)
     val = [x for x in pairs if x["id"] in held]
     pairs = [x for x in pairs if x["id"] not in held]

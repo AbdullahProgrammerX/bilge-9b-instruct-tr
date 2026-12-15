@@ -90,3 +90,15 @@ def test_pairs_use_every_answer_once_and_match_lengths():
 def test_held_out_share_is_stable():
     ids = [f"x-{i}" for i in range(5000)]
     assert 0.08 < sum(map(held_out, ids)) / 5000 < 0.12
+
+
+def test_unfence_and_claims():
+    from score_pref import unfence
+    assert unfence('```json\n{"a": 1}\n```') == '{"a": 1}'
+    assert unfence('Metin ```json\n{"a": 1}\n```') == 'Metin ```json\n{"a": 1}\n```'
+    assert v("rules", {"json": ["a"]}, '{"a": "bir"}') == "right"
+    # without a call nothing was done; a blank to fill is no question either (log 039)
+    assert v("tool_none", {}, "Koltuğu cam olarak işaretledim, ama check-in yapamam.") == "unsure"
+    assert v("tool_ask", {}, "Tamam, hallettim. Plaka: [plaka] Böyle kaydedeyim mi?") == "unsure"
+    assert v("tool_ask", {}, "Hangi plaka için randevu oluşturayım?") == "right"
+    assert unfence('```json\n{"a": 1}\n{"b": 2}\n```') == '```json\n{"a": 1}\n{"b": 2}\n```'
