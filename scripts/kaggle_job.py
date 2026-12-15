@@ -331,6 +331,31 @@ JOBS = {
             "python scripts/select_save.py --out /kaggle/working/select --prompts eval/pref_heldout/prompts.jsonl --summary",
         ],
     },
+    "select_v03c": {
+        "title": "sezgi-v03c-kayit-secimi",
+        "about": ("Third preference round (log 039): every save of run v03c and its start, step 176 of run v03b, answer the 491 held-out "
+                  "preference prompts on a T4, loaded like every tested model (nf4, greedy). The save is chosen by the rule fixed "
+                  "beforehand: no group more than two right answers below v0.2 (measured on a T4 by sezgi-v03-kayit-secimi)."),
+        "live": True,
+        "datasets": ["sezgi-v03b-step176", "sezgi-v03c-saves"],
+        "inline": ["scripts/select_save.py", "scripts/score_pref.py", "eval/pref_heldout/prompts.jsonl"],
+        "mkdir": ["eval/pref_heldout"],
+        "steps": [
+            "A176=$(dirname $(find /kaggle/input -path '*sezgi-v03b-step176*' -name adapter_model.safetensors | head -1))\n"
+            "sha256sum $A176/adapter_model.safetensors | grep -q ^08f2c94dfc0e19c7\n"
+            "L=\"$A176:v03b-step-176\"; for d in $(find /kaggle/input -path '*sezgi-v03c-saves*' -name adapter_model.safetensors | xargs -n1 dirname | sort -V); do L=\"$L $d:v03c-$(basename $d)\"; done; echo $L\n"
+            "mkdir -p /kaggle/working/select\n"
+            "S='python scripts/select_save.py --model '$MODEL' --prompts eval/pref_heldout/prompts.jsonl --out /kaggle/working/select'\n"
+            "G0=''; G1=''; i=0; for x in $L; do if [ $((i % 2)) = 0 ]; then G0=\"$G0 $x\"; else G1=\"$G1 $x\"; fi; i=$((i+1)); done\n"
+            "run() { for x in $2; do CUDA_VISIBLE_DEVICES=$1 USE_HUB_KERNELS=0 $S --adapter ${x%%:*} --tag ${x##*:} || return 1; done; }\n"
+            "run 0 \"$G0\" > /kaggle/working/select/gpu0.log 2>&1 & A=$!\n"
+            "run 1 \"$G1\" > /kaggle/working/select/gpu1.log 2>&1 & B=$!\n"
+            "while kill -0 $A 2>/dev/null || kill -0 $B 2>/dev/null; do sleep 300; tail -n 1 /kaggle/working/select/gpu0.log /kaggle/working/select/gpu1.log; done\n"
+            "wait $A || { echo 'GPU0 FAILED'; tail -40 /kaggle/working/select/gpu0.log; }\n"
+            "wait $B || { echo 'GPU1 FAILED'; tail -40 /kaggle/working/select/gpu1.log; }",
+            "python scripts/select_save.py --out /kaggle/working/select --prompts eval/pref_heldout/prompts.jsonl --summary",
+        ],
+    },
     "v03_fix_answers": {
         "title": "sezgi-v03-duzeltme-cevaplari",
         "about": ("Iterative preference round (log 039): the save after 111 steps no longer calls tools when all values are given and lost a little "
