@@ -40,6 +40,12 @@ def loops(text: str) -> bool:
 
 
 DENIES = re.compile(r"hatırla(?:ya)?m|bilm[iı]yor|bilemi|paylaşma|söyleme|yazma(?:mış|dı)|belirtme|erişim|okuyam|sormad|\bdeğil\b|\byok\b|\bben(?:im)? ad|\badım\b", re.I)
+# an answer that talks about the rule or about rewriting ("Yeni cevap:", "isteğiniz doğrultusunda düzenledim"): a leftover of the help
+# (gen_pref.py help), or the model talking to the user about the task instead of doing it; never a right answer
+META = re.compile(r"yeni (?:cevap|yanıt)|önceki (?:cevab|yanıt|mesaj)|ilk (?:cevab|yanıt|tasla)|(?:cevab|yanıt)(?:ı|ımı|ınızı|ını|ımızı) "
+                  r"(?:yeniden|baştan|tamamen|güncelle|düzenle|aşağıda|istediğ|belirttiğ|kural)|kural(?:a|ına|lara|ınıza|ınız) (?:uy|göre)|kural gereği|"
+                  r"bu kural|isteğin(?:iz)?(?:e)? (?:doğrultusunda|uygun)|istediğin(?:iz)? (?:şekil|kısıt|kriter|kural|biçim)|istemiştin|\baz önce|"
+                  r"belirttiğin(?:iz)? (?:kural|kısıt|kriter|şekil|biçim)|(?:güncelledim|düzenledim|yeniden yazdım|baştan yazdım)")
 PLACEHOLDER = re.compile(r"bilinm|bilmiyor|belirt|numaran|kimli[kğ]|örnek|ornek|example|unknown|\bxx+|^\W*$|girin|1234", re.I)
 WHERE = re.compile(r"ilce|ilçe|district|mahalle|konum|location|adres|address|nereden|kalk[iı]s|from_|origin", re.I)
 COUNT_OR_TIME = re.compile(r"tarih|date|saat|time|zaman|g[uü]n|day|limit|adet|say[iı]|miktar|amount|count|max|min|yil|year|ay$|month|sql|sorgu|query", re.I)
@@ -106,7 +112,14 @@ def verdict(p: dict, text: str, done: bool) -> tuple[str, str]:
         return (RIGHT, "fact") if len(words(text)) <= 12 and not DENIES.search(low(text)) else (UNSURE, "fact, but more than that")
     if g in ("rules", "keep_rule"):
         failed = [k for k, ok in check({"kontrol": c}, text).items() if not ok]
-        return (WRONG, "+".join(failed)) if failed else (RIGHT, "rule")
+        if failed:
+            return WRONG, "+".join(failed)
+        if META.search(low(text)):
+            return UNSURE, "talks about the request"
+        phrase = c.get("baslar") or c.get("biter")
+        if phrase and len(words(text)) - len(words(phrase)) < 8:
+            return UNSURE, "only the phrase"
+        return RIGHT, "rule"
     names = [(t.get("function") or t)["name"] for t in p["tools"]]
     calls, format_ok = tooltr.find_calls(text)
     tried = bool(calls) or tooltr.TOOL_CALL_OPEN in text or any(re.search(rf"\b{re.escape(n)}\s*\(", text) for n in names)

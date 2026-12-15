@@ -24,8 +24,9 @@
    "right": 6
   },
   "keep_rule": {
-   "right": 102,
-   "wrong": 125
+   "right": 100,
+   "wrong": 125,
+   "unsure": 2
   },
   "recall": {
    "right": 72,
@@ -90,12 +91,13 @@
   },
   "rules": {
    "wrong": 4621,
-   "right": 172,
-   "unsure": 7
+   "right": 169,
+   "unsure": 10
   },
   "keep_rule": {
    "wrong": 592,
-   "right": 408
+   "right": 407,
+   "unsure": 1
   },
   "recall": {
    "right": 263,
@@ -128,7 +130,28 @@
    "wrong": 2
   }
  },
- "with_help": {},
+ "with_help": {
+  "rules": {
+   "wrong": 5086,
+   "right": 3487,
+   "unsure": 211
+  },
+  "keep_rule": {
+   "right": 105,
+   "wrong": 668,
+   "unsure": 11
+  },
+  "recall": {
+   "unsure": 132,
+   "wrong": 89,
+   "right": 83
+  },
+  "tool_ask": {
+   "wrong": 358,
+   "unsure": 181,
+   "right": 221
+  }
+ },
  "prompts_by_outcome": {
   "math": {
    "only right": 288,
@@ -141,35 +164,34 @@
    "only wrong": 12
   },
   "rules": {
-   "only wrong": 987,
-   "both": 84,
+   "only wrong": 255,
+   "both": 816,
    "only right": 8
   },
   "rules (held out)": {
-   "only wrong": 111,
-   "both": 9,
+   "both": 91,
+   "only wrong": 29,
    "only right": 1
   },
   "keep_rule (held out)": {
-   "only wrong": 12,
-   "both": 9,
+   "both": 15,
+   "only wrong": 6,
    "only right": 2
   },
   "keep_rule": {
-   "both": 86,
-   "only wrong": 86,
-   "only right": 55
+   "both": 121,
+   "only right": 55,
+   "only wrong": 51
   },
   "recall": {
    "only right": 61,
-   "only wrong": 35,
-   "both": 37,
+   "both": 64,
+   "only wrong": 8,
    "none": 4
   },
   "recall (held out)": {
    "only right": 5,
-   "both": 5,
-   "only wrong": 3
+   "both": 8
   },
   "letter": {
    "only right": 91,
@@ -194,15 +216,15 @@
   },
   "tool_ask": {
    "only right": 279,
-   "only wrong": 87,
-   "none": 132,
-   "both": 51
+   "both": 122,
+   "only wrong": 16,
+   "none": 132
   },
   "tool_ask (held out)": {
    "only right": 26,
    "none": 12,
-   "both": 5,
-   "only wrong": 8
+   "both": 10,
+   "only wrong": 3
   },
   "tool_none": {
    "only right": 249,
@@ -291,14 +313,15 @@
   }
  },
  "pairs": {
-  "math": {
-   "pairs": 639,
+  "rules": {
+   "pairs": 1445,
    "origin": {
-    "own": 639
+    "helped": 1336,
+    "own": 109
    },
-   "prompts": 442,
-   "mean_characters_chosen": 250,
-   "mean_characters_rejected": 270
+   "prompts": 816,
+   "mean_characters_chosen": 931,
+   "mean_characters_rejected": 1542
   },
   "letter": {
    "pairs": 394,
@@ -310,14 +333,44 @@
    "mean_characters_chosen": 1,
    "mean_characters_rejected": 224
   },
-  "rules": {
-   "pairs": 109,
+  "recall": {
+   "pairs": 90,
    "origin": {
-    "own": 109
+    "own": 46,
+    "helped": 44
    },
-   "prompts": 84,
-   "mean_characters_chosen": 1415,
-   "mean_characters_rejected": 1464
+   "prompts": 64,
+   "mean_characters_chosen": 35,
+   "mean_characters_rejected": 193
+  },
+  "math": {
+   "pairs": 639,
+   "origin": {
+    "own": 639
+   },
+   "prompts": 442,
+   "mean_characters_chosen": 250,
+   "mean_characters_rejected": 270
+  },
+  "tool_ask": {
+   "pairs": 168,
+   "origin": {
+    "helped": 109,
+    "own": 59
+   },
+   "prompts": 122,
+   "mean_characters_chosen": 149,
+   "mean_characters_rejected": 140
+  },
+  "keep_rule": {
+   "pairs": 188,
+   "origin": {
+    "own": 129,
+    "helped": 59
+   },
+   "prompts": 121,
+   "mean_characters_chosen": 761,
+   "mean_characters_rejected": 880
   },
   "tool_call": {
    "pairs": 41,
@@ -328,14 +381,14 @@
    "mean_characters_chosen": 151,
    "mean_characters_rejected": 220
   },
-  "keep_rule": {
-   "pairs": 132,
+  "open": {
+   "pairs": 10,
    "origin": {
-    "own": 132
+    "own": 10
    },
-   "prompts": 86,
-   "mean_characters_chosen": 890,
-   "mean_characters_rejected": 1027
+   "prompts": 10,
+   "mean_characters_chosen": 1474,
+   "mean_characters_rejected": 3709
   },
   "tool_none": {
    "pairs": 11,
@@ -345,35 +398,8 @@
    "prompts": 10,
    "mean_characters_chosen": 1093,
    "mean_characters_rejected": 2005
-  },
-  "tool_ask": {
-   "pairs": 59,
-   "origin": {
-    "own": 59
-   },
-   "prompts": 51,
-   "mean_characters_chosen": 142,
-   "mean_characters_rejected": 153
-  },
-  "recall": {
-   "pairs": 46,
-   "origin": {
-    "own": 46
-   },
-   "prompts": 37,
-   "mean_characters_chosen": 39,
-   "mean_characters_rejected": 225
-  },
-  "open": {
-   "pairs": 10,
-   "origin": {
-    "own": 10
-   },
-   "prompts": 10,
-   "mean_characters_chosen": 1474,
-   "mean_characters_rejected": 3709
   }
  },
- "pairs_total": 1441,
- "held_out_pairs": 131
+ "pairs_total": 2986,
+ "held_out_pairs": 308
 }

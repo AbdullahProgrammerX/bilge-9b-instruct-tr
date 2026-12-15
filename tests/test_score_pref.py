@@ -73,6 +73,12 @@ def test_tools():
 def test_rules():
     assert v("rules", {"cumle": 2}, "Bir cümle yazdım. İkincisi de burada.") == "right"
     assert v("rules", {"cumle": 2}, "Tek cümle yazdım.") == "wrong"
+    # leftovers of the help and answers that are only the phrase are never right (log 039)
+    assert v("rules", {"cumle": 2}, "Yeni cevap: Çay demlenir. Sonra içilir.") == "unsure"
+    assert v("rules", {"cumle": 2}, "İsteğiniz doğrultusunda düzenledim. Çay demlenir.") == "unsure"
+    assert v("rules", {"baslar": "Kısaca durum bu"}, "Kısaca durum bu.") == "unsure"
+    assert v("rules", {"baslar": "Kısaca durum bu"}, "Kısaca durum bu: çay önce kaynar suyla ısıtılır, sonra demliğe konup on dakika bekletilir.") == "right"
+    assert v("rules", {"cumle": 1}, "Trafik kuralları herkes için önemlidir.") == "right"
 
 
 def test_pairs_use_every_answer_once_and_match_lengths():
