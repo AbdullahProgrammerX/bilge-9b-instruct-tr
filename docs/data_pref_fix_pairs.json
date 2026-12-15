@@ -1,0 +1,29 @@
+{
+ "v03_answers": {
+  "math no right v0.2 answer": 70,
+  "math right": 553,
+  "math unsure": 32,
+  "math wrong": 228,
+  "tool_call no right v0.2 answer": 19,
+  "tool_call right": 83,
+  "tool_call unsure": 56,
+  "tool_call wrong": 312
+ },
+ "new_pairs": {
+  "math": 158,
+  "tool_call": 293
+ },
+ "first_round_pairs": 2356,
+ "pairs_total": 2807,
+ "held_out_pairs": 232,
+ "mean_characters": {
+  "math": {
+   "chosen": 279,
+   "rejected": 578
+  },
+  "tool_call": {
+   "chosen": 109,
+   "rejected": 110
+  }
+ }
+}
