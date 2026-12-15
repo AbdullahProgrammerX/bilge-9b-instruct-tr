@@ -1,0 +1,20 @@
+{
+  "id": "doganabdullah/sezgi-v03-arac-cevaplari",
+  "title": "sezgi-v03-arac-cevaplari",
+  "code_file": "job.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "doganabdullah/bilge-9b-instruct-tr-code",
+    "doganabdullah/sezgi-v03b-step176",
+    "doganabdullah/sezgi-v03-tool-prompts"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "doganabdullah/bilge-9b-mirror"
+  ]
+}

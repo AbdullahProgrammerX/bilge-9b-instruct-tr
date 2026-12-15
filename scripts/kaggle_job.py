@@ -352,6 +352,27 @@ JOBS = {
             "python scripts/select_save.py --out /kaggle/working/fix --prompts $(find /kaggle/input -name fix_prompts.jsonl | head -1) --summary",
         ],
     },
+    "v03_tool_answers": {
+        "title": "sezgi-v03-arac-cevaplari",
+        "about": ("Third preference round (log 039): the second run's save after 176 steps calls tools again when all values are given, but "
+                  "now asks for a missing value less often than v0.2. It answers the 1,265 training prompts of all three tool groups (call, ask, "
+                  "no tool; never the held-out ones), so that the new pairs can teach both directions in balance."),
+        "live": True,
+        "datasets": ["sezgi-v03b-step176", "sezgi-v03-tool-prompts"],
+        "inline": ["scripts/select_save.py", "scripts/score_pref.py"],
+        "steps": [
+            "A176=$(dirname $(find /kaggle/input -path '*sezgi-v03b-step176*' -name adapter_model.safetensors | head -1)); ls -l $A176\n"
+            "echo \"08f2c94dfc0e19c7\" && sha256sum $A176/adapter_model.safetensors | grep -q ^08f2c94dfc0e19c7\n"
+            "FP=$(find /kaggle/input -name tool_prompts.jsonl | head -1); wc -l $FP; mkdir -p /kaggle/working/tools\n"
+            "S='python scripts/select_save.py --model '$MODEL' --adapter '$A176' --prompts '$FP' --out /kaggle/working/tools --batch 16'\n"
+            "(export CUDA_VISIBLE_DEVICES=0 USE_HUB_KERNELS=0; $S --tag part1 --part 1/2) > /kaggle/working/tools/gpu0.log 2>&1 & A=$!\n"
+            "(export CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0; $S --tag part2 --part 2/2) > /kaggle/working/tools/gpu1.log 2>&1 & B=$!\n"
+            "while kill -0 $A 2>/dev/null || kill -0 $B 2>/dev/null; do sleep 180; tail -n 1 /kaggle/working/tools/gpu0.log /kaggle/working/tools/gpu1.log; done\n"
+            "wait $A || { echo 'GPU0 FAILED'; tail -40 /kaggle/working/tools/gpu0.log; }\n"
+            "wait $B || { echo 'GPU1 FAILED'; tail -40 /kaggle/working/tools/gpu1.log; }",
+            "python scripts/select_save.py --out /kaggle/working/tools --prompts $(find /kaggle/input -name tool_prompts.jsonl | head -1) --summary",
+        ],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"
