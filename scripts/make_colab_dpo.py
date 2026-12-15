@@ -23,7 +23,7 @@ zipfile.ZipFile(io.BytesIO(base64.b64decode(open('ciftler.b64').read()))).extrac
 print('cevap çiftleri tamam')"""
 JOB = """import sys
 p = subprocess.Popen([sys.executable, '-u', 'scripts/colab_bg.py', '--dir', '/content/is', '--copy', f'{{OUT}}/is_v03.log', '--',
-                        sys.executable, '-u', 'scripts/colab_dpo.py', '--out', OUT, '--sha', '{sha}'],
+                        sys.executable, '-u', 'scripts/colab_dpo.py', '--out', OUT, '--sha', '{sha}', '--run', '{run}'],
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
 for line in p.stdout:
     print(line, end='', flush=True)
@@ -38,6 +38,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, default=ROOT / "data/pref")
     ap.add_argument("--name", default="6_duzeltme.ipynb")
+    ap.add_argument("--run", default="v03", help="folder of the saves on Drive: a new run never meets the saves of another one")
     a = ap.parse_args()
     names = ("pairs.jsonl", "val_pairs.jsonl")
     ids = [{json.loads(x)["id"] for x in (a.data / n).read_text(encoding="utf-8").splitlines()} for n in names]
@@ -48,8 +49,8 @@ def main() -> None:
             z.write(a.data / n, n)
     text = base64.b64encode(buf.getvalue()).decode()
     sha = json.dumps({n: hashlib.sha256((a.data / n).read_bytes()).hexdigest() for n in names})
-    cells = [code_cell("%%writefile ciftler.b64\n" + "\n".join(text[i:i + 20000] for i in range(0, len(text), 20000))), code_cell(UNPACK), code_cell(JOB.format(sha=sha))]
-    write(a.name, "Sezgi 6: düzeltme eğitimi (v0.3)", NOTE, cells, files=FILES)
+    cells = [code_cell("%%writefile ciftler.b64\n" + "\n".join(text[i:i + 20000] for i in range(0, len(text), 20000))), code_cell(UNPACK), code_cell(JOB.format(sha=sha, run=a.run))]
+    write(a.name, f"Sezgi: düzeltme eğitimi ({a.run})", NOTE.replace("sezgi_v02/v03", f"sezgi_v02/{a.run}"), cells, files=FILES)
     nb = ROOT / "outputs/colab" / a.name  # the general first step asks for a data file; here there is none
     d = json.loads(nb.read_text(encoding="utf-8"))
     src = d["cells"][0]["source"]
