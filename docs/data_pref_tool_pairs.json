@@ -1,0 +1,50 @@
+{
+ "step176_answers": {
+  "tool_ask right: asks": 160,
+  "tool_ask unsure: calls, the value may follow from the text": 256,
+  "tool_ask unsure: neither asks nor calls": 23,
+  "tool_ask unsure: says it did something, or a blank to fill": 1,
+  "tool_ask unsure: unfinished": 3,
+  "tool_ask wrong: invents a value": 103,
+  "tool_ask wrong: repeats itself": 3,
+  "tool_ask: chosen is a helped answer": 45,
+  "tool_ask: no right v0.2 answer": 14,
+  "tool_call right: call": 414,
+  "tool_call unsure: no call": 2,
+  "tool_call unsure: other words": 27,
+  "tool_call unsure: several calls": 1,
+  "tool_call wrong: wrong tool": 6,
+  "tool_call wrong: wrong value": 1,
+  "tool_call: no right v0.2 answer": 4,
+  "tool_none right: no call": 214,
+  "tool_none unsure: says it did something, or a blank to fill": 7,
+  "tool_none wrong: calls": 41,
+  "tool_none wrong: repeats itself": 3,
+  "tool_none: no right v0.2 answer": 9
+ },
+ "pairs": {
+  "away_from_calling": {
+   "tool_ask v02-vs-v03b": 92,
+   "tool_none v02-vs-v03b": 35,
+   "tool_ask helped": 36,
+   "tool_ask own": 28,
+   "tool_none own": 6
+  },
+  "towards_calling": {
+   "tool_call v02-vs-v03b": 3,
+   "tool_call v02-vs-v03": 194
+  }
+ },
+ "pairs_total": 394,
+ "held_out_pairs": 16,
+ "mean_characters": {
+  "away": {
+   "chosen": 266,
+   "rejected": 298
+  },
+  "towards": {
+   "chosen": 110,
+   "rejected": 110
+  }
+ }
+}

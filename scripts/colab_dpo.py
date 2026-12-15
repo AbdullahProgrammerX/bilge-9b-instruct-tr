@@ -85,7 +85,7 @@ def read(f: Path) -> list[dict]:
     return [json.loads(x) for x in f.read_text(encoding="utf-8").splitlines()]
 
 
-def prepare(out: Path, data: Path, sha: dict[str, str]) -> tuple[str, Path]:
+def prepare(out: Path, data: Path, sha: dict[str, str], start: str = "v02/adapter", start_sha: str = ADAPTER_SHA) -> tuple[str, Path]:
     for f, h in sha.items():
         if hashlib.sha256((data / f).read_bytes()).hexdigest() != h:
             sys.exit(f"{f} bozuk: not defterini yeniden yükle")
@@ -93,19 +93,19 @@ def prepare(out: Path, data: Path, sha: dict[str, str]) -> tuple[str, Path]:
     print(f"Drive boş alan {free:.0f} GB", flush=True)
     if free < 8:
         sys.exit("Drive'da en az 8 GB boş yer gerekli")
-    src = out / "v02/adapter"
+    src = out / start
     if not intact(src):
-        sys.exit("v0.2 Drive/sezgi_v02/v02/adapter içinde yok ya da eksik")
+        sys.exit(f"başlangıç modeli Drive/sezgi_v02/{start} içinde yok ya da eksik")
     adapter = Path("v02_adapter")
     shutil.rmtree(adapter, ignore_errors=True)
     shutil.copytree(src, adapter, ignore=shutil.ignore_patterns(MARK))
-    if hashlib.sha256((adapter / "adapter_model.safetensors").read_bytes()).hexdigest() != ADAPTER_SHA:
-        sys.exit("Drive'daki model v0.2 değil")
+    if hashlib.sha256((adapter / "adapter_model.safetensors").read_bytes()).hexdigest() != start_sha:
+        sys.exit(f"Drive'daki {start} beklenen model değil")
     sh("pip", "install", "-q", "-U", *PIP.split())
     code = ("from huggingface_hub import snapshot_download as d; print(d('BILGEM-AI/Bilge-9B-base', revision='%s', "
             "allow_patterns=['*.json', '*.safetensors', '*.model', '*.txt', '*.jinja']))" % REVISION)
     model = subprocess.run([sys.executable, "-c", code], check=True, stdout=subprocess.PIPE, text=True).stdout.strip().splitlines()[-1]
-    print("veri, v0.2 ve temel model tamam", flush=True)
+    print(f"veri, başlangıç modeli ({start}) ve temel model tamam", flush=True)
     return model, adapter
 
 
@@ -116,6 +116,8 @@ def main() -> None:
     ap.add_argument("--data", type=Path, default=Path("pref"))
     ap.add_argument("--run", default="v03")
     ap.add_argument("--max-hours", type=float, default=3.5)
+    ap.add_argument("--start", default="v02/adapter", help="the adapter to continue, under --out; it is also the reference")
+    ap.add_argument("--start-sha", default=ADAPTER_SHA)
     a = ap.parse_args()
     os.environ["USE_HUB_KERNELS"] = "0"
     name, mem = gpu()
@@ -125,7 +127,7 @@ def main() -> None:
     drive, local = a.out / a.run, Path(f"run_{a.run}")
     if (drive / "summary.json").exists():
         return print("BU EĞİTİM ZATEN BİTMİŞ:", drive, flush=True)
-    model, adapter = prepare(a.out, a.data, json.loads(a.sha))
+    model, adapter = prepare(a.out, a.data, json.loads(a.sha), a.start, a.start_sha)
     drive.mkdir(exist_ok=True)
     common = ["scripts/train_dpo.py", "--model", model, "--adapter", str(adapter)]
     step = restore(local, drive)

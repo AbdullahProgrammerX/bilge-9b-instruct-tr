@@ -49,6 +49,8 @@ def main() -> None:
     ap.add_argument("--name", default="6_duzeltme.ipynb")
     ap.add_argument("--tests", action="store_true", help="after the training: choose the save and run every test (colab_v03_tests.py)")
     ap.add_argument("--run", default="v03", help="folder of the saves on Drive: a new run never meets the saves of another one")
+    ap.add_argument("--start", default="", help="adapter to continue, as a folder under sezgi_v02 on Drive (default: v0.2)")
+    ap.add_argument("--start-sha", default="")
     a = ap.parse_args()
     names = ("pairs.jsonl", "val_pairs.jsonl")
     ids = [{json.loads(x)["id"] for x in (a.data / n).read_text(encoding="utf-8").splitlines()} for n in names]
@@ -59,7 +61,8 @@ def main() -> None:
             z.write(a.data / n, n)
     text = base64.b64encode(buf.getvalue()).decode()
     sha = json.dumps({n: hashlib.sha256((a.data / n).read_bytes()).hexdigest() for n in names})
-    train = f"'{sys.executable}' -u scripts/colab_dpo.py --out {{OUT}} --sha '{sha}' --run {a.run}".replace(sys.executable, "PY")
+    start = f" --start {a.start} --start-sha {a.start_sha}" if a.start else ""
+    train = f"'{sys.executable}' -u scripts/colab_dpo.py --out {{OUT}} --sha '{sha}' --run {a.run}{start}".replace(sys.executable, "PY")
     cmd = "['bash', '-c', " + repr(train + (f" && PY -u scripts/colab_v03_tests.py --out {{OUT}} --run {a.run}" if a.tests else "")) + ".replace('PY', sys.executable).replace('{OUT}', OUT)]"
     cells = [code_cell("%%writefile ciftler.b64\n" + "\n".join(text[i:i + 20000] for i in range(0, len(text), 20000)))]
     if a.tests:
