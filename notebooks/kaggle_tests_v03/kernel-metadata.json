@@ -1,0 +1,20 @@
+{
+  "id": "doganabdullah/sezgi-v03-testler",
+  "title": "sezgi-v03-testler",
+  "code_file": "job.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "doganabdullah/bilge-9b-instruct-tr-code",
+    "doganabdullah/sezgi-v02-adapter",
+    "doganabdullah/sezgi-v03c-saves"
+  ],
+  "competition_sources": [],
+  "kernel_sources": [
+    "doganabdullah/bilge-9b-mirror"
+  ]
+}
