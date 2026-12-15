@@ -331,6 +331,28 @@ JOBS = {
             "python scripts/select_save.py --out /kaggle/working/select --prompts eval/pref_heldout/prompts.jsonl --summary",
         ],
     },
+    "v03_fix_answers": {
+        "title": "sezgi-v03-duzeltme-cevaplari",
+        "about": ("Iterative preference round (log 039): the save after 111 steps no longer calls tools when all values are given and lost a little "
+                  "in maths. It answers the 1,264 training prompts of these two groups (never the held-out ones); its wrong answers become the "
+                  "rejected side of new pairs, v0.2's right answers the chosen side."),
+        "live": True,
+        "datasets": ["sezgi-v03-adapters"],
+        "inline": ["scripts/select_save.py", "scripts/score_pref.py", "eval/pref_v03fix/prompts.jsonl"],
+        "mkdir": ["eval/pref_v03fix"],
+        "steps": [
+            "V03=$(dirname $(dirname $(find /kaggle/input -path '*sezgi-v03-adapters*' -name adapter_model.safetensors | head -1))); ls -l $V03/step-111\n"
+            "echo \"21ff2dc1dd7e5186\" && sha256sum $V03/step-111/adapter_model.safetensors | grep -q ^21ff2dc1dd7e5186\n"
+            "mkdir -p /kaggle/working/fix\n"
+            "S='python scripts/select_save.py --model '$MODEL' --adapter '$V03'/step-111 --prompts eval/pref_v03fix/prompts.jsonl --out /kaggle/working/fix --batch 16'\n"
+            "(export CUDA_VISIBLE_DEVICES=0 USE_HUB_KERNELS=0; $S --tag part1 --part 1/2) > /kaggle/working/fix/gpu0.log 2>&1 & A=$!\n"
+            "(export CUDA_VISIBLE_DEVICES=1 USE_HUB_KERNELS=0; $S --tag part2 --part 2/2) > /kaggle/working/fix/gpu1.log 2>&1 & B=$!\n"
+            "while kill -0 $A 2>/dev/null || kill -0 $B 2>/dev/null; do sleep 180; tail -n 1 /kaggle/working/fix/gpu0.log /kaggle/working/fix/gpu1.log; done\n"
+            "wait $A || { echo 'GPU0 FAILED'; tail -40 /kaggle/working/fix/gpu0.log; }\n"
+            "wait $B || { echo 'GPU1 FAILED'; tail -40 /kaggle/working/fix/gpu1.log; }",
+            "python scripts/select_save.py --out /kaggle/working/fix --prompts eval/pref_v03fix/prompts.jsonl --summary",
+        ],
+    },
     "v01": {
         "title": "sezgi-v01",
         "about": ("Sezgi v0.1 (research log 015): the first full run, on one Kaggle session.\n"

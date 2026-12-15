@@ -74,11 +74,14 @@ def main() -> None:
     ap.add_argument("--prompts", type=Path, required=True, help="held-out preference prompts (messages, tools, group, check)")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--batch", type=int, default=8)
+    ap.add_argument("--part", default="1/1", help="k/n: only every n-th prompt from the k-th on, to share the prompts between GPUs")
     ap.add_argument("--summary", action="store_true")
     a = ap.parse_args()
     prompts = {p["id"]: p for p in map(json.loads, a.prompts.read_text(encoding="utf-8").splitlines())}
     if a.summary:
         return summarize(a.out, prompts)
+    k, n = map(int, a.part.split("/"))
+    prompts = {i: p for j, (i, p) in enumerate(sorted(prompts.items())) if j % n == k - 1}
     import torch
     from bilgetr.chat_format import render_text
     from evaluate import load_model
