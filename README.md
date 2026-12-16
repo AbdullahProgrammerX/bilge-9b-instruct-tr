@@ -2,7 +2,13 @@
 
 > Turning TÜBİTAK BİLGEM's **Bilge-9B-base** into an open Turkish chat and tool-calling assistant: data, training, evaluation and release, all in the open.
 
-**Status:** v0.3 is trained and tested; release in preparation.
+**Status:** v0.3 released on 2026-12-16.
+
+| | |
+|---|---|
+| Model (merged bf16 weights, LoRA adapter under `lora/`) | [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR) |
+| GGUF Q8_0 and Q4_K_M for llama.cpp | [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF) |
+| Release notes | [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) |
 
 > **Name:** the assistant is called **Sezgi** ("intuition"). Under the [Bilge naming policy](https://bilge.gov.tr/license), a derived model's name must start with the author's own name or brand, with "Bilge" only in second position, hence `Sezgi-Bilge-9B-Instruct-TR`.
 
@@ -38,7 +44,8 @@ Details, p values and weaknesses: [model card](docs/MODEL_CARD.md) and [log 039]
 - [x] Pilots, v0.1 and v0.2 instruction tuning
 - [x] Turkish tool-calling test and own skill test
 - [x] v0.3 preference training
-- [ ] Release on Hugging Face (adapter, merged weights and GGUF), plus a demo Space
+- [x] Release on Hugging Face: merged weights, adapter and GGUF (2026-12-16)
+- [ ] Demo Space
 - [ ] Write a technical report
 
 ## Repository layout
@@ -70,4 +77,4 @@ This model is derived from Bilge-9B, developed by TÜBİTAK BİLGEM. This is an 
 
 ### Türkçe özet
 
-Bu proje, TÜBİTAK BİLGEM'in yayımladığı Bilge-9B-base modelini Türkçe sohbet edebilen ve araç çağırabilen bir asistana, Sezgi'ye dönüştürüyor. v0.3 eğitildi ve test edildi: v0.2'ye göre ARC, HellaSwag ve PIQA'da anlamlı biçimde daha iyi; araç testinde ve beceri testinde aynı düzeyde, matematikte biraz geride (anlamlı değil). Ayrıntılar [Türkçe model kartında](docs/tr/MODEL_KARTI.md) ve [araştırma günlüğünde](docs/tr/ARASTIRMA_GUNLUGU.md). Bağımsız bir projedir; TÜBİTAK veya BİLGEM ile bağı yoktur ve onlar tarafından onaylanmamıştır. *Bilge ile geliştirilmiştir.*
+Bu proje, TÜBİTAK BİLGEM'in yayımladığı Bilge-9B-base modelini Türkçe sohbet edebilen ve araç çağırabilen bir asistana, Sezgi'ye dönüştürüyor. v0.3, 2026-12-16'da [Hugging Face'te](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR) yayımlandı ([GGUF](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF)): v0.2'ye göre ARC, HellaSwag ve PIQA'da anlamlı biçimde daha iyi; araç testinde ve beceri testinde aynı düzeyde, matematikte biraz geride (anlamlı değil). Ayrıntılar [Türkçe model kartında](docs/tr/MODEL_KARTI.md) ve [araştırma günlüğünde](docs/tr/ARASTIRMA_GUNLUGU.md). Bağımsız bir projedir; TÜBİTAK veya BİLGEM ile bağı yoktur ve onlar tarafından onaylanmamıştır. *Bilge ile geliştirilmiştir.*
