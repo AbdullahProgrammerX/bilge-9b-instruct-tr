@@ -1480,4 +1480,6 @@ The balanced round fixed what the second round broke without undoing the first. 
 
 The GGUF files were not run through the tests; the tests above used the adapter in 4-bit NF4.
 
-**Next.** The merged bf16 weights; then the author decides about the release.
+**Merged bf16 weights (Kaggle CPU, job `sezgi-v03-birlesik`).** The same merge check passes; rounding to bf16 changes the top token at 3 of 473 positions (mean KL 0.00004). 17 GB in four files, with the chat template and repetition penalty 1.0. They stay a private Kaggle output until the release.
+
+**Next.** The author decides about the release.

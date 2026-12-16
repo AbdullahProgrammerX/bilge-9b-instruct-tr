@@ -1480,4 +1480,6 @@ Dengeli tur, ikinci turun bozduğunu ilkinin kazancını geri almadan düzeltti.
 
 GGUF dosyaları testlerden geçirilmedi; yukarıdaki testler adaptörü 4 bit NF4 ile kullandı.
 
-**Sonraki adım.** Birleştirilmiş bf16 ağırlıklar; ardından yayın kararını geliştirici verir.
+**Birleştirilmiş bf16 ağırlıklar (Kaggle CPU, `sezgi-v03-birlesik` işi).** Aynı birleştirme denetimi geçiyor; bf16'ya yuvarlama, 473 konumun 3'ünde en olası belirteci değiştiriyor (ortalama KL 0,00004). Dört dosyada 17 GB, sohbet şablonu ve tekrar cezası 1,0 ile. Yayına kadar Kaggle'da gizli çıktı olarak kalıyor.
+
+**Sonraki adım.** Yayın kararını geliştirici verir.
