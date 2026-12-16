@@ -43,6 +43,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [037](#037--the-new-mert-bilge-kıvılcım-is-ahead-of-v02-on-arc-and-hellaswag-v02-is-ahead-on-tools-part-of-the-gap-is-answer-form) | 2026-12-14 | Evaluation, data inspection | Kıvılcım (new Mert-Bilge) against v0.2: ARC 69.4 to 63.1 and HellaSwag 68.3 to 58.0, tools 43.8 to 69.4, no significant difference on PIQA, GSM8K and the skill test; much of the ARC gap lies in items where v0.2 does not want to answer with a letter |
 | [038](#038--prompt-pool-for-the-preference-training-5000-prompts-whose-answers-a-program-can-check) | 2026-12-14 | Data | 5,000 prompts in nine groups whose answers a program can check; benchmark and test questions excluded; nothing generated or trained yet |
 | [039](#039--v03-preference-training-on-its-own-answers-two-rounds-broke-tool-calling-a-balanced-third-round-passes-the-release-criteria) | 2026-12-15 | Data, training, evaluation | Preference training (DPO) on v0.2's own checked answers. The first round stopped tool calls, the second invented missing values; a balanced third round meets the rule. v0.3 against v0.2: ARC 69.3 (+6.2), HellaSwag 60.5 (+2.4), PIQA 73.2 (+3.7), GSM8K 61.5 (−3.2, n.s.), tools 67.5 (−1.9, n.s.), skill test 99; every answer now starts with a letter; the tool gains did not carry over to the independent tool test |
+| [040](#040--the-turkish-tool-test-prepared-for-publication-a-stand-alone-scorer-that-agrees-on-640-of-640-decisions) | 2026-12-16 | Evaluation | The tool test of log 019 packaged as a dataset (CC BY 4.0) in the standard chat form; a stand-alone scorer agrees with ours on every stored answer of four models, and Sezgi's template renders the standard form to exactly the prompts of the runs; publication waits for the author's review |
 
 ---
 
@@ -1485,3 +1486,31 @@ The GGUF files were not run through the tests; the tests above used the adapter 
 **Hugging Face upload (2026-12-16, job `sezgi-v03-yukleme`).** With the author's approval, two private repositories were created and filled in one commit each: the merged bf16 weights with the LoRA adapter under `lora/` and the model cards, and the two GGUF files with their card. Every large file was checked against the hashes above before the upload, and the hashes Hugging Face stores were compared again afterwards: 6 of 6 and 2 of 2 match. The token came from a Kaggle secret and does not appear in the log. Afterwards the author renamed the Hugging Face account from `AbdullahProgrammerX` to `abdullahdogan`. The repositories moved with it, now `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR` and `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF`. The cards were updated to the new links (job `sezgi-v03-kartlar`, cards only). Both repositories stay private until the release.
 
 **Next.** The author decides about the release day; GitHub and Hugging Face are made public together.
+
+---
+
+## 040 · The Turkish tool test prepared for publication: a stand-alone scorer that agrees on 640 of 640 decisions
+**Date:** 2026-12-16 · **Stage:** Evaluation
+
+**Question.** Can the Turkish tool test of log 019 be published so that others can run it with their own models and get the same numbers as ours for the same answers?
+
+**Package** (`scripts/build_tooltr_release.py`, card `docs/TOOLTR_CARD.md`, scorer `eval/tooltr/score.py`). Name `turkish-tool-calling-test`, licence CC BY 4.0, both chosen by the author.
+- Every row has the conversation in the standard chat form (`messages`, `tools`) for a model's own chat template, and the exact messages of our runs (`prompt`).
+- `expected` says whether the right action is a call, a question or an answer, with the calls or the key words.
+- Nested fields are JSON strings, because their value types differ between rows and the dataset viewer needs one type per column.
+- The scorer uses only the Python standard library.
+
+**Checks.**
+| Check | Result |
+|---|---|
+| Automatic check of the items: offered tool, required and extra arguments, dates against the stated day (14 Oct 2026 is a Wednesday), same tools in each pair | 0 problems in 160 items |
+| Public scorer against `bilgetr/tooltr.py` on the stored answers of the base model, v0.2, v0.3 and Kıvılcım | 640 of 640 decisions equal; 36.9 / 69.4 / 67.5 / 43.8 % as published |
+| Standard form rendered with Sezgi's chat template against the `prompt` field | 160 of 160 identical |
+
+A first draft of the card said that even the best model asks in fewer than a third of the incomplete requests. That was wrong: the base model asks in 30 of 50, because it rarely calls at all. The card now separates the two behaviours.
+
+**Reading of the items.** The `missing`, `none` and `followup` items were read once more. One wording is stiff (p08-missing). No item was changed.
+
+**Limits.** The items were drafted with an AI assistant (log 019). The card states this, and the build refuses to make the public files until the author's review statement replaces a placeholder in the card.
+
+**Next.** The author reads `eval/tooltr/REVIEW.md`; after that the dataset is published.

@@ -43,6 +43,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [037](#037--yeni-mert-bilge-kıvılcım-arc-ve-hellaswagda-v02nin-önünde-v02-araç-kullanmada-önde-farkın-bir-bölümü-cevap-biçiminden) | 2026-12-14 | Değerlendirme, veri incelemesi | Kıvılcım (yeni Mert-Bilge), v0.2'ye karşı: ARC 69,4'e 63,1 ve HellaSwag 68,3'e 58,0, araçlar 43,8'e 69,4; PIQA, GSM8K ve beceri testinde anlamlı fark yok; ARC farkının çoğu, v0.2'nin harfle cevap vermek istemediği sorularda |
 | [038](#038--tercih-eğitiminin-soru-havuzu-cevabını-bir-programın-denetleyebildiği-5000-soru) | 2026-12-14 | Veri | Cevabını bir programın denetleyebildiği dokuz türde 5.000 soru; sınav ve test soruları dışarıda; henüz cevap üretilmedi, eğitim yapılmadı |
 | [039](#039--v03-kendi-cevaplarıyla-tercih-eğitimi-iki-tur-araç-çağırmayı-bozdu-dengeli-üçüncü-tur-yayın-şartlarını-sağlıyor) | 2026-12-15 | Veri, eğitim, değerlendirme | v0.2'nin denetlenmiş kendi cevaplarıyla tercih eğitimi (DPO). İlk tur araç çağırmayı durdurdu, ikincisi eksik değerleri uydurdu; dengeli üçüncü tur kuralı sağlıyor. v0.2'ye karşı v0.3: ARC 69,3 (+6,2), HellaSwag 60,5 (+2,4), PIQA 73,2 (+3,7), GSM8K 61,5 (−3,2, anlamsız), araçlar 67,5 (−1,9, anlamsız), beceri testi 99; her cevap artık harfle başlıyor; araçtaki kazanç bağımsız araç testine taşınmadı |
+| [040](#040--türkçe-araç-testi-yayına-hazırlandı-640-kararın-640ında-bizimkiyle-aynı-sonucu-veren-bağımsız-bir-puanlayıcı) | 2026-12-16 | Değerlendirme | Günlük 019'daki araç testi standart sohbet biçiminde bir veri seti olarak paketlendi (CC BY 4.0); bağımsız puanlayıcı dört modelin kayıtlı her cevabında bizimkiyle aynı, Sezgi'nin şablonu standart biçimi testlerdeki istemlerin tam aynısına çeviriyor; yayın geliştiricinin gözden geçirmesini bekliyor |
 
 ---
 
@@ -1485,3 +1486,31 @@ GGUF dosyaları testlerden geçirilmedi; yukarıdaki testler adaptörü 4 bit NF
 **Hugging Face'e yükleme (2026-12-16, `sezgi-v03-yukleme` işi).** Geliştiricinin onayıyla iki gizli depo açıldı ve her biri tek bir commit ile dolduruldu: birinde birleştirilmiş bf16 ağırlıklar, `lora/` altında LoRA adaptörü ve model kartları; diğerinde iki GGUF dosyası ve kartı. Her büyük dosya yüklemeden önce yukarıdaki özetlerle karşılaştırıldı, yüklemeden sonra da Hugging Face'in kaydettiği özetlerle yeniden karşılaştırıldı: 6/6 ve 2/2 aynı. Token bir Kaggle gizli değişkeninden geldi ve kayıtta görünmüyor. Ardından geliştirici Hugging Face hesap adını `AbdullahProgrammerX` iken `abdullahdogan` olarak değiştirdi. Depolar da onunla birlikte taşındı; yeni adları `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR` ve `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF`. Kartlar yeni bağlantılarla güncellendi (`sezgi-v03-kartlar` işi, yalnızca kartlar). İki depo da yayına kadar gizli kalıyor.
 
 **Sonraki adım.** Yayın gününe geliştirici karar verir; GitHub ve Hugging Face aynı gün herkese açılır.
+
+---
+
+## 040 · Türkçe araç testi yayına hazırlandı: 640 kararın 640'ında bizimkiyle aynı sonucu veren bağımsız bir puanlayıcı
+**Tarih:** 2026-12-16 · **Aşama:** Değerlendirme
+
+**Soru.** Günlük 019'daki Türkçe araç testi, başkaları kendi modelleriyle çalıştırabilsin ve aynı cevaplar için bizimle aynı sayıları alsın diye yayımlanabilir mi?
+
+**Paket** (`scripts/build_tooltr_release.py`, kart `docs/TOOLTR_CARD.md`, puanlayıcı `eval/tooltr/score.py`). Ad `turkish-tool-calling-test`, lisans CC BY 4.0; ikisini de geliştirici seçti.
+- Her satırda konuşma, modelin kendi sohbet şablonu için standart biçimde (`messages`, `tools`) ve testlerimizdeki mesajların tam aynısı olarak (`prompt`) var.
+- `expected`, doğru davranışın çağrı mı, soru mu, cevap mı olduğunu; çağrıları ya da anahtar kelimeleri söyler.
+- İç içe alanlar JSON metni olarak duruyor; değer türleri satırdan satıra değiştiği için veri seti görüntüleyicisi her sütunda tek tür istiyor.
+- Puanlayıcı yalnızca Python'un standart kütüphanesini kullanıyor.
+
+**Denetimler.**
+| Denetim | Sonuç |
+|---|---|
+| Soruların otomatik denetimi: sunulan araç, zorunlu ve fazla alanlar, belirtilen güne göre tarihler (14 Ekim 2026 Çarşamba), her çiftte aynı araçlar | 160 soruda 0 sorun |
+| Herkese açık puanlayıcı ile `bilgetr/tooltr.py`, temel model, v0.2, v0.3 ve Kıvılcım'ın kayıtlı cevaplarında | 640 kararın 640'ı aynı; yayımlananla aynı %36,9 / 69,4 / 67,5 / 43,8 |
+| Sezgi'nin sohbet şablonuyla işlenen standart biçim ile `prompt` alanı | 160'ta 160 aynı |
+
+Kartın ilk taslağında, en iyi modelin bile eksik isteklerin üçte birinden azında sorduğu yazıyordu. Bu yanlıştı: temel model hiç çağrı yapmadığı için 50'de 30 soruyor. Kart artık iki davranışı ayrı anlatıyor.
+
+**Soruların okunması.** `missing`, `none` ve `followup` soruları bir kez daha okundu. Bir ifade biraz yapay (p08-missing). Hiçbir soru değiştirilmedi.
+
+**Sınırlar.** Sorular bir yapay zekâ asistanıyla taslak olarak yazıldı (günlük 019). Kart bunu söylüyor; geliştiricinin gözden geçirme cümlesi karttaki yer tutucunun yerine geçmeden paket betiği yayın dosyalarını üretmiyor.
+
+**Sonraki adım.** Geliştirici `eval/tooltr/REVIEW.md` dosyasını okur; ardından veri seti yayımlanır.
