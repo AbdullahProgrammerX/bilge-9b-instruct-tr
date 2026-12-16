@@ -333,6 +333,25 @@ JOBS = {
             "cd /kaggle/working && rm -rf bilge && ls -l . && sha256sum *.gguf",
         ],
     },
+    "merge_v03": {
+        "title": "sezgi-v03-birlesik",
+        "about": ("Merge the chosen v0.3 save (log 039) into Bilge-9B-base and keep the merged model in bf16, for the release: "
+                  "the merge is checked against base + adapter before saving. CPU session: no GPU quota."),
+        "datasets": ["sezgi-v03c-saves"],
+        "gpu": False,
+        "inline": ["bilgetr/chat_template.jinja", "scripts/export_merged.py"],
+        "steps": [
+            "ADAPTER=$(dirname $(find /kaggle/input -path '*sezgi-v03c-saves*/" + V03_SAVE + "/*' -name adapter_model.safetensors | head -1)); ls -l $ADAPTER\n"
+            "sha256sum $ADAPTER/adapter_model.safetensors | grep -q ^" + V03_SHA + "\n"
+            "df -h /kaggle/working /tmp | tail -2\n"
+            "USE_HUB_KERNELS=0 python scripts/export_merged.py --model $MODEL --adapter $ADAPTER "
+            "--out /kaggle/working/Sezgi-Bilge-9B-Instruct-TR --dtype bfloat16\n"
+            "rm -rf $MODEL",
+            "cd /kaggle/working && rm -rf bilge && ls -l Sezgi-Bilge-9B-Instruct-TR && du -sh . && "
+            "(cd Sezgi-Bilge-9B-Instruct-TR && sha256sum *.safetensors) && "
+            "grep -n 'repetition_penalty' Sezgi-Bilge-9B-Instruct-TR/generation_config.json",
+        ],
+    },
     "pref_answers": {
         "title": "sezgi-v03-cevaplar",
         "about": ("Sezgi v0.2 writes up to five answers to each prompt of the preference pool (logs 038 and 039). Prompts only from "
