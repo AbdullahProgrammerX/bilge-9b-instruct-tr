@@ -42,6 +42,7 @@ A chronological record of every stage, finding and decision in this project. Eac
 | [036](#036--the-authors-blind-scores-no-measurable-difference-between-v01-v02-and-mert-bilge-on-16-open-questions) | 2026-12-14 | Evaluation | 48 answers scored without model names: v0.1 21, v0.2 19, Mert-Bilge 23 of 32 points, no significant difference; the proven gain of v0.2 is tool calling |
 | [037](#037--the-new-mert-bilge-kıvılcım-is-ahead-of-v02-on-arc-and-hellaswag-v02-is-ahead-on-tools-part-of-the-gap-is-answer-form) | 2026-12-14 | Evaluation, data inspection | Kıvılcım (new Mert-Bilge) against v0.2: ARC 69.4 to 63.1 and HellaSwag 68.3 to 58.0, tools 43.8 to 69.4, no significant difference on PIQA, GSM8K and the skill test; much of the ARC gap lies in items where v0.2 does not want to answer with a letter |
 | [038](#038--prompt-pool-for-the-preference-training-5000-prompts-whose-answers-a-program-can-check) | 2026-12-14 | Data | 5,000 prompts in nine groups whose answers a program can check; benchmark and test questions excluded; nothing generated or trained yet |
+| [039](#039--v03-preference-training-on-its-own-answers-two-rounds-broke-tool-calling-a-balanced-third-round-passes-the-release-criteria) | 2026-12-15 | Data, training, evaluation | Preference training (DPO) on v0.2's own checked answers. The first round stopped tool calls, the second invented missing values; a balanced third round meets the rule. v0.3 against v0.2: ARC 69.3 (+6.2), HellaSwag 60.5 (+2.4), PIQA 73.2 (+3.7), GSM8K 61.5 (−3.2, n.s.), tools 67.5 (−1.9, n.s.), skill test 99; every answer now starts with a letter; the tool gains did not carry over to the independent tool test |
 
 ---
 
@@ -1335,3 +1336,139 @@ About 61 of the 74 items between the two models lie in the second group. In Hell
 - Code is missing: there are no Turkish programming questions with tests in the pool yet.
 
 **Next.** The author looks at the examples. After approval v0.2 writes the answers on Kaggle; the pairs are shown again before training.
+
+## 039 · v0.3, preference training on its own answers: two rounds broke tool calling, a balanced third round passes the release criteria
+**Date:** 2026-12-15 · **Stage:** Data, training, evaluation
+
+**Aim.** Correct v0.2 through preference training (DPO) on its own answers to the prompts of log 038. The target was to pass Kıvılcım without losing v0.2's lead in tool calling.
+
+**Answers (Kaggle, two T4s, nf4).** v0.2 wrote one greedy answer and several sampled answers to each prompt. For prompts with no right answer it then got a second round with help: the rule repeated or made explicit, 10,632 answers, 1,385,605 tokens, 0 errors, 133 minutes. A helped answer may only be the chosen side, and it is judged against the original prompt (context distillation).
+
+**Scorer errors found by reading samples.** Each one was fixed in `scripts/score_pref.py` and covered by a test.
+- 81 helped answers still talked about the request ("Yeni cevap:", "isteğiniz doğrultusunda düzenledim"). 127 were nothing but the phrase the rule asked for. Both now count as unsure. Pairs: 3,047 → 2,986.
+- 151 of 161 chosen answers to "answer in JSON" put the JSON in a code fence. The fence is removed only when the inside parses (85 answers). A first version broke 4 answers that held more than one JSON value; it was corrected before training.
+- Tool answers without a call that claim an action ("kaydettim") or leave a placeholder ("[belirtilmedi]") are unsure. One chosen "no tool needed" answer was wrong, because a fitting tool did exist.
+- One rule prompt gives at most one pair.
+
+**An outside report, read with the author.** Accepted: the fences, the contradictory tool answer, the placeholders and false claims, and watching answer length. Rejected: oversampling the small groups three to five times (a risk of overfitting), and a learning rate of 5e-7 (advice for full fine-tuning; this is LoRA).
+
+**First training (run v03, Colab A100 80 GB).** DPO with v0.2 as reference, beta 0.1, lr 1e-5, one epoch, SFT weight 0.1, 2,356 pairs, 232 held-out pairs, 148 steps, 0.33 h. On the held-out pairs the policy improved over the reference in 85–91 % of the pairs.
+
+**Choosing a save on 491 held-out prompts (Kaggle T4, nf4, greedy).**
+
+| Group | v0.2 | step 74 | step 111 | step 148 |
+|---|---|---|---|---|
+| Rules | 5 | 78 | 78 | 76 |
+| Letter only | 17 | 57 | 58 | 57 |
+| Keep a rule | 8 | 14 | 15 | 15 |
+| Recall | 5 | 10 | 10 | 10 |
+| Ask for a missing value | 19 | 47 | 48 | 48 |
+| No tool needed | 32 | 35 | 35 | 35 |
+| Open | 45 | 46 | 46 | 46 |
+| Maths | 68 | 64 | 62 | 63 |
+| **Tool call, complete request** | **42** | **10** | **12** | **12** |
+| Total of 491 | 241 | 361 | 364 | 362 |
+
+**Why the tool calls collapsed.** 178 pairs taught "ask, do not call" (missing value, no tool needed), and only 41 taught "call when the request is complete". In 30 of step 111's 37 failures it asked although everything was given. The pairs were unbalanced, and nothing in the held-out loss showed it: the loss measures the pairs, not the behaviour that the pairs leave out. This run is not released.
+
+**Second round on its own mistakes (iterative DPO).** Step 111 answered the 1,264 training prompts of tool calls and maths (none held out):
+
+| | Right | Wrong | Unsure | v0.2 had no right answer |
+|---|---|---|---|---|
+| Tool call (451) | 83 | 312 | 56 | 19 |
+| Maths (813) | 553 | 228 | 32 | 70 |
+
+Each wrong answer is the rejected side; v0.2's own right answer to the same prompt (closest in length) is the chosen side. That gives 293 new tool pairs and 158 new maths pairs, so 2,807 pairs in all, while the 232 held-out pairs are unchanged. "Call" pairs now number 334 against 178 "ask" pairs. The lengths are balanced (median 246 against 245 characters in maths). Script: `scripts/fix_pairs.py`, report: `docs/data_pref_fix_pairs.json`. The pairs were shown to the author and approved.
+
+**Rule fixed before the second training.** All four saves answer the 491 held-out prompts. A save qualifies only if no group falls more than two right answers below v0.2; among those, the most right answers win. If none qualifies, nothing is released. On the first run's results the rule rejects all three saves and accepts v0.2.
+
+**Before the second training the rule was made stricter.** At first only tool calls (40 of 49) and maths (66 of 87) were checked. The author asked that fixing one thing must never break another, so the rule became: no group may fall more than two right answers below v0.2, and all saves are compared. This was decided before the run.
+
+**Second training (run v03b, Colab A100), same settings.** 2,807 pairs, 176 steps, 0.39 h. Selection on the same 491 prompts (A100, nf4, greedy):
+
+| Group | v0.2 | step 44 | step 88 | step 132 | step 176 |
+|---|---|---|---|---|---|
+| Rules | 5 | 79 | 76 | 76 | 76 |
+| Letter only | 17 | 56 | 56 | 58 | 58 |
+| Keep a rule | 8 | 10 | 13 | 14 | 13 |
+| Recall | 5 | 10 | 10 | 11 | 10 |
+| Maths | 68 | 64 | 66 | 68 | 69 |
+| Tool call, complete request | 42 | 42 | 43 | 44 | 44 |
+| Open | 45 | 46 | 45 | 46 | 46 |
+| No tool needed | 32 | 28 | 22 | 29 | 29 |
+| **Ask for a missing value** | **19** | **3** | **2** | **12** | **12** |
+| Total of 491 | 241 | 338 | 333 | 358 | 357 |
+
+Tool calls and maths came back, and the gains of the first run stayed. But the pendulum swung the other way. With a value missing, step 176 now invents it in 14 of 51 prompts (v0.2: 10) and asks in 12 (v0.2: 19). No save met the rule, so no test ran and nothing was released.
+
+**What went wrong a second time.** The 293 new pairs all pushed towards calling, and none pushed back. Their prompts were "complete" only by the required fields of the tool. A few were not truly complete ("civarda pizzacı" has no place), so asking was sometimes the better answer there. The weakness had been noticed and judged small. That was a mistake: a round that corrects one direction needs pairs for the opposite direction too.
+
+**Third round (run v03c): balanced tool pairs only.** Step 176 answered the 1,265 training prompts of the three tool groups (Kaggle, two T4s):
+
+| | Right | Wrong | Unsure |
+|---|---|---|---|
+| Complete request (451) | 414 | 7 | 30 |
+| Missing value (549) | 160 | 106 (103 invent a value) | 283 |
+| No tool needed (265) | 214 | 44 | 7 |
+
+- Pairs away from calling: 197. These are 128 missing-value errors and 35 needless calls of step 176, each against a right answer of v0.2, plus 34 first-round pairs of the same kind. For 36 missing-value prompts v0.2 had no unhelped right answer, so a helped one was chosen, as in the first round.
+- Pairs towards calling: 197. These are 3 errors of step 176, plus 194 call pairs of the second round.
+- No pairs of other groups. The run continues step 176, and step 176 is also the reference, so groups that no pair touches have no reason to move.
+- 394 pairs, 25 steps, 0.08 h, about one compute unit. Script: `scripts/tool_pairs.py`, report: `docs/data_pref_tool_pairs.json`.
+- On the 16 held-out tool pairs, the share where the policy beats the reference went from 31 % (step 6) to 75 % (step 19) and 62 % (step 25).
+
+**Selection and tests move to Kaggle (T4).** Compute units were short, and v0.2 and Kıvılcım were measured on a T4 too. All four saves and step 176 answer the 491 held-out prompts. The rule is unchanged.
+
+**Release criteria, written before the tests.** The chosen save is released only if:
+- the tool test is not significantly below v0.2 (69.4);
+- ARC, HellaSwag, PIQA and GSM8K are not significantly below v0.2;
+- the skill test is at least v0.2's 98 of 159.
+
+Passing Kıvılcım is not a condition, and the card states what was measured, including where Kıvılcım is ahead.
+
+**Selection (Kaggle, two T4s, 2.0 h).** Right answers on the 491 held-out prompts:
+
+| Group | v0.2 | v03b step 176 | step 6 | step 12 | step 19 | step 25 |
+|---|---|---|---|---|---|---|
+| Rules | 5 | 75 | 76 | 78 | 80 | 80 |
+| Letter only | 17 | 58 | 58 | 58 | 58 | 58 |
+| Keep a rule | 8 | 13 | 14 | 13 | 14 | 13 |
+| Recall | 5 | 10 | 10 | 10 | 10 | 10 |
+| Maths | 68 | 71 | 68 | 69 | 70 | 70 |
+| Tool call, complete request | 42 | 44 | 42 | 43 | 42 | 41 |
+| Open | 45 | 46 | 46 | 46 | 46 | 46 |
+| No tool needed | 32 | 29 | 32 | 32 | 32 | 32 |
+| **Ask for a missing value** | **19** | **12** | **10** | **12** | **22** | **24** |
+| Total of 491 | 241 | 358 | 356 | 361 | 374 | 374 |
+
+The balanced round fixed what the second round broke without undoing the first. Asking for a missing value went from 12 to 24, above v0.2's 19; answers scored wrong there fell from 15 to 4. The first run had reached 48 here, but only by no longer calling; this round gets half of that while still calling. Needless calls are back to v0.2's level, and calls with complete requests lost three (44 to 41, within the margin). Steps 19 and 25 meet the rule and tie at 374. The rule gives a tie to the later step, so **step 25** was chosen (sha256 a3be1597ee9b3984…). Step 176 scored 358 on the T4 and 357 on the A100: the two GPUs differ by a few answers, so every model compared below is measured on a T4. The chosen save goes through every test on a T4 and is converted to GGUF.
+
+**Tests of step 25 (E09, Kaggle, two T4s, 1.0 h).** Same items, settings and library versions as v0.2 and Kıvılcım. Script: `scripts/compare_v03.py`, results: `docs/runs/v03_main/`.
+
+| Test | Items | v0.2 | **v0.3** | Kıvılcım | v0.3 against v0.2 | v0.3 against Kıvılcım |
+|---|---|---|---|---|---|---|
+| ARC | 1,172 | 63.1 % | **69.3 %** | 69.4 % | +6.2, p < 0.001 | −0.1, p = 1.0 |
+| HellaSwag | 1,554 | 58.0 % | 60.5 % | **68.3 %** | +2.4, p = 0.005 | −7.9, p < 0.001 |
+| PIQA | 1,838 | 69.5 % | **73.2 %** | 69.0 % | +3.7, p < 0.001 | +4.2, p < 0.001 |
+| GSM8K | 400 | 64.8 % | 61.5 % | **68.2 %** | −3.2, p = 0.09 | −6.8, p = 0.004 |
+| Own tool test | 160 | **69.4 %** | 67.5 % | 43.8 % | −1.9, p = 0.61 | +23.8, p < 0.001 |
+| Skill test, automatic part | 159 | 98 | 99 | **103** | 10 won, 9 lost, p = 1.0 | 18 won, 22 lost, p = 0.64 |
+
+**All release criteria are met.** No test is significantly below v0.2, and the skill test reaches 99 of 159. The author decides about the release.
+
+**Findings.**
+1. **The main gain is the answer form.** v0.3 starts every ARC and HellaSwag answer with a letter (v0.2: 65 % and 60 % of the items). This supports the hypothesis of log 037. The ARC gap to Kıvılcım is gone, and on PIQA v0.3 is ahead of both.
+2. **HellaSwag stays clearly behind Kıvılcım.** The bias towards option A remains: v0.3 chooses A in 51 % of the items (v0.2: 49 %, Kıvılcım: 40 %).
+3. **Maths fell slightly.** GSM8K 246 of 400 against 259: 31 problems lost, 18 won, not significant. Answers that run to the length limit rose from 13 to 20. On the held-out maths prompts of the selection, maths had held (68 to 70), so the selection did not see this.
+4. **The tool gains did not carry over to the independent tool test.** On the held-out preference prompts, asking for a missing value rose from 19 to 24. On the tool test, which was written separately with other tools and wording, it is 14 of 50 (v0.2: 15), no tool needed 23 of 30 (v0.2: 25), and pairs 13 of 50 (v0.2: 15). The round taught the behaviour of its own prompt pool more than a general one. Inventing missing values remains the main weakness.
+5. **Skill test level.** 99 against 98; 9 answers not finished (v0.2: 7, Kıvılcım: 3).
+
+**Limits.**
+- The recall prompts come from two templates only.
+- The scorer checks only the required values of a call. Some chosen tool answers call although a detail such as the place is missing ("civarda pizzacı").
+- The held-out prompts come from the same pool as the training prompts, so they measure the trained behaviour, not transfer. Finding 4 shows the difference.
+- The open answers of v0.3 have not been judged.
+- The benchmark not used so far, promised in log 037, has not been added yet.
+- One run per round, one seed.
+
+**Next.** The GGUF files of step 25; then the author decides about the release.

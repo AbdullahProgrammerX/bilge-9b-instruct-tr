@@ -1,0 +1,95 @@
+{
+ "args": {
+  "model": "/root/.cache/huggingface/hub/models--BILGEM-AI--Bilge-9B-base/snapshots/80a1afcddd45b33cebad7924d3233316d33dde88",
+  "adapter": "v02_adapter",
+  "data": "pref",
+  "out": "run_v03b",
+  "epochs": 1,
+  "lr": 1e-05,
+  "beta": 0.1,
+  "sft_weight": 0.1,
+  "batch": 2,
+  "grad_accum": 8,
+  "max_len": 2048,
+  "saves": 4,
+  "max_steps": 0,
+  "first": 0,
+  "base": "full",
+  "dtype": "bfloat16",
+  "seed": 42
+ },
+ "pairs": 2807,
+ "held_out_pairs": 232,
+ "steps": 176,
+ "pairs_sha256": "c41dfe440957303ae9733da60b37844b999d75d903bd940ded85c16ca8f2c0be",
+ "hours": 0.388,
+ "pairs_measured_per_sec": 10.795,
+ "sec_per_step": 5.832,
+ "max_gpu_mem_gb": 32.22,
+ "history": [
+  {
+   "step": 44,
+   "held_out_loss": 0.3258088335522218,
+   "held_out_improved": 0.8232758620689655,
+   "chosen_change": 6.772572938030674,
+   "rejected_change": -18.627277561816676,
+   "improved_by_group": {
+    "keep_rule": 0.652,
+    "letter": 1.0,
+    "math": 0.69,
+    "recall": 1.0,
+    "rules": 0.956,
+    "tool_ask": 0.0,
+    "tool_none": 0.0
+   }
+  },
+  {
+   "step": 88,
+   "held_out_loss": 0.2945187378380286,
+   "held_out_improved": 0.8189655172413793,
+   "chosen_change": 6.129139191424374,
+   "rejected_change": -23.80593728710865,
+   "improved_by_group": {
+    "keep_rule": 0.826,
+    "letter": 1.0,
+    "math": 0.548,
+    "recall": 1.0,
+    "rules": 0.956,
+    "tool_ask": 0.067,
+    "tool_none": 0.0
+   }
+  },
+  {
+   "step": 132,
+   "held_out_loss": 0.26418416972569686,
+   "held_out_improved": 0.8663793103448276,
+   "chosen_change": 6.3732574621048865,
+   "rejected_change": -26.044298855908984,
+   "improved_by_group": {
+    "keep_rule": 0.783,
+    "letter": 1.0,
+    "math": 0.69,
+    "recall": 1.0,
+    "rules": 0.978,
+    "tool_ask": 0.267,
+    "tool_none": 1.0
+   }
+  },
+  {
+   "step": 176,
+   "held_out_loss": 0.26235324916844305,
+   "held_out_improved": 0.8706896551724138,
+   "chosen_change": 6.333832187468943,
+   "rejected_change": -26.402427054170904,
+   "improved_by_group": {
+    "keep_rule": 0.87,
+    "letter": 1.0,
+    "math": 0.667,
+    "recall": 1.0,
+    "rules": 0.956,
+    "tool_ask": 0.4,
+    "tool_none": 1.0
+   }
+  }
+ ]
+}

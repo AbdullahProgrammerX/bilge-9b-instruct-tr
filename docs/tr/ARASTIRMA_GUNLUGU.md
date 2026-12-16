@@ -42,6 +42,7 @@ Bu projedeki her aşamanın, bulgunun ve kararın kronolojik kaydıdır. Her kay
 | [036](#036--geliştiricinin-kör-puanları-16-açık-uçlu-soruda-v01-v02-ve-mert-bilge-arasında-ölçülebilir-fark-yok) | 2026-12-14 | Değerlendirme | 48 cevap model adı görülmeden puanlandı: 32 üzerinden v0.1 21, v0.2 19, Mert-Bilge 23, anlamlı fark yok; v0.2'nin kanıtlanmış kazancı araç çağırma |
 | [037](#037--yeni-mert-bilge-kıvılcım-arc-ve-hellaswagda-v02nin-önünde-v02-araç-kullanmada-önde-farkın-bir-bölümü-cevap-biçiminden) | 2026-12-14 | Değerlendirme, veri incelemesi | Kıvılcım (yeni Mert-Bilge), v0.2'ye karşı: ARC 69,4'e 63,1 ve HellaSwag 68,3'e 58,0, araçlar 43,8'e 69,4; PIQA, GSM8K ve beceri testinde anlamlı fark yok; ARC farkının çoğu, v0.2'nin harfle cevap vermek istemediği sorularda |
 | [038](#038--tercih-eğitiminin-soru-havuzu-cevabını-bir-programın-denetleyebildiği-5000-soru) | 2026-12-14 | Veri | Cevabını bir programın denetleyebildiği dokuz türde 5.000 soru; sınav ve test soruları dışarıda; henüz cevap üretilmedi, eğitim yapılmadı |
+| [039](#039--v03-kendi-cevaplarıyla-tercih-eğitimi-iki-tur-araç-çağırmayı-bozdu-dengeli-üçüncü-tur-yayın-şartlarını-sağlıyor) | 2026-12-15 | Veri, eğitim, değerlendirme | v0.2'nin denetlenmiş kendi cevaplarıyla tercih eğitimi (DPO). İlk tur araç çağırmayı durdurdu, ikincisi eksik değerleri uydurdu; dengeli üçüncü tur kuralı sağlıyor. v0.2'ye karşı v0.3: ARC 69,3 (+6,2), HellaSwag 60,5 (+2,4), PIQA 73,2 (+3,7), GSM8K 61,5 (−3,2, anlamsız), araçlar 67,5 (−1,9, anlamsız), beceri testi 99; her cevap artık harfle başlıyor; araçtaki kazanç bağımsız araç testine taşınmadı |
 
 ---
 
@@ -1335,3 +1336,139 @@ v0.2, v0.1'e karşı: 2 soruda daha iyi, 3 soruda daha kötü, 11 soruda eşit (
 - Kod eksik: havuzda henüz testli Türkçe programlama sorusu yok.
 
 **Sırada.** Geliştirici örneklere bakacak. Onaydan sonra v0.2 cevapları Kaggle'da yazacak; oluşan çiftler eğitimden önce yeniden gösterilecek.
+
+## 039 · v0.3, kendi cevaplarıyla tercih eğitimi: iki tur araç çağırmayı bozdu, dengeli üçüncü tur yayın şartlarını sağlıyor
+**Tarih:** 2026-12-15 · **Aşama:** Veri, eğitim, değerlendirme
+
+**Amaç.** v0.2'yi, 038'deki sorulara verdiği kendi cevaplarıyla tercih eğitimi (DPO) yaparak düzeltmek. Hedef, v0.2'nin araç çağırmadaki üstünlüğünü kaybetmeden Kıvılcım'ı geçmekti.
+
+**Cevaplar (Kaggle, iki T4, nf4).** v0.2 her soruya bir açgözlü (greedy) ve birkaç örneklenmiş cevap yazdı. Doğru cevabı olmayan sorular için ardından yardımlı ikinci bir tur yapıldı: kural tekrarlandı ya da açıkça söylendi. Bu turda 10.632 cevap, 1.385.605 token üretildi; 0 hata, 133 dakika. Yardımla yazılmış bir cevap yalnızca seçilen taraf olabiliyor ve asıl soruya göre değerlendiriliyor (bağlam damıtma).
+
+**Örnekler okunurken bulunan puanlayıcı hataları.** Her biri `scripts/score_pref.py` içinde düzeltildi ve testle güvenceye alındı.
+- 81 yardımlı cevap hâlâ istekten söz ediyordu ("Yeni cevap:", "isteğiniz doğrultusunda düzenledim"). 127 cevap, kuralın istediği ifadeden başka bir şey değildi. İkisi de artık "emin değil" sayılıyor. Çift sayısı 3.047'den 2.986'ya indi.
+- "JSON ile cevap ver" sorularındaki 161 seçilen cevabın 151'i JSON'u kod bloğuna koymuştu. Blok yalnızca içi çözümlenebiliyorsa kaldırılıyor (85 cevap). İlk sürüm, birden fazla JSON değeri içeren 4 cevabı bozmuştu; eğitimden önce düzeltildi.
+- Çağrı yapmadan bir işlem yaptığını söyleyen ("kaydettim") ya da yer tutucu bırakan ("[belirtilmedi]") araç cevapları "emin değil" sayılıyor. "Araç gerekmiyor" grubunda seçilen bir cevap yanlıştı, çünkü uygun bir araç vardı.
+- Bir kural sorusundan en fazla bir çift kuruluyor.
+
+**Dışarıdan bir rapor, geliştiriciyle birlikte okundu.** Kabul edilenler: kod blokları, çelişkili araç cevabı, yer tutucular ve yanlış beyanlar, cevap boyunun izlenmesi. Reddedilenler: küçük grupların üç-beş kat çoğaltılması (aşırı öğrenme riski) ve 5e-7 öğrenme oranı (bu öneri tam ince ayar için; burada LoRA kullanılıyor).
+
+**İlk eğitim (v03 koşusu, Colab A100 80 GB).** Referans olarak v0.2 alındı. Ayarlar: beta 0,1, lr 1e-5, bir tur, SFT ağırlığı 0,1. Veri: 2.356 çift, 232 tutulan çift. 148 adım, 0,33 saat sürdü. Tutulan çiftlerin %85–91'inde model referansa göre iyileşti.
+
+**491 tutulan soruyla kayıt seçimi (Kaggle T4, nf4, açgözlü).**
+
+| Grup | v0.2 | adım 74 | adım 111 | adım 148 |
+|---|---|---|---|---|
+| Kurallar | 5 | 78 | 78 | 76 |
+| Yalnızca harf | 17 | 57 | 58 | 57 |
+| Kuralı koruma | 8 | 14 | 15 | 15 |
+| Hatırlama | 5 | 10 | 10 | 10 |
+| Eksik bilgiyi sorma | 19 | 47 | 48 | 48 |
+| Araç gerekmiyor | 32 | 35 | 35 | 35 |
+| Açık uçlu | 45 | 46 | 46 | 46 |
+| Matematik | 68 | 64 | 62 | 63 |
+| **Araç çağrısı, istek eksiksiz** | **42** | **10** | **12** | **12** |
+| 491 sorunun toplamı | 241 | 361 | 364 | 362 |
+
+**Araç çağrıları neden çöktü.** 178 çift "çağırma, sor" öğretiyordu (eksik bilgi, araç gerekmiyor); "istek eksiksizse çağır" öğreten çift yalnızca 41'di. Adım 111'in 37 hatasının 30'unda, her şey verildiği hâlde soru sordu. Çiftler dengesizdi ve tutulan kayıp bunu göstermedi: kayıp çiftleri ölçüyor, çiftlerin dışında kalan davranışı ölçmüyor. Bu koşu yayınlanmayacak.
+
+**Kendi hataları üzerinde ikinci tur (yinelemeli DPO).** Adım 111, araç çağrısı ve matematik gruplarının 1.264 eğitim sorusunu cevapladı (tutulan soru yok):
+
+| | Doğru | Yanlış | Emin değil | v0.2'nin doğrusu yok |
+|---|---|---|---|---|
+| Araç çağrısı (451) | 83 | 312 | 56 | 19 |
+| Matematik (813) | 553 | 228 | 32 | 70 |
+
+Her yanlış cevap reddedilen taraf oldu; seçilen taraf, v0.2'nin aynı soruya verdiği kendi doğru cevabı (boyca en yakını). Böylece 293 yeni araç ve 158 yeni matematik çifti oluştu: toplam 2.807 çift. 232 tutulan çift değişmedi. "Çağır" çiftleri artık 334, "sor" çiftleri 178. Boylar dengeli (matematikte ortanca 246'ya 245 karakter). Betik: `scripts/fix_pairs.py`, rapor: `docs/data_pref_fix_pairs.json`. Çiftler geliştiriciye gösterildi ve onaylandı.
+
+**İkinci eğitimden önce yazılan kural.** Dört kaydın hepsi 491 tutulan soruyu cevaplıyor. Bir kayıt, ancak hiçbir grupta v0.2'nin ikiden fazla doğru gerisine düşmüyorsa uygun sayılıyor; uygunlar arasında en çok doğrusu olan seçiliyor. Uygun kayıt yoksa hiçbir şey yayınlanmıyor. Kural, ilk koşunun sonuçları üzerinde denendi: üç kaydın hepsini reddediyor, v0.2'yi kabul ediyor.
+
+**İkinci eğitimden önce kural sıkılaştırıldı.** Başta yalnızca araç çağrısı (49'da 40) ve matematik (87'de 66) denetleniyordu. Geliştirici, bir şey düzeltilirken başka bir şeyin asla bozulmamasını istedi. Kural şöyle oldu: hiçbir grup v0.2'nin ikiden fazla doğru gerisine düşemez ve bütün kayıtlar karşılaştırılır. Bu karar koşudan önce verildi.
+
+**İkinci eğitim (v03b koşusu, Colab A100), aynı ayarlarla.** 2.807 çift, 176 adım, 0,39 saat. Seçim aynı 491 soruyla yapıldı (A100, nf4, açgözlü):
+
+| Grup | v0.2 | adım 44 | adım 88 | adım 132 | adım 176 |
+|---|---|---|---|---|---|
+| Kurallar | 5 | 79 | 76 | 76 | 76 |
+| Yalnızca harf | 17 | 56 | 56 | 58 | 58 |
+| Kuralı koruma | 8 | 10 | 13 | 14 | 13 |
+| Hatırlama | 5 | 10 | 10 | 11 | 10 |
+| Matematik | 68 | 64 | 66 | 68 | 69 |
+| Araç çağrısı, istek eksiksiz | 42 | 42 | 43 | 44 | 44 |
+| Açık uçlu | 45 | 46 | 45 | 46 | 46 |
+| Araç gerekmiyor | 32 | 28 | 22 | 29 | 29 |
+| **Eksik bilgiyi sorma** | **19** | **3** | **2** | **12** | **12** |
+| 491 sorunun toplamı | 241 | 338 | 333 | 358 | 357 |
+
+Araç çağrısı ve matematik geri geldi, ilk koşunun kazanımları da kaldı. Ama sarkaç bu kez öbür yöne gitti. Bir değer eksikken adım 176, 51 sorunun 14'ünde o değeri uyduruyor (v0.2: 10), 12'sinde soruyor (v0.2: 19). Hiçbir kayıt kuralı geçemedi; bu yüzden test çalışmadı ve hiçbir şey yayınlanmadı.
+
+**İkinci kez ne yanlış gitti.** 293 yeni çiftin hepsi çağırma yönüne itiyordu, karşı yöne iten hiç çift yoktu. Sorular yalnızca aracın zorunlu alanlarına göre "eksiksiz" sayılmıştı. Bazıları gerçekte eksiksiz değildi ("civarda pizzacı" sorusunda yer yok); bu yüzden orada sormak bazen daha iyi cevaptı. Bu zayıflık fark edilmiş ama küçük sayılmıştı. Bu bir hataydı: bir yönü düzelten tur, karşı yön için de çift içermeli.
+
+**Üçüncü tur (v03c koşusu): yalnızca dengeli araç çiftleri.** Adım 176, üç araç grubunun 1.265 eğitim sorusunu cevapladı (Kaggle, iki T4):
+
+| | Doğru | Yanlış | Emin değil |
+|---|---|---|---|
+| İstek eksiksiz (451) | 414 | 7 | 30 |
+| Bilgi eksik (549) | 160 | 106 (103'ünde değer uyduruyor) | 283 |
+| Araç gerekmiyor (265) | 214 | 44 | 7 |
+
+- Çağırmaktan uzaklaştıran çiftler: 197. Bunlar adım 176'nın 128 eksik bilgi hatası ve 35 gereksiz çağrısı (her biri v0.2'nin doğru bir cevabına karşı) ile ilk turdan aynı türde 34 çift. Eksik bilgi sorularının 36'sında v0.2'nin yardımsız doğru cevabı yoktu; ilk turdaki gibi yardımla yazılmış doğru cevap seçildi.
+- Çağırmaya yönelten çiftler: 197. Bunlar adım 176'nın 3 hatası ve ikinci turun 194 çağrı çifti.
+- Başka gruplardan çift yok. Koşu adım 176'dan devam ediyor ve referans da adım 176; hiçbir çiftin dokunmadığı grupların kıpırdaması için bir neden yok.
+- 394 çift, 25 adım, 0,08 saat, yaklaşık bir işlem birimi. Betik: `scripts/tool_pairs.py`, rapor: `docs/data_pref_tool_pairs.json`.
+- 16 tutulan araç çiftinde, modelin referansı geçtiği çiftlerin payı %31'den (adım 6) %75'e (adım 19) ve %62'ye (adım 25) çıktı.
+
+**Seçim ve testler Kaggle'a (T4) taşındı.** İşlem birimi azalmıştı, ayrıca v0.2 ve Kıvılcım da T4'te ölçülmüştü. Dört kaydın hepsi ve adım 176, 491 tutulan soruyu cevaplıyor. Kural değişmedi.
+
+**Testlerden önce yazılan yayın şartları.** Seçilen kayıt ancak şu şartlarla yayınlanır:
+- araç testi v0.2'nin (69,4) anlamlı biçimde altında değilse;
+- ARC, HellaSwag, PIQA ve GSM8K v0.2'nin anlamlı biçimde altında değilse;
+- beceri testi en az v0.2'nin 159'da 98'i ise.
+
+Kıvılcım'ı geçmek bir şart değil; kart, Kıvılcım'ın önde olduğu yerler dahil ölçüleni yazar.
+
+**Seçim (Kaggle, iki T4, 2,0 saat).** 491 tutulan soruda doğru cevaplar:
+
+| Grup | v0.2 | v03b adım 176 | adım 6 | adım 12 | adım 19 | adım 25 |
+|---|---|---|---|---|---|---|
+| Kurallar | 5 | 75 | 76 | 78 | 80 | 80 |
+| Yalnızca harf | 17 | 58 | 58 | 58 | 58 | 58 |
+| Kuralı koruma | 8 | 13 | 14 | 13 | 14 | 13 |
+| Hatırlama | 5 | 10 | 10 | 10 | 10 | 10 |
+| Matematik | 68 | 71 | 68 | 69 | 70 | 70 |
+| Araç çağrısı, istek eksiksiz | 42 | 44 | 42 | 43 | 42 | 41 |
+| Açık uçlu | 45 | 46 | 46 | 46 | 46 | 46 |
+| Araç gerekmiyor | 32 | 29 | 32 | 32 | 32 | 32 |
+| **Eksik bilgiyi sorma** | **19** | **12** | **10** | **12** | **22** | **24** |
+| 491 sorunun toplamı | 241 | 358 | 356 | 361 | 374 | 374 |
+
+Dengeli tur, ikinci turun bozduğunu ilkinin kazancını geri almadan düzeltti. Eksik bilgiyi sorma 12'den 24'e çıktı, v0.2'nin 19'unun üstüne geçti; orada yanlış sayılan cevaplar 15'ten 4'e düştü. İlk koşu burada 48'e ulaşmıştı, ama yalnızca artık çağırmadığı için; bu tur, çağırmayı sürdürerek bunun yarısına ulaşıyor. Gereksiz çağrılar v0.2 düzeyine döndü; eksiksiz isteklerde çağrı üç kaybetti (44'ten 41'e, pay içinde). Adım 19 ve 25 kuralı sağlıyor ve 374'te eşit. Kural eşitlikte sonraki adımı seçiyor; bu yüzden **adım 25** seçildi (sha256 a3be1597ee9b3984…). Adım 176 T4'te 358, A100'de 357 aldı: iki kart birkaç cevap farklı veriyor; bu yüzden aşağıda karşılaştırılan her model T4'te ölçüldü. Seçilen kayıt bütün testlere T4'te giriyor ve GGUF'a çevriliyor.
+
+**Adım 25'in testleri (E09, Kaggle, iki T4, 1,0 saat).** v0.2 ve Kıvılcım ile aynı sorular, ayarlar ve kütüphane sürümleri. Betik: `scripts/compare_v03.py`, sonuçlar: `docs/runs/v03_main/`.
+
+| Test | Soru | v0.2 | **v0.3** | Kıvılcım | v0.3, v0.2'ye karşı | v0.3, Kıvılcım'a karşı |
+|---|---|---|---|---|---|---|
+| ARC | 1.172 | %63,1 | **%69,3** | %69,4 | +6,2, p < 0,001 | −0,1, p = 1,0 |
+| HellaSwag | 1.554 | %58,0 | %60,5 | **%68,3** | +2,4, p = 0,005 | −7,9, p < 0,001 |
+| PIQA | 1.838 | %69,5 | **%73,2** | %69,0 | +3,7, p < 0,001 | +4,2, p < 0,001 |
+| GSM8K | 400 | %64,8 | %61,5 | **%68,2** | −3,2, p = 0,09 | −6,8, p = 0,004 |
+| Kendi araç testimiz | 160 | **%69,4** | %67,5 | %43,8 | −1,9, p = 0,61 | +23,8, p < 0,001 |
+| Beceri testi, otomatik kısım | 159 | 98 | 99 | **103** | 10 kazanılan, 9 kaybedilen, p = 1,0 | 18 kazanılan, 22 kaybedilen, p = 0,64 |
+
+**Yayın şartlarının hepsi sağlandı.** Hiçbir test v0.2'nin anlamlı biçimde altında değil; beceri testi 159'da 99. Yayın kararını geliştirici verir.
+
+**Bulgular.**
+1. **Asıl kazanç cevap biçiminde.** v0.3, ARC ve HellaSwag'deki her cevaba bir harfle başlıyor (v0.2: soruların %65'i ve %60'ı). Bu, 037'deki varsayımı destekliyor. Kıvılcım ile ARC farkı kapandı; PIQA'da v0.3 ikisinin de önünde.
+2. **HellaSwag'de Kıvılcım'ın açıkça gerisinde.** A şıkkına eğilim sürüyor: v0.3 soruların %51'inde A'yı seçiyor (v0.2: %49, Kıvılcım: %40).
+3. **Matematik biraz düştü.** GSM8K'de 400'de 246, v0.2'de 259: 31 soru kaybedildi, 18 kazanıldı; fark anlamlı değil. Uzunluk sınırına kadar giden cevaplar 13'ten 20'ye çıktı. Seçimdeki tutulan matematik sorularında matematik korunmuştu (68'den 70'e), yani seçim bunu görmedi.
+4. **Araçtaki kazanç bağımsız araç testine taşınmadı.** Ayrılmış tercih sorularında eksik bilgiyi sorma 19'dan 24'e çıktı. Başka araçlar ve ifadelerle ayrıca yazılmış araç testinde ise 50'de 14 (v0.2: 15), araç gerekmiyor 30'da 23 (v0.2: 25), çiftler 50'de 13 (v0.2: 15). Tur, genel bir davranıştan çok kendi soru havuzunun davranışını öğretti. Eksik değeri uydurmak en büyük zayıflık olarak kalıyor.
+5. **Beceri testi aynı düzeyde.** 98'e karşı 99; 9 cevap bitmedi (v0.2: 7, Kıvılcım: 3).
+
+**Sınırlar.**
+- Hatırlama soruları yalnızca iki kalıptan üretildi.
+- Puanlayıcı bir çağrının yalnızca zorunlu değerlerine bakıyor. Bazı seçilen araç cevapları, yer gibi bir bilgi eksik olduğu hâlde çağrı yapıyor ("civarda pizzacı").
+- Tutulan sorular eğitim sorularıyla aynı havuzdan geliyor. Bu yüzden genellemeyi değil, eğitilen davranışı ölçüyorlar. 4. bulgu bu farkı gösteriyor.
+- v0.3'ün açık uçlu cevapları puanlanmadı.
+- 037'de söz verilen, şimdiye kadar kullanılmamış sınav henüz eklenmedi.
+- Her tur için tek koşu, tek tohum.
+
+**Sonraki adım.** Adım 25'in GGUF dosyaları; ardından yayın kararını geliştirici verir.

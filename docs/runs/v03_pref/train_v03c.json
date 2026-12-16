@@ -1,0 +1,75 @@
+{
+ "args": {
+  "model": "/root/.cache/huggingface/hub/models--BILGEM-AI--Bilge-9B-base/snapshots/80a1afcddd45b33cebad7924d3233316d33dde88",
+  "adapter": "v02_adapter",
+  "data": "pref",
+  "out": "run_v03c",
+  "epochs": 1,
+  "lr": 1e-05,
+  "beta": 0.1,
+  "sft_weight": 0.1,
+  "batch": 2,
+  "grad_accum": 8,
+  "max_len": 2048,
+  "saves": 4,
+  "max_steps": 0,
+  "first": 0,
+  "base": "full",
+  "dtype": "bfloat16",
+  "seed": 42
+ },
+ "pairs": 394,
+ "held_out_pairs": 16,
+ "steps": 25,
+ "pairs_sha256": "57aea997b29a7d73ee542a72c3af26f0f4854e58e8483485dd82c2a6ce110200",
+ "hours": 0.08,
+ "pairs_measured_per_sec": 6.695,
+ "sec_per_step": 8.151,
+ "max_gpu_mem_gb": 32.55,
+ "history": [
+  {
+   "step": 6,
+   "held_out_loss": 0.743085685853516,
+   "held_out_improved": 0.3125,
+   "chosen_change": -1.826098620891571,
+   "rejected_change": -0.9204205870628357,
+   "improved_by_group": {
+    "tool_ask": 0.333,
+    "tool_none": 0.0
+   }
+  },
+  {
+   "step": 12,
+   "held_out_loss": 0.7410864896940037,
+   "held_out_improved": 0.4375,
+   "chosen_change": -2.1384777426719666,
+   "rejected_change": -1.5877209901809692,
+   "improved_by_group": {
+    "tool_ask": 0.467,
+    "tool_none": 0.0
+   }
+  },
+  {
+   "step": 19,
+   "held_out_loss": 0.5955646070164904,
+   "held_out_improved": 0.75,
+   "chosen_change": -0.897540807723999,
+   "rejected_change": -3.3283156007528305,
+   "improved_by_group": {
+    "tool_ask": 0.733,
+    "tool_none": 1.0
+   }
+  },
+  {
+   "step": 25,
+   "held_out_loss": 0.5991099703806175,
+   "held_out_improved": 0.625,
+   "chosen_change": -0.9022372961044312,
+   "rejected_change": -3.3666276186704636,
+   "improved_by_group": {
+    "tool_ask": 0.6,
+    "tool_none": 1.0
+   }
+  }
+ ]
+}

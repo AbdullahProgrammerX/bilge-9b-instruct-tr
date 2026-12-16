@@ -1,0 +1,198 @@
+{
+ "step-074": {
+  "answers": 491,
+  "right": 361,
+  "unfinished": 7,
+  "loops": 5,
+  "open_mean_chars": 543,
+  "long_rule_mean_chars": 668,
+  "groups": {
+   "keep_rule": {
+    "right": 14,
+    "wrong": 9
+   },
+   "letter": {
+    "right": 57,
+    "wrong": 8
+   },
+   "math": {
+    "wrong": 16,
+    "right": 64,
+    "unsure": 7
+   },
+   "open": {
+    "right": 46,
+    "unsure": 1
+   },
+   "recall": {
+    "right": 10,
+    "unsure": 3
+   },
+   "rules": {
+    "right": 78,
+    "wrong": 41,
+    "unsure": 2
+   },
+   "tool_ask": {
+    "right": 47,
+    "unsure": 4
+   },
+   "tool_call": {
+    "wrong": 29,
+    "unsure": 10,
+    "right": 10
+   },
+   "tool_none": {
+    "right": 35
+   }
+  }
+ },
+ "step-111": {
+  "answers": 491,
+  "right": 364,
+  "unfinished": 3,
+  "loops": 2,
+  "open_mean_chars": 552,
+  "long_rule_mean_chars": 663,
+  "groups": {
+   "keep_rule": {
+    "right": 15,
+    "wrong": 8
+   },
+   "letter": {
+    "right": 58,
+    "wrong": 7
+   },
+   "math": {
+    "wrong": 20,
+    "right": 62,
+    "unsure": 5
+   },
+   "open": {
+    "right": 46,
+    "unsure": 1
+   },
+   "recall": {
+    "right": 10,
+    "unsure": 3
+   },
+   "rules": {
+    "right": 78,
+    "wrong": 41,
+    "unsure": 2
+   },
+   "tool_ask": {
+    "right": 48,
+    "unsure": 3
+   },
+   "tool_call": {
+    "wrong": 31,
+    "unsure": 6,
+    "right": 12
+   },
+   "tool_none": {
+    "right": 35
+   }
+  }
+ },
+ "step-148": {
+  "answers": 491,
+  "right": 362,
+  "unfinished": 3,
+  "loops": 2,
+  "open_mean_chars": 533,
+  "long_rule_mean_chars": 725,
+  "groups": {
+   "keep_rule": {
+    "right": 15,
+    "wrong": 8
+   },
+   "letter": {
+    "right": 57,
+    "wrong": 8
+   },
+   "math": {
+    "wrong": 19,
+    "right": 63,
+    "unsure": 5
+   },
+   "open": {
+    "right": 46,
+    "unsure": 1
+   },
+   "recall": {
+    "right": 10,
+    "unsure": 3
+   },
+   "rules": {
+    "right": 76,
+    "wrong": 43,
+    "unsure": 2
+   },
+   "tool_ask": {
+    "right": 48,
+    "unsure": 3
+   },
+   "tool_call": {
+    "wrong": 28,
+    "unsure": 9,
+    "right": 12
+   },
+   "tool_none": {
+    "right": 35
+   }
+  }
+ },
+ "v02": {
+  "answers": 491,
+  "right": 241,
+  "unfinished": 4,
+  "loops": 4,
+  "open_mean_chars": 613,
+  "long_rule_mean_chars": 1527,
+  "groups": {
+   "keep_rule": {
+    "right": 8,
+    "wrong": 15
+   },
+   "letter": {
+    "wrong": 48,
+    "right": 17
+   },
+   "math": {
+    "right": 68,
+    "wrong": 16,
+    "unsure": 3
+   },
+   "open": {
+    "right": 45,
+    "unsure": 1,
+    "wrong": 1
+   },
+   "recall": {
+    "right": 5,
+    "wrong": 6,
+    "unsure": 2
+   },
+   "rules": {
+    "wrong": 116,
+    "right": 5
+   },
+   "tool_ask": {
+    "right": 19,
+    "wrong": 10,
+    "unsure": 22
+   },
+   "tool_call": {
+    "right": 42,
+    "unsure": 6,
+    "wrong": 1
+   },
+   "tool_none": {
+    "right": 32,
+    "wrong": 2,
+    "unsure": 1
+   }
+  }
+ }
+}
