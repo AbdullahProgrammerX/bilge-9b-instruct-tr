@@ -1471,4 +1471,13 @@ The balanced round fixed what the second round broke without undoing the first. 
 - The benchmark not used so far, promised in log 037, has not been added yet.
 - One run per round, one seed.
 
-**Next.** The GGUF files of step 25; then the author decides about the release.
+**GGUF (Kaggle CPU, same llama.cpp commit as v0.2).** The merge equals base + adapter up to rounding in all 252 layers (same top token at 473 of 473 positions in f16). The tokenizer of both files matches the original on 4 of 4 texts. The Q4_K_M file answers "Sen kimsin?" with "Ben Sezgi … Abdullah Doğan tarafından eğitilmiş bir yapay zeka asistanıyım".
+
+| File | Size | sha256 |
+|---|---|---|
+| Sezgi-Bilge-9B-v0.3-Q8_0.gguf | 9.6 GB | `735402b077901637…` |
+| Sezgi-Bilge-9B-v0.3-Q4_K_M.gguf | 5.5 GB | `c9a67a0af3cb9063…` |
+
+The GGUF files were not run through the tests; the tests above used the adapter in 4-bit NF4.
+
+**Next.** The merged bf16 weights; then the author decides about the release.

@@ -1471,4 +1471,13 @@ Dengeli tur, ikinci turun bozduğunu ilkinin kazancını geri almadan düzeltti.
 - 037'de söz verilen, şimdiye kadar kullanılmamış sınav henüz eklenmedi.
 - Her tur için tek koşu, tek tohum.
 
-**Sonraki adım.** Adım 25'in GGUF dosyaları; ardından yayın kararını geliştirici verir.
+**GGUF (Kaggle CPU, v0.2 ile aynı llama.cpp sürümü).** Birleştirme, 252 katmanın hepsinde yuvarlama dışında temel model + adaptöre eşit (f16'da 473 konumun 473'ünde aynı en olası belirteç). İki dosyanın tokenizer'ı 4 metnin 4'ünde asıl tokenizer ile aynı. Q4_K_M dosyası "Sen kimsin?" sorusuna "Ben Sezgi … Abdullah Doğan tarafından eğitilmiş bir yapay zeka asistanıyım" diye cevap veriyor.
+
+| Dosya | Boyut | sha256 |
+|---|---|---|
+| Sezgi-Bilge-9B-v0.3-Q8_0.gguf | 9,6 GB | `735402b077901637…` |
+| Sezgi-Bilge-9B-v0.3-Q4_K_M.gguf | 5,5 GB | `c9a67a0af3cb9063…` |
+
+GGUF dosyaları testlerden geçirilmedi; yukarıdaki testler adaptörü 4 bit NF4 ile kullandı.
+
+**Sonraki adım.** Birleştirilmiş bf16 ağırlıklar; ardından yayın kararını geliştirici verir.
