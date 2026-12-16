@@ -1513,4 +1513,6 @@ Kartın ilk taslağında, en iyi modelin bile eksik isteklerin üçte birinden a
 
 **Sınırlar.** Sorular bir yapay zekâ asistanıyla taslak olarak yazıldı (günlük 019). Kart bunu söylüyor; geliştiricinin gözden geçirme cümlesi karttaki yer tutucunun yerine geçmeden paket betiği yayın dosyalarını üretmiyor.
 
-**Sonraki adım.** Geliştirici `eval/tooltr/REVIEW.md` dosyasını okur; ardından veri seti yayımlanır.
+**Geliştiricinin gözden geçirmesi (2026-12-16).** Geliştirici 160 sorunun hepsini, ikinci bir yapay zekâ aracının raporunu kontrol listesi olarak kullanarak okudu. Raporun puanlayıcıyla ilgili maddeleri zaten karşılanıyordu: Türkçe karakterler ve büyük/küçük harf düzleştiriliyor ("doğalgaz" = "dogalgaz"), şema da faizin yüzde olduğunu söylüyor. Bir araç açıklamasına "eksikse sor" yazma önerisi reddedildi, çünkü cevabı ele verirdi. Beş istek biraz yapay duruyor (p08, p10, p40, p44, n08); geliştirici, yayımlanan sayılar tam bu sorulara ait olsun diye hiçbir soruyu değiştirmemeye karar verdi (sürüm 1.0).
+
+**Sonraki adım.** Hugging Face'te yayın.

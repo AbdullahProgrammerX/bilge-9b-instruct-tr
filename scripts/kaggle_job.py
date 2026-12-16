@@ -388,6 +388,20 @@ JOBS = {
             "python scripts/upload_hf.py --cards-only --user abdullahdogan",
         ],
     },
+    "tooltr_upload": {
+        "title": "sezgi-arac-testi-yukleme",
+        "about": ("Upload the Turkish tool-calling test (log 040) to Hugging Face as the dataset turkish-tool-calling-test, created "
+                  "private. The three files travel byte for byte and are checked against their build hashes before and after. "
+                  "Needs the Kaggle secret HF_TOKEN."),
+        "light": True,
+        "gpu": False,
+        "inline": ["scripts/upload_hf.py", "scripts/upload_tooltr.py"],
+        "inline_binary": ["outputs/hf_tooltr/README.md", "outputs/hf_tooltr/score.py", "outputs/hf_tooltr/data/test.jsonl"],
+        "steps": [
+            "python scripts/upload_tooltr.py --dir outputs/hf_tooltr --user abdullahdogan --sha README.md=da65e69ddc2491d58b6cba8a425db9958b0814068647e8728045700b41bf4632 score.py=7b27d3c41137fc4ada899325132e8759a021511aff07e00120095414364bdfbc data/test.jsonl=f818ca84cbd75f14759b3fb827d44b0c332c9c351f173ecfe30462c50cb3bcb6 --dry-run\n"
+            "python scripts/upload_tooltr.py --dir outputs/hf_tooltr --user abdullahdogan --sha README.md=da65e69ddc2491d58b6cba8a425db9958b0814068647e8728045700b41bf4632 score.py=7b27d3c41137fc4ada899325132e8759a021511aff07e00120095414364bdfbc data/test.jsonl=f818ca84cbd75f14759b3fb827d44b0c332c9c351f173ecfe30462c50cb3bcb6",
+        ],
+    },
     "pref_answers": {
         "title": "sezgi-v03-cevaplar",
         "about": ("Sezgi v0.2 writes up to five answers to each prompt of the preference pool (logs 038 and 039). Prompts only from "

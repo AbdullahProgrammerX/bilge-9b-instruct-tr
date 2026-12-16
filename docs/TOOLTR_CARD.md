@@ -92,14 +92,14 @@ Rendered with Sezgi's chat template, `messages` + `tools` give exactly the text 
 
 - Written for this test by the author with an AI assistant, from a fixed list of tools, rules and pairs; the script and the readable list are in the [project repository](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr) (`scripts/build_tooltr.py`, `eval/tooltr/REVIEW.md`).
 - Checked by a program: every expected call uses an offered tool with all required and no extra arguments; every date follows from the stated day; every `missing` item offers the same tools as its twin.
-<!-- REVIEW: replace with the author's review statement before the release -->
+- **Read by the author**, a native Turkish speaker, on 2026-12-16: all 160 items, with a second AI tool's report as a checklist. No error was found in the expected calls, dates or categories. A few requests read stiffly (p08-missing, p10-full, p40-missing, p44, n08-chat). They were left as they are, so that the results below belong to exactly these items (version 1.0).
 - **Leakage.** None of the 33 tool names and none of the requests occurs in Sezgi's training data. Of 569 word 5-grams, 5 occur, all everyday phrases such as "20 ekim saat 15 00".
 
 **Related work.** MASSIVE-Agents (Findings of EMNLP 2025) covers Turkish function calling with 1,163 items, but removes incomplete requests and tells the model not to ask. When2Call (NAACL 2025) tests calling, asking and declining in English. [bilalabic/turkish-tool-calling](https://huggingface.co/datasets/bilalabic/turkish-tool-calling) is a machine translation of xLAM and When2Call. This test differs by being written in Turkish and by pairing each complete request with an incomplete one.
 
 ## Limits
 
-- Small: 160 items, one fixed date, invented tools.
+- Small: 160 items, one fixed date, invented tools. A few requests are less natural than real user messages (see How it was made).
 - Asking is detected with word stems and a request pattern. A real question that uses none of the stems is scored wrong; read the answers before drawing conclusions on single items.
 - For `none` items only the absence of a call is checked. A false claim such as "done, I changed it" is not caught.
 - The `prompt` field uses the tool format Sezgi was trained with, which favours Sezgi; Kıvılcım was run with it too. Its own template could give it a different score.
@@ -143,7 +143,7 @@ Test, [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bi
 **Kullanım:** `messages` ve `tools` alanlarını modelin kendi sohbet şablonuyla kullanın, cevapları `{"id": ..., "output": ...}` satırları olarak kaydedin ve `python score.py data/test.jsonl answers.jsonl` ile puanlayın.
 
 **Nasıl hazırlandı:** Geliştirici tarafından bir yapay zekâ asistanıyla, sabit bir araç, kural ve çift listesinden yazıldı; bir programla denetlendi (sunulan araç, zorunlu alanlar, tarihler, eşlerin aynı araçları). Sezgi'nin eğitim verisinde araç adlarından ve isteklerden hiçbiri geçmiyor.
-<!-- REVIEW-TR: yayından önce geliştiricinin gözden geçirme cümlesiyle değiştirilecek -->
+Ana dili Türkçe olan geliştirici, 160 sorunun hepsini 2026-12-16'da okudu; ikinci bir yapay zekâ aracının raporunu kontrol listesi olarak kullandı. Beklenen çağrılarda, tarihlerde ve bölümlerde hata bulunmadı. Birkaç istek biraz yapay duruyor (p08-missing, p10-full, p40-missing, p44, n08-chat). Sonuçlar tam bu sorulara ait olsun diye bunlar değiştirilmedi (sürüm 1.0).
 
 **Sınırlar:** 160 soru, tek bir tarih, uydurma araçlar. "Sordu mu" kararı kelime kökleriyle veriliyor. `none` sorularında yalnızca çağrı yapılmaması denetleniyor. `prompt` alanı Sezgi'nin araç biçimini kullanıyor ve Sezgi'nin lehine; diğer modeller için kendi şablonlarıyla `messages` + `tools` daha adil.
 

@@ -1513,4 +1513,6 @@ A first draft of the card said that even the best model asks in fewer than a thi
 
 **Limits.** The items were drafted with an AI assistant (log 019). The card states this, and the build refuses to make the public files until the author's review statement replaces a placeholder in the card.
 
-**Next.** The author reads `eval/tooltr/REVIEW.md`; after that the dataset is published.
+**Review by the author (2026-12-16).** The author read all 160 items, with a second AI tool's report as a checklist. That report's points on the scorer were already covered: diacritics and case are folded ("doğalgaz" = "dogalgaz"), and the schema says the interest is a percentage. A suggestion to write "ask if missing" into a tool description was rejected, because it would give the answer away. Five requests read stiffly (p08, p10, p40, p44, n08); the author decided to keep every item unchanged, so that the published numbers belong to exactly these items (version 1.0).
+
+**Next.** Publication on Hugging Face.
