@@ -23,7 +23,7 @@ tags:
 
 Sezgi is a Turkish chat and tool-calling assistant. It is fine-tuned by Abdullah Doğan from TÜBİTAK BİLGEM's open base model [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base). It answers directly and does not write a separate thinking section.
 
-Every step, including the failed attempts, is recorded in a bilingual research log: <!-- LINK: GitHub RESEARCH_LOG.md -->.
+Every step, including the failed attempts, is recorded in a bilingual research log: [English](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/RESEARCH_LOG.md), [Türkçe](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/tr/ARASTIRMA_GUNLUGU.md). Code: [GitHub](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr).
 
 ## What v0.3 is
 
@@ -73,7 +73,7 @@ Chat format: ChatML (`<|im_start|>` … `<|im_end|>`); the chat template ships w
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-repo = "<!-- HF repo -->"
+repo = "AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR"
 tok = AutoTokenizer.from_pretrained(repo)
 model = AutoModelForCausalLM.from_pretrained(repo, torch_dtype=torch.bfloat16, device_map="auto")
 
@@ -93,7 +93,7 @@ print(tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True))
 
 and reads the result from a message with the role `tool`.
 
-**GGUF.** `Sezgi-Bilge-9B-v0.3-Q8_0.gguf` and `Sezgi-Bilge-9B-v0.3-Q4_K_M.gguf` work with llama.cpp and tools built on it. Set the repetition penalty to 1.0 there too.
+**GGUF.** Q8_0 and Q4_K_M files are in [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF). They need a llama.cpp build from 2026-12-12 or later, which knows the Bilge tokenizer; release v1.1.1 does not.
 
 ## Training
 
@@ -108,7 +108,7 @@ and reads the result from a message with the role `tool`.
 | [atasoglu/turkish-tool-calling-10k](https://huggingface.co/datasets/atasoglu/turkish-tool-calling-10k), only rows whose calls can be checked | 1,049 | MIT |
 | Identity conversations (name, developer, base model) | 224 | own |
 
-Of the EuroMultiSynth rows, 4,133 are maths and 2,925 have a checkable rule added to the question. No data written by closed models (GPT, Claude, Gemini) or by Llama or Gemma 1–3 was used; every source is listed in [DATA_LICENSES.md](<!-- LINK -->).
+Of the EuroMultiSynth rows, 4,133 are maths and 2,925 have a checkable rule added to the question. No data written by closed models (GPT, Claude, Gemini) or by Llama or Gemma 1–3 was used; every source is listed in [DATA_LICENSES.md](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/DATA_LICENSES.md).
 
 **Stage 2, preference training (v0.3).** DPO with beta 0.1, learning rate 1e-5, an SFT term of weight 0.1, LoRA continuing the same adapter, one A100. The prompts come from a pool of 5,000 whose answers a program can check; 491 are held out for choosing a save.
 
@@ -119,9 +119,9 @@ Rule for the release, fixed before training: no group of the held-out prompts ma
 
 ## Files
 
-- LoRA adapter, with `tool_tokens.safetensors` (the trained `<tool_call>` rows)
-- Merged bf16 weights <!-- if published -->
-- GGUF Q8_0 and Q4_K_M
+- Merged bf16 weights (this repository, root folder)
+- `lora/`: the LoRA adapter and `tool_tokens.safetensors` (the trained `<tool_call>` rows). Loading it needs the rows as well; see `bilgetr/tool_tokens.py` on GitHub.
+- GGUF Q8_0 and Q4_K_M: [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF)
 
 ## License
 
@@ -138,6 +138,6 @@ Bilge Community License 1.0: https://bilge.gov.tr/license
   title  = {Sezgi-Bilge-9B-Instruct-TR},
   author = {Doğan, Abdullah},
   year   = {2026},
-  url    = {<!-- HF repo URL -->}
+  url    = {https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR}
 }
 ```

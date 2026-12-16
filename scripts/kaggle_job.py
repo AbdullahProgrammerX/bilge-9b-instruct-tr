@@ -352,6 +352,26 @@ JOBS = {
             "grep -n 'repetition_penalty' Sezgi-Bilge-9B-Instruct-TR/generation_config.json",
         ],
     },
+    "upload_v03": {
+        "title": "sezgi-v03-yukleme",
+        "about": ("Upload Sezgi v0.3 to Hugging Face (log 039): merged bf16 weights and the LoRA adapter in one repository, the GGUF "
+                  "files in another, both created private. Every file is checked against its recorded sha256 before and after. "
+                  "Needs the Kaggle secret HF_TOKEN attached to this notebook."),
+        "light": True,
+        "gpu": False,
+        "datasets": ["sezgi-v03c-saves"],
+        "inputs": ["sezgi-v03-birlesik", "sezgi-v03-gguf"],
+        "mkdir": ["docs/tr"],
+        "inline": ["scripts/upload_hf.py", "docs/MODEL_CARD.md", "docs/tr/MODEL_KARTI.md", "docs/GGUF_CARD.md"],
+        "steps": [
+            "MERGED=$(dirname $(find /kaggle/input -path '*sezgi-v03-birlesik*' -name model.safetensors.index.json | head -1))\n"
+            "GGUF=$(dirname $(find /kaggle/input -path '*sezgi-v03-gguf*' -name 'Sezgi-Bilge-9B-v0.3-Q8_0.gguf' | head -1))\n"
+            "ADAPTER=$(dirname $(find /kaggle/input -path '*sezgi-v03c-saves*/" + V03_SAVE + "/*' -name adapter_model.safetensors | head -1))\n"
+            "echo $MERGED $GGUF $ADAPTER\n"
+            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user AbdullahProgrammerX --dry-run\n"
+            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user AbdullahProgrammerX",
+        ],
+    },
     "pref_answers": {
         "title": "sezgi-v03-cevaplar",
         "about": ("Sezgi v0.2 writes up to five answers to each prompt of the preference pool (logs 038 and 039). Prompts only from "

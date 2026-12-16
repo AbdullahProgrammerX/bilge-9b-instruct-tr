@@ -4,7 +4,7 @@
 
 Sezgi, Türkçe sohbet ve araç çağırma asistanıdır. Abdullah Doğan tarafından, TÜBİTAK BİLGEM'in açık temel modeli [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) üzerinde ince ayarla geliştirildi. Doğrudan cevap verir; ayrı bir düşünme bölümü yazmaz.
 
-Başarısız denemeler dahil her adım iki dilli bir araştırma günlüğünde kayıtlı: <!-- LINK: GitHub ARASTIRMA_GUNLUGU.md -->.
+Başarısız denemeler dahil her adım iki dilli bir araştırma günlüğünde kayıtlı: [Türkçe](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/tr/ARASTIRMA_GUNLUGU.md), [English](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/RESEARCH_LOG.md). Kod: [GitHub](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr).
 
 ## v0.3 nedir
 
@@ -54,7 +54,7 @@ Sohbet biçimi: ChatML (`<|im_start|>` … `<|im_end|>`); sohbet şablonu tokeni
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-repo = "<!-- HF repo -->"
+repo = "AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR"
 tok = AutoTokenizer.from_pretrained(repo)
 model = AutoModelForCausalLM.from_pretrained(repo, torch_dtype=torch.bfloat16, device_map="auto")
 
@@ -74,7 +74,7 @@ print(tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True))
 
 Sonucu `tool` rolündeki bir mesajdan okur.
 
-**GGUF.** `Sezgi-Bilge-9B-v0.3-Q8_0.gguf` ve `Sezgi-Bilge-9B-v0.3-Q4_K_M.gguf`, llama.cpp ve onun üzerine kurulu araçlarla çalışır. Orada da tekrar cezasını 1,0 yapın.
+**GGUF.** Q8_0 ve Q4_K_M dosyaları [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF) deposunda. Bilge tokenizer'ını tanıyan, 2026-12-12 veya sonrasına ait bir llama.cpp sürümü gerekir; v1.1.1 sürümü tanımaz.
 
 ## Eğitim
 
@@ -89,7 +89,7 @@ Sonucu `tool` rolündeki bir mesajdan okur.
 | [atasoglu/turkish-tool-calling-10k](https://huggingface.co/datasets/atasoglu/turkish-tool-calling-10k), yalnızca çağrıları denetlenebilen satırlar | 1.049 | MIT |
 | Kimlik konuşmaları (ad, geliştirici, temel model) | 224 | kendimiz |
 
-EuroMultiSynth satırlarının 4.133'ü matematik, 2.925'inde ise soruya denetlenebilir bir kural eklendi. Kapalı modellerin (GPT, Claude, Gemini) ya da Llama'nın veya Gemma 1–3'ün yazdığı hiçbir veri kullanılmadı; bütün kaynaklar [DATA_LICENSES.md](<!-- LINK -->) içinde listeli.
+EuroMultiSynth satırlarının 4.133'ü matematik, 2.925'inde ise soruya denetlenebilir bir kural eklendi. Kapalı modellerin (GPT, Claude, Gemini) ya da Llama'nın veya Gemma 1–3'ün yazdığı hiçbir veri kullanılmadı; bütün kaynaklar [DATA_LICENSES.md](https://github.com/AbdullahProgrammerX/bilge-9b-instruct-tr/blob/main/docs/DATA_LICENSES.md) içinde listeli.
 
 **2. aşama, tercih eğitimi (v0.3).** DPO; beta 0,1, öğrenme oranı 1e-5, ağırlığı 0,1 olan bir SFT terimi, aynı adaptörü sürdüren LoRA, bir A100. Sorular, cevapları bir programla denetlenebilen 5.000 soruluk bir havuzdan geliyor; 491'i kayıt seçimi için ayrıldı.
 
@@ -100,9 +100,9 @@ Eğitimden önce sabitlenen yayın kuralı: ayrılmış soruların hiçbir grubu
 
 ## Dosyalar
 
-- LoRA adaptörü ve `tool_tokens.safetensors` (eğitilmiş `<tool_call>` satırları)
-- Birleştirilmiş bf16 ağırlıklar <!-- yayınlanırsa -->
-- GGUF Q8_0 ve Q4_K_M
+- Birleştirilmiş bf16 ağırlıklar (bu deponun kök klasörü)
+- `lora/`: LoRA adaptörü ve `tool_tokens.safetensors` (eğitilmiş `<tool_call>` satırları). Yüklemek için bu satırlar da gerekir; GitHub'daki `bilgetr/tool_tokens.py` dosyasına bakın.
+- GGUF Q8_0 ve Q4_K_M: [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF)
 
 ## Lisans
 
@@ -119,6 +119,6 @@ Bilge Topluluk Lisansı 1.0: <https://bilge.gov.tr/license>
   title  = {Sezgi-Bilge-9B-Instruct-TR},
   author = {Doğan, Abdullah},
   year   = {2026},
-  url    = {<!-- HF repo URL -->}
+  url    = {https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR}
 }
 ```
