@@ -4,7 +4,8 @@ Every file is checked against the sha256 recorded in log 039 before the upload, 
 are compared again afterwards. New repositories are created private; making them public is a separate, manual step.
 The token comes from the environment (HF_TOKEN) or a Kaggle secret of the same name and is never printed.
 
-  python scripts/upload_hf.py --merged DIR --gguf DIR --adapter DIR --user AbdullahProgrammerX [--dry-run]
+  python scripts/upload_hf.py --merged DIR --gguf DIR --adapter DIR --user abdullahdogan [--dry-run]
+  python scripts/upload_hf.py --cards-only --user abdullahdogan   # only the three cards, into the existing repositories
 """
 from __future__ import annotations
 
@@ -100,16 +101,49 @@ def verify(api, repo: str, expected: dict[str, str]) -> None:
     print(f"{repo}: all {len(expected)} large files match", flush=True)
 
 
+def upload_cards(api, main_repo: str, gguf_repo: str, texts: dict[str, str]) -> None:
+    """Replace only the cards. The repositories must already exist; their files and visibility are left as they are."""
+    from huggingface_hub import CommitOperationAdd, hf_hub_download
+    targets = {main_repo: {"README.md": texts["README.md"], "MODEL_KARTI.md": texts["MODEL_KARTI.md"]},
+               gguf_repo: {"README.md": texts["gguf/README.md"]}}
+    for repo, files in targets.items():
+        print(repo, "private" if api.model_info(repo).private else "PUBLIC", flush=True)
+        commit(api, repo, [CommitOperationAdd(n, s.encode("utf-8")) for n, s in files.items()], "Model card: links to the new account name")
+        for name, text in files.items():
+            got = Path(hf_hub_download(repo, name, token=api.token, force_download=True)).read_text(encoding="utf-8")
+            if got != text:
+                sys.exit(f"CHECK AFTER UPLOAD FAILED: {repo}/{name} differs from the local card")
+        print(f"{repo}: {len(files)} card(s) match", flush=True)
+    print("CARDS OK")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--merged", type=Path, required=True)
-    ap.add_argument("--gguf", type=Path, required=True)
-    ap.add_argument("--adapter", type=Path, required=True)
+    ap.add_argument("--merged", type=Path)
+    ap.add_argument("--gguf", type=Path)
+    ap.add_argument("--adapter", type=Path)
     ap.add_argument("--docs", type=Path, default=ROOT / "docs")
     ap.add_argument("--user", required=True)
+    ap.add_argument("--cards-only", action="store_true", help="upload only the model cards into the existing repositories")
     ap.add_argument("--dry-run", action="store_true", help="check files and cards, upload nothing")
     a = ap.parse_args()
     texts = cards(a.docs)
+    main_repo, gguf_repo = f"{a.user}/{NAME}", f"{a.user}/{NAME}-GGUF"
+    for text in texts.values():
+        if f"huggingface.co/{a.user}/" not in text and f"{a.user}/{NAME}" not in text:
+            sys.exit(f"a card does not point to the account {a.user}")
+    if a.cards_only:
+        if a.dry_run:
+            print("dry run: the cards of", main_repo, "and", gguf_repo, "would be replaced")
+            return
+        from huggingface_hub import HfApi
+        api = HfApi(token=token())
+        if api.whoami()["name"] != a.user:
+            sys.exit("the token belongs to another account")
+        upload_cards(api, main_repo, gguf_repo, texts)
+        return
+    if not (a.merged and a.gguf and a.adapter):
+        sys.exit("--merged, --gguf and --adapter are needed unless --cards-only")
     check(a.merged, MERGED)
     check(a.gguf, GGUF)
     check(a.adapter, ADAPTER)
@@ -117,7 +151,6 @@ def main() -> None:
         assert (a.merged / name).exists(), name
     if json.loads((a.merged / "generation_config.json").read_text())["repetition_penalty"] != 1.0:
         sys.exit("generation_config must have repetition_penalty 1.0")
-    main_repo, gguf_repo = f"{a.user}/{NAME}", f"{a.user}/{NAME}-GGUF"
     if a.dry_run:
         print("dry run: everything is in place;", main_repo, "and", gguf_repo, "would be uploaded")
         return

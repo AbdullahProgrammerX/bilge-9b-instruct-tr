@@ -54,7 +54,7 @@ Sohbet biçimi: ChatML (`<|im_start|>` … `<|im_end|>`); sohbet şablonu tokeni
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-repo = "AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR"
+repo = "abdullahdogan/Sezgi-Bilge-9B-Instruct-TR"
 tok = AutoTokenizer.from_pretrained(repo)
 model = AutoModelForCausalLM.from_pretrained(repo, torch_dtype=torch.bfloat16, device_map="auto")
 
@@ -74,7 +74,7 @@ print(tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True))
 
 Sonucu `tool` rolündeki bir mesajdan okur.
 
-**GGUF.** Q8_0 ve Q4_K_M dosyaları [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF) deposunda. Bilge tokenizer'ını tanıyan, 2026-12-12 veya sonrasına ait bir llama.cpp sürümü gerekir; v1.1.1 sürümü tanımaz.
+**GGUF.** Q8_0 ve Q4_K_M dosyaları [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF) deposunda. Bilge tokenizer'ını tanıyan, 2026-12-12 veya sonrasına ait bir llama.cpp sürümü gerekir; v1.1.1 sürümü tanımaz.
 
 ## Eğitim
 
@@ -102,7 +102,7 @@ Eğitimden önce sabitlenen yayın kuralı: ayrılmış soruların hiçbir grubu
 
 - Birleştirilmiş bf16 ağırlıklar (bu deponun kök klasörü)
 - `lora/`: LoRA adaptörü ve `tool_tokens.safetensors` (eğitilmiş `<tool_call>` satırları). Yüklemek için bu satırlar da gerekir; GitHub'daki `bilgetr/tool_tokens.py` dosyasına bakın.
-- GGUF Q8_0 ve Q4_K_M: [AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR-GGUF)
+- GGUF Q8_0 ve Q4_K_M: [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF)
 
 ## Lisans
 
@@ -119,6 +119,6 @@ Bilge Topluluk Lisansı 1.0: <https://bilge.gov.tr/license>
   title  = {Sezgi-Bilge-9B-Instruct-TR},
   author = {Doğan, Abdullah},
   year   = {2026},
-  url    = {https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR}
+  url    = {https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR}
 }
 ```

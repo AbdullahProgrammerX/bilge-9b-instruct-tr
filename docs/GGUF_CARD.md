@@ -2,7 +2,7 @@
 license: other
 license_name: bilge-community-1.0
 license_link: https://bilge.gov.tr/license
-base_model: AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR
+base_model: abdullahdogan/Sezgi-Bilge-9B-Instruct-TR
 language:
   - tr
 pipeline_tag: text-generation
@@ -16,7 +16,7 @@ tags:
 
 # Sezgi-Bilge-9B-Instruct-TR v0.3, GGUF
 
-GGUF files of [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR), a Turkish chat and tool-calling model fine-tuned from TÜBİTAK BİLGEM's Bilge-9B-base. Results, training and weaknesses are on the main model card.
+GGUF files of [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR), a Turkish chat and tool-calling model fine-tuned from TÜBİTAK BİLGEM's Bilge-9B-base. Results, training and weaknesses are on the main model card.
 
 | File | Size | sha256 |
 |---|---|---|
@@ -38,7 +38,7 @@ Keep the repetition penalty at 1.0: higher values made the model's Turkish degen
 
 ## Türkçe
 
-Bu depo, [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/AbdullahProgrammerX/Sezgi-Bilge-9B-Instruct-TR) modelinin GGUF dosyalarını içerir. **2026-12-12 veya sonrasına ait bir llama.cpp sürümü gerekir** (`65c49a2` ya da daha yeni); v1.1.1 dahil eski sürümler Bilge tokenizer'ını tanımaz. Tekrar cezasını 1,0 tutun. Sonuçlar, eğitim ve zayıf yönler ana model kartında.
+Bu depo, [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR) modelinin GGUF dosyalarını içerir. **2026-12-12 veya sonrasına ait bir llama.cpp sürümü gerekir** (`65c49a2` ya da daha yeni); v1.1.1 dahil eski sürümler Bilge tokenizer'ını tanımaz. Tekrar cezasını 1,0 tutun. Sonuçlar, eğitim ve zayıf yönler ana model kartında.
 
 ## License
 

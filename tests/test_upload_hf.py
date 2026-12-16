@@ -19,3 +19,9 @@ def test_adapter_config_names_the_hub_base(tmp_path):
     (tmp_path / "adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "/root/.cache/x", "r": 64}))
     cfg = json.loads(adapter_config(tmp_path))
     assert cfg == {"base_model_name_or_path": BASE, "r": 64}
+
+
+def test_cards_point_to_the_renamed_hub_account():
+    for text in cards(ROOT / "docs").values():
+        assert "huggingface.co/AbdullahProgrammerX" not in text and "AbdullahProgrammerX/Sezgi" not in text
+        assert "abdullahdogan/Sezgi-Bilge-9B-Instruct-TR" in text

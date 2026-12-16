@@ -368,8 +368,21 @@ JOBS = {
             "GGUF=$(dirname $(find /kaggle/input -path '*sezgi-v03-gguf*' -name 'Sezgi-Bilge-9B-v0.3-Q8_0.gguf' | head -1))\n"
             "ADAPTER=$(dirname $(find /kaggle/input -path '*sezgi-v03c-saves*/" + V03_SAVE + "/*' -name adapter_model.safetensors | head -1))\n"
             "echo $MERGED $GGUF $ADAPTER\n"
-            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user AbdullahProgrammerX --dry-run\n"
-            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user AbdullahProgrammerX",
+            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user abdullahdogan --dry-run\n"
+            "python scripts/upload_hf.py --merged $MERGED --gguf $GGUF --adapter $ADAPTER --user abdullahdogan",
+        ],
+    },
+    "cards_v03": {
+        "title": "sezgi-v03-kartlar",
+        "about": ("Replace only the model cards in the two private Hugging Face repositories of Sezgi v0.3 after the account was renamed "
+                  "to abdullahdogan (log 039). Weights are not touched; each card is read back and compared. Needs the Kaggle secret HF_TOKEN."),
+        "light": True,
+        "gpu": False,
+        "mkdir": ["docs/tr"],
+        "inline": ["scripts/upload_hf.py", "docs/MODEL_CARD.md", "docs/tr/MODEL_KARTI.md", "docs/GGUF_CARD.md"],
+        "steps": [
+            "python scripts/upload_hf.py --cards-only --user abdullahdogan --dry-run\n"
+            "python scripts/upload_hf.py --cards-only --user abdullahdogan",
         ],
     },
     "pref_answers": {

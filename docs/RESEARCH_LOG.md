@@ -1482,4 +1482,6 @@ The GGUF files were not run through the tests; the tests above used the adapter 
 
 **Merged bf16 weights (Kaggle CPU, job `sezgi-v03-birlesik`).** The same merge check passes; rounding to bf16 changes the top token at 3 of 473 positions (mean KL 0.00004). 17 GB in four files, with the chat template and repetition penalty 1.0. They stay a private Kaggle output until the release.
 
-**Next.** The author decides about the release.
+**Hugging Face upload (2026-12-16, job `sezgi-v03-yukleme`).** With the author's approval, two private repositories were created and filled in one commit each: the merged bf16 weights with the LoRA adapter under `lora/` and the model cards, and the two GGUF files with their card. Every large file was checked against the hashes above before the upload, and the hashes Hugging Face stores were compared again afterwards: 6 of 6 and 2 of 2 match. The token came from a Kaggle secret and does not appear in the log. Afterwards the author renamed the Hugging Face account from `AbdullahProgrammerX` to `abdullahdogan`. The repositories moved with it, now `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR` and `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF`. The cards were updated to the new links (job `sezgi-v03-kartlar`, cards only). Both repositories stay private until the release.
+
+**Next.** The author decides about the release day; GitHub and Hugging Face are made public together.

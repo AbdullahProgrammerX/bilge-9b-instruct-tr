@@ -1482,4 +1482,6 @@ GGUF dosyaları testlerden geçirilmedi; yukarıdaki testler adaptörü 4 bit NF
 
 **Birleştirilmiş bf16 ağırlıklar (Kaggle CPU, `sezgi-v03-birlesik` işi).** Aynı birleştirme denetimi geçiyor; bf16'ya yuvarlama, 473 konumun 3'ünde en olası belirteci değiştiriyor (ortalama KL 0,00004). Dört dosyada 17 GB, sohbet şablonu ve tekrar cezası 1,0 ile. Yayına kadar Kaggle'da gizli çıktı olarak kalıyor.
 
-**Sonraki adım.** Yayın kararını geliştirici verir.
+**Hugging Face'e yükleme (2026-12-16, `sezgi-v03-yukleme` işi).** Geliştiricinin onayıyla iki gizli depo açıldı ve her biri tek bir commit ile dolduruldu: birinde birleştirilmiş bf16 ağırlıklar, `lora/` altında LoRA adaptörü ve model kartları; diğerinde iki GGUF dosyası ve kartı. Her büyük dosya yüklemeden önce yukarıdaki özetlerle karşılaştırıldı, yüklemeden sonra da Hugging Face'in kaydettiği özetlerle yeniden karşılaştırıldı: 6/6 ve 2/2 aynı. Token bir Kaggle gizli değişkeninden geldi ve kayıtta görünmüyor. Ardından geliştirici Hugging Face hesap adını `AbdullahProgrammerX` iken `abdullahdogan` olarak değiştirdi. Depolar da onunla birlikte taşındı; yeni adları `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR` ve `abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF`. Kartlar yeni bağlantılarla güncellendi (`sezgi-v03-kartlar` işi, yalnızca kartlar). İki depo da yayına kadar gizli kalıyor.
+
+**Sonraki adım.** Yayın gününe geliştirici karar verir; GitHub ve Hugging Face aynı gün herkese açılır.
