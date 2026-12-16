@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import gzip
 import json
 import os
 import subprocess
@@ -592,9 +593,10 @@ print(torch.__version__, transformers.__version__, peft.__version__, accelerate.
     if job.get("mkdir"):
         cells.append(("code", f"for d in {job['mkdir']}: os.makedirs(d, exist_ok=True)"))
     cells += [("code", f"%%writefile {f}\n" + (ROOT / f).read_text(encoding="utf-8")) for f in job.get("inline", [])]
-    cells += [("code", "import base64, pathlib\n"  # binary files (pictures) travel as base64
+    cells += [("code", "import base64, gzip, pathlib\n"  # exact bytes (pictures, data) travel gzipped in base64: Kaggle takes 1 MB at most
                f"pathlib.Path({f!r}).parent.mkdir(parents=True, exist_ok=True)\n"
-               f"pathlib.Path({f!r}).write_bytes(base64.b64decode({base64.b64encode((ROOT / f).read_bytes()).decode()!r}))")
+               f"pathlib.Path({f!r}).write_bytes(gzip.decompress(base64.b64decode("
+               f"{base64.b64encode(gzip.compress((ROOT / f).read_bytes(), mtime=0)).decode()!r})))")
               for f in job.get("inline_binary", [])]
     # %%bash: no IPython $var/{expr} expansion; set -eo pipefail stops the job. Its output reaches the log only when the cell ends;
     # a "live" job prints line by line, so `kaggle kernels logs -f` shows the progress.
