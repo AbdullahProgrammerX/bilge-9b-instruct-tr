@@ -1515,4 +1515,4 @@ A first draft of the card said that even the best model asks in fewer than a thi
 
 **Review by the author (2026-12-16).** The author read all 160 items, with a second AI tool's report as a checklist. That report's points on the scorer were already covered: diacritics and case are folded ("doğalgaz" = "dogalgaz"), and the schema says the interest is a percentage. A suggestion to write "ask if missing" into a tool description was rejected, because it would give the answer away. Five requests read stiffly (p08, p10, p40, p44, n08); the author decided to keep every item unchanged, so that the published numbers belong to exactly these items (version 1.0).
 
-**Next.** Publication on Hugging Face.
+**Published** on 2026-12-16 as [abdullahdogan/turkish-tool-calling-test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) (job `sezgi-arac-testi-yukleme`): created private, the three files read back byte for byte, then made public by the author; the dataset viewer reads all 160 rows. The model cards link to it.

@@ -55,7 +55,7 @@ All models were run the same way: Kaggle T4, 4-bit NF4, greedy decoding, repetit
 Kıvılcım is [merterbak/Kivilcim-Bilge-9B-Instruct-TR](https://huggingface.co/merterbak/Kivilcim-Bilge-9B-Instruct-TR), another fine-tune of the same base model, revision `18219d3c`.
 
 - **ARC, HellaSwag, PIQA, GSM8K:** BİLGEM's Turkish versions. Our numbers come from our own setup and are not comparable with numbers measured another way.
-- **Turkish tool test:** 160 items written for this project. It checks complete requests, two calls, requests that need no tool, answers after a tool result, and requests with a missing value, where the right answer is to ask.
+- **Turkish tool test:** 160 items written for this project, published as the dataset [turkish-tool-calling-test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) with a stand-alone scorer. It checks complete requests, two calls, requests that need no tool, answers after a tool result, and requests with a missing value, where the right answer is to ask.
 - **Skill test:** 329 Turkish questions fixed before v0.2 existed. 159 of them can be checked by a program; the count is of questions where every check passes.
 
 **The tests are no longer untouched.** The preference data was built after looking at errors in these tests. No test question went into training, but v0.3 is not an independent measurement on them.

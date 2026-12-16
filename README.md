@@ -8,6 +8,7 @@
 |---|---|
 | Model (merged bf16 weights, LoRA adapter under `lora/`) | [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR) |
 | GGUF Q8_0 and Q4_K_M for llama.cpp | [abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR-GGUF) |
+| Turkish tool-calling test (160 items, CC BY 4.0) | [abdullahdogan/turkish-tool-calling-test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) |
 | Release notes | [docs/RELEASE_NOTES.md](docs/RELEASE_NOTES.md) |
 
 > **Name:** the assistant is called **Sezgi** ("intuition"). Under the [Bilge naming policy](https://bilge.gov.tr/license), a derived model's name must start with the author's own name or brand, with "Bilge" only in second position, hence `Sezgi-Bilge-9B-Instruct-TR`.
@@ -32,7 +33,7 @@ Kaggle T4, 4-bit NF4, greedy decoding, the same items for every model. Kıvılc�
 | HellaSwag-TR | 47.4 % | 58.0 % | 60.5 % | 68.3 % |
 | PIQA-TR | 62.2 % | 69.5 % | **73.2 %** | 69.0 % |
 | GSM8K-TR | 55.5 % | 64.8 % | 61.5 % | 68.2 % |
-| Turkish tool test | 36.9 % | 69.4 % | 67.5 % | 43.8 % |
+| [Turkish tool test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) | 36.9 % | 69.4 % | 67.5 % | 43.8 % |
 | Skill test (of 159) | 54 | 98 | 99 | 103 |
 
 Details, p values and weaknesses: [model card](docs/MODEL_CARD.md) and [log 039](docs/RESEARCH_LOG.md). The base model's scores published by BİLGEM were measured another way and are not comparable with these.

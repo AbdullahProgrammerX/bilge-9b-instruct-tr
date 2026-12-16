@@ -30,7 +30,7 @@ Bütün modeller aynı biçimde çalıştırıldı: Kaggle T4, 4 bit NF4, açgö
 Kıvılcım, aynı temel modelin başka bir ince ayarı olan [merterbak/Kivilcim-Bilge-9B-Instruct-TR](https://huggingface.co/merterbak/Kivilcim-Bilge-9B-Instruct-TR) modelidir, sürüm `18219d3c`.
 
 - **ARC, HellaSwag, PIQA, GSM8K:** BİLGEM'in Türkçe sürümleri. Sayılarımız kendi düzeneğimizden geliyor; başka biçimde ölçülmüş sayılarla karşılaştırılamaz.
-- **Türkçe araç testi:** bu proje için yazılmış 160 soru. Eksiksiz istekleri, iki çağrıyı, araç gerektirmeyen istekleri, araç sonucundan sonraki cevabı ve bir değeri eksik olan istekleri ölçer; sonuncularda doğru cevap sormaktır.
+- **Türkçe araç testi:** bu proje için yazılmış 160 soru; bağımsız bir puanlayıcıyla birlikte [turkish-tool-calling-test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) veri seti olarak yayımlandı. Eksiksiz istekleri, iki çağrıyı, araç gerektirmeyen istekleri, araç sonucundan sonraki cevabı ve bir değeri eksik olan istekleri ölçer; sonuncularda doğru cevap sormaktır.
 - **Beceri testi:** v0.2 henüz yokken sabitlenmiş 329 Türkçe soru. 159'u bir programla denetlenebiliyor; sayı, bütün denetimleri geçen soruların sayısıdır.
 
 **Testler artık el değmemiş değil.** Tercih verisi bu testlerdeki hatalara bakıldıktan sonra kuruldu. Hiçbir test sorusu eğitime girmedi, ama v0.3 bu testlerde bağımsız bir ölçüm sayılmaz.

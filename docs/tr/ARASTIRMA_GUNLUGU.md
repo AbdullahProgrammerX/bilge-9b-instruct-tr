@@ -1515,4 +1515,4 @@ Kartın ilk taslağında, en iyi modelin bile eksik isteklerin üçte birinden a
 
 **Geliştiricinin gözden geçirmesi (2026-12-16).** Geliştirici 160 sorunun hepsini, ikinci bir yapay zekâ aracının raporunu kontrol listesi olarak kullanarak okudu. Raporun puanlayıcıyla ilgili maddeleri zaten karşılanıyordu: Türkçe karakterler ve büyük/küçük harf düzleştiriliyor ("doğalgaz" = "dogalgaz"), şema da faizin yüzde olduğunu söylüyor. Bir araç açıklamasına "eksikse sor" yazma önerisi reddedildi, çünkü cevabı ele verirdi. Beş istek biraz yapay duruyor (p08, p10, p40, p44, n08); geliştirici, yayımlanan sayılar tam bu sorulara ait olsun diye hiçbir soruyu değiştirmemeye karar verdi (sürüm 1.0).
 
-**Sonraki adım.** Hugging Face'te yayın.
+**Yayımlandı:** 2026-12-16, [abdullahdogan/turkish-tool-calling-test](https://huggingface.co/datasets/abdullahdogan/turkish-tool-calling-test) (`sezgi-arac-testi-yukleme` işi). Gizli olarak açıldı, üç dosya bayt bayt geri okundu, ardından geliştirici herkese açtı; veri seti görüntüleyicisi 160 satırın hepsini okuyor. Model kartları ona bağlantı veriyor.
