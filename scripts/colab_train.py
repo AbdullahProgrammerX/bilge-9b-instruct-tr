@@ -48,6 +48,8 @@ def finished_locally(d: Path, quiet: float) -> bool:
     """The tool-token rows are written last; `quiet` seconds without a change make sure they are complete."""
     if not all((d / f).exists() for f in ("trainer_state.json", "tool_tokens.safetensors")):
         return False
+    if quiet <= 0:  # the training process has ended, nothing is being written; a coarse file clock must not hide it
+        return True
     return time.time() - max(p.stat().st_mtime for p in d.rglob("*")) > quiet
 
 
