@@ -13,6 +13,7 @@ Each job:
 from __future__ import annotations
 
 import argparse
+import base64
 import json
 import os
 import subprocess
@@ -363,6 +364,7 @@ JOBS = {
         "inputs": ["sezgi-v03-birlesik", "sezgi-v03-gguf"],
         "mkdir": ["docs/tr"],
         "inline": ["scripts/upload_hf.py", "docs/MODEL_CARD.md", "docs/tr/MODEL_KARTI.md", "docs/GGUF_CARD.md"],
+        "inline_binary": ["docs/assets/banner.png"],
         "steps": [
             "MERGED=$(dirname $(find /kaggle/input -path '*sezgi-v03-birlesik*' -name model.safetensors.index.json | head -1))\n"
             "GGUF=$(dirname $(find /kaggle/input -path '*sezgi-v03-gguf*' -name 'Sezgi-Bilge-9B-v0.3-Q8_0.gguf' | head -1))\n"
@@ -375,11 +377,12 @@ JOBS = {
     "cards_v03": {
         "title": "sezgi-v03-kartlar",
         "about": ("Replace only the model cards in the two private Hugging Face repositories of Sezgi v0.3 after the account was renamed "
-                  "to abdullahdogan (log 039). Weights are not touched; each card is read back and compared. Needs the Kaggle secret HF_TOKEN."),
+                  "to abdullahdogan, and later to add the dataset list and the banner (log 039). Weights are not touched; each card is read back and compared. Needs the Kaggle secret HF_TOKEN."),
         "light": True,
         "gpu": False,
         "mkdir": ["docs/tr"],
         "inline": ["scripts/upload_hf.py", "docs/MODEL_CARD.md", "docs/tr/MODEL_KARTI.md", "docs/GGUF_CARD.md"],
+        "inline_binary": ["docs/assets/banner.png"],
         "steps": [
             "python scripts/upload_hf.py --cards-only --user abdullahdogan --dry-run\n"
             "python scripts/upload_hf.py --cards-only --user abdullahdogan",
@@ -575,6 +578,10 @@ print(torch.__version__, transformers.__version__, peft.__version__, accelerate.
     if job.get("mkdir"):
         cells.append(("code", f"for d in {job['mkdir']}: os.makedirs(d, exist_ok=True)"))
     cells += [("code", f"%%writefile {f}\n" + (ROOT / f).read_text(encoding="utf-8")) for f in job.get("inline", [])]
+    cells += [("code", "import base64, pathlib\n"  # binary files (pictures) travel as base64
+               f"pathlib.Path({f!r}).parent.mkdir(parents=True, exist_ok=True)\n"
+               f"pathlib.Path({f!r}).write_bytes(base64.b64decode({base64.b64encode((ROOT / f).read_bytes()).decode()!r}))")
+              for f in job.get("inline_binary", [])]
     # %%bash: no IPython $var/{expr} expansion; set -eo pipefail stops the job. Its output reaches the log only when the cell ends;
     # a "live" job prints line by line, so `kaggle kernels logs -f` shows the progress.
     if job.get("live"):

@@ -21,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "Sezgi-Bilge-9B-Instruct-TR"
 BASE = "BILGEM-AI/Bilge-9B-base"
+BANNER = "assets/banner.png"  # relative to docs/; drawn by scripts/make_banner.py, served from the same path in both repositories
 MERGED = {  # log 039, job sezgi-v03-birlesik
     "model-00001-of-00004.safetensors": "6949a6f757836e705d13da9f2404e0dca3748832888452bf576cc37d99c822b0",
     "model-00002-of-00004.safetensors": "b2ea3730994158c1f16b3f4539968d06a9b7fbc685e307a2f85481e0063cabbf",
@@ -55,10 +56,16 @@ def cards(docs: Path) -> dict[str, str]:
     """The model cards as Hugging Face shows them: README.md (English), MODEL_KARTI.md (Turkish), and the GGUF card."""
     en = (docs / "MODEL_CARD.md").read_text(encoding="utf-8").replace("](tr/MODEL_KARTI.md)", "](MODEL_KARTI.md)")
     tr = (docs / "tr/MODEL_KARTI.md").read_text(encoding="utf-8").replace("](../MODEL_CARD.md)", "](README.md)")
+    tr = tr.replace("](../assets/banner.png)", "](assets/banner.png)")
     gguf = (docs / "GGUF_CARD.md").read_text(encoding="utf-8")
     for text in (en, tr, gguf):
         if "<!--" in text:
             sys.exit("a card still has a placeholder")
+    for text in (en, tr, gguf):
+        if "](assets/banner.png)" not in text:
+            sys.exit("a card does not show the banner")
+    if not (docs / BANNER).exists():
+        sys.exit(f"missing {docs / BANNER}")
     return {"README.md": en, "MODEL_KARTI.md": tr, "gguf/README.md": gguf}
 
 
@@ -101,19 +108,19 @@ def verify(api, repo: str, expected: dict[str, str]) -> None:
     print(f"{repo}: all {len(expected)} large files match", flush=True)
 
 
-def upload_cards(api, main_repo: str, gguf_repo: str, texts: dict[str, str]) -> None:
-    """Replace only the cards. The repositories must already exist; their files and visibility are left as they are."""
+def upload_cards(api, main_repo: str, gguf_repo: str, texts: dict[str, str], banner: bytes) -> None:
+    """Replace only the cards and the banner. The repositories must already exist; their other files and visibility stay."""
     from huggingface_hub import CommitOperationAdd, hf_hub_download
-    targets = {main_repo: {"README.md": texts["README.md"], "MODEL_KARTI.md": texts["MODEL_KARTI.md"]},
-               gguf_repo: {"README.md": texts["gguf/README.md"]}}
+    targets = {main_repo: {"README.md": texts["README.md"].encode("utf-8"), "MODEL_KARTI.md": texts["MODEL_KARTI.md"].encode("utf-8"),
+                           BANNER: banner},
+               gguf_repo: {"README.md": texts["gguf/README.md"].encode("utf-8"), BANNER: banner}}
     for repo, files in targets.items():
         print(repo, "private" if api.model_info(repo).private else "PUBLIC", flush=True)
-        commit(api, repo, [CommitOperationAdd(n, s.encode("utf-8")) for n, s in files.items()], "Model card: links to the new account name")
-        for name, text in files.items():
-            got = Path(hf_hub_download(repo, name, token=api.token, force_download=True)).read_text(encoding="utf-8")
-            if got != text:
-                sys.exit(f"CHECK AFTER UPLOAD FAILED: {repo}/{name} differs from the local card")
-        print(f"{repo}: {len(files)} card(s) match", flush=True)
+        commit(api, repo, [CommitOperationAdd(n, b) for n, b in files.items()], "Model card: dataset list, banner and links")
+        for name, data in files.items():
+            if Path(hf_hub_download(repo, name, token=api.token, force_download=True)).read_bytes() != data:
+                sys.exit(f"CHECK AFTER UPLOAD FAILED: {repo}/{name} differs from the local file")
+        print(f"{repo}: {len(files)} file(s) match", flush=True)
     print("CARDS OK")
 
 
@@ -140,7 +147,7 @@ def main() -> None:
         api = HfApi(token=token())
         if api.whoami()["name"] != a.user:
             sys.exit("the token belongs to another account")
-        upload_cards(api, main_repo, gguf_repo, texts)
+        upload_cards(api, main_repo, gguf_repo, texts, (a.docs / BANNER).read_bytes())
         return
     if not (a.merged and a.gguf and a.adapter):
         sys.exit("--merged, --gguf and --adapter are needed unless --cards-only")
@@ -170,11 +177,12 @@ def main() -> None:
         ops += [CommitOperationAdd(f"lora/{n}", str(a.adapter / n)) for n in ADAPTER]
         ops += [CommitOperationAdd("lora/adapter_config.json", str(cfg))]
         ops += [CommitOperationAdd(n, texts[n].encode("utf-8")) for n in ("README.md", "MODEL_KARTI.md")]
+        ops += [CommitOperationAdd(BANNER, str(a.docs / BANNER))]
         commit(api, main_repo, ops, "Sezgi v0.3: merged bf16 weights, LoRA adapter and model card")
     verify(api, main_repo, {**MERGED, **{f"lora/{n}": d for n, d in ADAPTER.items()}})
 
     ops = [CommitOperationAdd(n, str(a.gguf / n)) for n in GGUF]
-    ops += [CommitOperationAdd("README.md", texts["gguf/README.md"].encode("utf-8"))]
+    ops += [CommitOperationAdd("README.md", texts["gguf/README.md"].encode("utf-8")), CommitOperationAdd(BANNER, str(a.docs / BANNER))]
     commit(api, gguf_repo, ops, "Sezgi v0.3: GGUF Q8_0 and Q4_K_M")
     verify(api, gguf_repo, GGUF)
     print("UPLOAD OK:", f"https://huggingface.co/{main_repo}", f"https://huggingface.co/{gguf_repo}")

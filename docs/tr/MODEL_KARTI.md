@@ -1,5 +1,7 @@
 # Sezgi-Bilge-9B-Instruct-TR v0.3
 
+![Sezgi-Bilge-9B-Instruct-TR](../assets/banner.png)
+
 [English](../MODEL_CARD.md)
 
 Sezgi, Türkçe sohbet ve araç çağırma asistanıdır. Abdullah Doğan tarafından, TÜBİTAK BİLGEM'in açık temel modeli [Bilge-9B-base](https://huggingface.co/BILGEM-AI/Bilge-9B-base) üzerinde ince ayarla geliştirildi. Doğrudan cevap verir; ayrı bir düşünme bölümü yazmaz.

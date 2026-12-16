@@ -5,8 +5,14 @@ license_link: https://bilge.gov.tr/license
 base_model: BILGEM-AI/Bilge-9B-base
 language:
   - tr
+datasets:
+  - MarulAI/Marul-SFT-TR
+  - openeurollm/EuroMultiSynth-Instruct
+  - openai/gsm8k
+  - CohereLabs/aya_dataset
+  - atasoglu/turkish-tool-calling-10k
 pipeline_tag: text-generation
-library_name: peft
+library_name: transformers
 tags:
   - turkish
   - instruct
@@ -18,6 +24,8 @@ tags:
 ---
 
 # Sezgi-Bilge-9B-Instruct-TR v0.3
+
+![Sezgi-Bilge-9B-Instruct-TR](assets/banner.png)
 
 [Türkçe](tr/MODEL_KARTI.md)
 

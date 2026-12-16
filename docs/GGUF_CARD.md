@@ -16,6 +16,8 @@ tags:
 
 # Sezgi-Bilge-9B-Instruct-TR v0.3, GGUF
 
+![Sezgi-Bilge-9B-Instruct-TR](assets/banner.png)
+
 GGUF files of [Sezgi-Bilge-9B-Instruct-TR](https://huggingface.co/abdullahdogan/Sezgi-Bilge-9B-Instruct-TR), a Turkish chat and tool-calling model fine-tuned from TÜBİTAK BİLGEM's Bilge-9B-base. Results, training and weaknesses are on the main model card.
 
 | File | Size | sha256 |
